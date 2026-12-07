@@ -1,0 +1,106 @@
+# ZY V3 规则包：中国大陆核心格式实体
+# 校验器 cn_id / uscc 见 zy_v3/detect/validators.py（CONTRACT §3 中文规则要求）。
+pack: cn-core
+version: 0.1.0
+locale: [zh-CN, zh-TW]
+include: []
+
+rules:
+  - id: cn.id
+    etype: CN_ID
+    label: 居民身份证号
+    tier: high
+    priority: 60
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '(?<![0-9A-Za-z])\d{17}[\dXx](?![0-9A-Za-z])'
+      validate: cn_id
+      confidence: 0.95
+    replace: {strategy: black}
+
+  - id: cn.phone
+    etype: CN_PHONE
+    label: 手机号
+    tier: high
+    priority: 45
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      # 前缀不含 +：避免把 "+14155551234" 这类美式紧凑号码误判成 CN_PHONE
+      pattern: '(?<![\d+])(?:\+86[\s-]?)?1[3-9]\d{9}(?!\d)'
+      confidence: 0.9
+    replace: {strategy: black}
+
+  - id: cn.tel
+    etype: CN_TEL
+    label: 固定电话
+    tier: general
+    priority: 30
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '(?<!\d)(?:\+?86[\s-]?)?0\d{2,3}[\s-]?\d{7,8}(?!\d)'
+      near: [电话, 座机, 固话, tel, telephone, fax, phone]
+      near_before: 16
+      near_after: 8
+      confidence: 0.85
+    replace: {strategy: black}
+
+  # 银联卡（62 开头）优先给 CN_BANK_CARD；其它卡走 common-intl 的 CARD
+  - id: cn.bank_card
+    etype: CN_BANK_CARD
+    label: 银行卡号
+    tier: high
+    priority: 30
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '(?<![+\d-])62\d(?:[ -]?\d){12,16}(?![\d-])'
+      validate: luhn
+      confidence: 0.95
+    replace: {strategy: black}
+
+  - id: cn.uscc
+    etype: USCC
+    label: 统一社会信用代码
+    tier: high
+    priority: 50
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '(?<![0-9A-Za-z])[0-9A-HJ-NPQRTUWXY]{2}\d{6}[0-9A-HJ-NPQRTUWXY]{10}(?![0-9A-Za-z])'
+      validate: uscc
+      confidence: 0.92
+    replace: {strategy: black}
+  - id: cn.person.party
+    etype: PERSON
+    label: 委托人/代理律师等当事人姓名
+    tier: general
+    priority: 55
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '(?:委托人|甲方|乙方|代理律师|当事人|法定代表(?:人)?|负责人|联系人|签署人)[^\n：:]{0,12}[：:]\s*([\u4e00-\u9fa5]{2,4}(?:[、,，]\s*[\u4e00-\u9fa5]{2,4})*)'
+      group: 1
+      near: [委托人, 甲方, 乙方, 代理律师, 当事人, 法定代表人, 负责人, 联系人, 签署人]
+      near_before: 16
+      near_after: 4
+      confidence: 0.86
+    replace: {strategy: black}
+
+  - id: cn.bank_account_label
+    etype: CN_BANK_CARD
+    label: 银行账号/账号
+    tier: high
+    priority: 50
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '(?:银行账号|账号|账户)[^\n：:]{0,8}[：:]\s*([0-9][0-9 \-]{6,24}[0-9])'
+      group: 1
+      near: [银行账号, 账号, 账户]
+      near_before: 12
+      near_after: 2
+      confidence: 0.88
+    replace: {strategy: black}

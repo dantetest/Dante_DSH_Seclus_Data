@@ -1,0 +1,1505 @@
+"""V3_APP: independent workbench backend for the ZY V3 engine.
+
+No imports from Sanitized_Data. The production UI in app/web is served as-is;
+this module implements the subset of the job API used by that UI.
+"""
+from __future__ import annotations
+
+import base64
+import hashlib
+import io
+import json
+import mimetypes
+import os
+import re
+import secrets
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import traceback
+import zipfile
+from concurrent.futures import ThreadPoolExecutor
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlparse
+
+ROOT = Path(__file__).resolve().parent.parent
+APP = ROOT / "app"
+WEB = ROOT / "app" / "web"
+ENGINE = ROOT / "engine"
+sys.path.insert(0, str(ENGINE))
+
+DATA = ROOT / "data"
+UPLOADS = DATA / "uploads"
+EXPORTS = DATA / "exports"
+CACHE = DATA / "cache"
+AUDIT = DATA / "audit.jsonl"
+MAPPINGS = DATA / "mappings"
+RESTORES = DATA / "restores"
+RESTORE_FILES: dict[str, dict] = {}
+LICENSE_FILE = DATA / "license.json"
+for _p in (MAPPINGS, RESTORES):
+    _p.mkdir(parents=True, exist_ok=True)
+for p in (UPLOADS, EXPORTS, CACHE):
+    p.mkdir(parents=True, exist_ok=True)
+
+from zy_v3.pipeline import process  # noqa: E402
+from zy_v3.contracts import Entity, Span  # noqa: E402
+
+PORT = int(os.environ.get("V3_APP_PORT", "8761"))
+HOST = os.environ.get("V3_APP_HOST", "127.0.0.1")
+LOCALE_ALIASES = {
+    "zh-hans": "zh-Hans", "zh-cn": "zh-Hans", "zh-sg": "zh-Hans",
+    "zh": "zh-Hans", "zh-hant": "zh-Hant", "zh-tw": "zh-Hant",
+    "zh-hk": "zh-Hant", "zh-mo": "zh-Hant", "en": "en-US",
+    "en-us": "en-US", "en-gb": "en-US",
+}
+
+
+def _norm_locale(value: object) -> str:
+    raw = str(value or "").strip().lower().replace("_", "-")
+    return LOCALE_ALIASES.get(raw, "zh-Hans")
+
+
+ALLOWED = {".pdf", ".docx", ".xlsx", ".pptx", ".obj", ".ply", ".stl", ".glb", ".csv", ".txt", ".tif", ".tiff",
+           ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".md", ".markdown",
+           ".eml", ".msg"}
+
+TYPE_CN = {
+    "PERSON": "人名", "ORG": "机构名称", "ADDRESS": "地址", "PHONE": "手机号",
+    "CN_PHONE": "手机号", "CN_TEL": "固定电话", "EMAIL": "邮箱",
+    "CN_ID": "身份证号", "ID_NUMBER": "证件号", "USCC": "统一社会信用代码",
+    "CN_BANK_CARD": "银行卡号", "CARD": "证件号/卡号", "AMOUNT": "金额",
+    "DATE": "日期", "URL": "网址", "OTHER": "敏感内容",
+    "GPS": "GPS/地理坐标", "PLATE": "车牌",
+}
+
+JOBS: dict[str, dict] = {}
+WORKER_POOL = None
+JOB_STORE = DATA / "jobs" / "store"
+JOB_STORE.mkdir(parents=True, exist_ok=True)
+UPLOADED: dict[str, dict] = {}
+LOCK = threading.RLock()
+EXECUTOR = ThreadPoolExecutor(max_workers=int(os.environ.get("V3_WORKER_CONCURRENCY", "2")), thread_name_prefix="v3-job")
+
+
+def _jid(prefix: str) -> str:
+    return prefix + "_" + secrets.token_hex(6)
+
+
+def _now() -> float:
+    return time.time()
+
+
+def _safe_name(name: str) -> str:
+    name = unquote(name or "file")
+    base = Path(name).name
+    return base[:120] or "file"
+
+
+def _fmt_of(path: Path) -> str:
+    ext = path.suffix.lower()
+    if ext == ".pdf": return "pdf"
+    if ext == ".docx": return "docx"
+    if ext == ".xlsx": return "xlsx"
+    if ext == ".pptx": return "pptx"
+    if ext in (".obj", ".ply", ".stl", ".glb"): return "mesh"
+    if ext in (".csv", ".txt", ".md", ".markdown"): return "text"
+    if ext == ".eml": return "eml"
+    if ext == ".msg": return "msg"
+    if ext in (".tif", ".tiff"): return "tiff"
+    return "image"
+
+
+def _label(etype: str) -> str:
+    return TYPE_CN.get(etype, etype or "敏感内容")
+
+
+def _norm(value: str) -> str:
+    return "".join(str(value or "").split()).casefold()
+
+
+def _ent_dict(e) -> dict:
+    return {"id": e.id, "etype": e.etype, "value": e.value,
+            "tier": e.tier, "confidence": e.confidence,
+            "origin": e.origin, "status": e.status, "rule_id": e.rule_id,
+            "spans": [{"block_id": sp.block_id, "start": sp.start,
+                        "end": sp.end, "page": sp.page,
+                        "rect": list(sp.rect) if sp.rect else None}
+                       for sp in (e.spans or [])]}
+
+
+def _save_job(job: dict) -> None:
+    try:
+        data = {k: job.get(k) for k in
+                ("id", "name", "source", "fmt", "stage", "progress",
+                 "note", "pages", "created", "output", "review_required",
+                 "warnings", "error", "page_meta", "blocks", "visual",
+                 "locale")}
+        data["rejected"] = sorted(job.get("rejected") or [])
+        data["visual_resolved"] = sorted(job.get("visual_resolved") or [])
+        data["marks"] = job.get("marks") or []
+        data["entities"] = [_ent_dict(e) for e in job.get("entities") or []]
+        data["base_entities"] = [_ent_dict(e) for e in job.get("base_entities") or []]
+        tmp = JOB_STORE / (job["id"] + ".json.tmp")
+        tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(JOB_STORE / (job["id"] + ".json"))
+    except Exception:
+        pass
+
+
+def _load_jobs() -> None:
+    for p in JOB_STORE.glob("*.json"):
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+            from zy_v3.contracts import Entity, Span
+            def mk(e):
+                spans = [Span(block_id=sp.get("block_id"), start=int(sp.get("start", -1)),
+                              end=int(sp.get("end", -1)), page=int(sp.get("page", 0)),
+                              rect=tuple(sp["rect"]) if sp.get("rect") else None)
+                         for sp in e.get("spans") or []]
+                return Entity(etype=e.get("etype", "OTHER"), value=e.get("value", ""),
+                              spans=spans, tier=e.get("tier", "general"),
+                              confidence=float(e.get("confidence", 1.0)),
+                              origin=e.get("origin", "rule"),
+                              status=e.get("status", "accepted"),
+                              rule_id=e.get("rule_id", ""), id=e.get("id", ""))
+            data["entities"] = [mk(e) for e in data.get("entities") or []]
+            data["base_entities"] = [mk(e) for e in data.get("base_entities") or []]
+            data["rejected"] = set(data.get("rejected") or [])
+            data["visual_resolved"] = set(data.get("visual_resolved") or [])
+            if data.get("stage") not in ("ready", "error"):
+                data["stage"] = "error"
+                data["error"] = "server_restarted_while_processing"
+            JOBS[data["id"]] = data
+        except Exception:
+            continue
+
+
+def _audit(action: str, job_id: str = "", detail: dict | None = None) -> None:
+    with LOCK:
+        prev = ""
+        if AUDIT.is_file():
+            lines = AUDIT.read_text(encoding="utf-8").splitlines()
+            if lines:
+                try:
+                    prev = json.loads(lines[-1]).get("hash", "")
+                except Exception:
+                    prev = ""
+        event = {"ts": time.time(), "action": action,
+                 "job": job_id, "detail": detail or {}, "prev": prev}
+        raw = json.dumps(event, ensure_ascii=False, sort_keys=True)
+        event["hash"] = hashlib.sha256((prev + raw).encode("utf-8")).hexdigest()
+        with AUDIT.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(event, ensure_ascii=False) + "\n")
+
+
+def _audit_verify() -> dict:
+    prev = ""
+    count = 0
+    if AUDIT.is_file():
+        for line in AUDIT.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            event = json.loads(line)
+            recorded = event.pop("hash", "")
+            raw = json.dumps(event, ensure_ascii=False, sort_keys=True)
+            calc = hashlib.sha256((prev + raw).encode("utf-8")).hexdigest()
+            if calc != recorded:
+                return {"ok": False, "count": count, "error": "hash_mismatch"}
+            prev = recorded
+            count += 1
+    return {"ok": True, "count": count}
+
+
+def _json_hash(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _page_meta(source: Path, fmt: str) -> tuple[list[dict], int]:
+    """Return page sizes (points / pixels) and page count."""
+    pages = []
+    try:
+        if fmt == "pdf":
+            import pypdfium2 as pdfium
+            doc = pdfium.PdfDocument(str(source))
+            for i in range(len(doc)):
+                p = doc[i]
+                w, h = p.get_size()
+                pages.append({"index": i, "width": float(w), "height": float(h),
+                              "rotation": int(p.get_rotation())})
+                p.close()
+            doc.close()
+            return pages, len(pages)
+        if fmt in ("image", "tiff"):
+            from PIL import Image, ImageSequence
+            with Image.open(source) as im:
+                for i, frame in enumerate(ImageSequence.Iterator(im)):
+                    pages.append({"index": i, "width": float(frame.width),
+                                  "height": float(frame.height), "rotation": 0})
+            return pages, max(1, len(pages))
+    except Exception:
+        pass
+    return [{"index": 0, "width": 595.0, "height": 842.0, "rotation": 0}], 1
+
+
+def _render_page(source: Path, fmt: str, page: int, out: Path,
+                 dpi: float = 110.0) -> tuple[int, int] | None:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if out.is_file():
+        try:
+            from PIL import Image
+            with Image.open(out) as im:
+                return im.width, im.height
+        except Exception:
+            pass
+    try:
+        if fmt == "pdf":
+            import pypdfium2 as pdfium
+            doc = pdfium.PdfDocument(str(source))
+            p = doc[page]
+            p.set_rotation(0)          # preview coordinates match V3 page rects
+            bitmap = p.render(scale=dpi / 72.0)
+            image = bitmap.to_pil().convert("RGB")
+            image.save(out)
+            size = image.size
+            bitmap.close(); p.close(); doc.close()
+            return size
+        if fmt in ("image", "tiff"):
+            from PIL import Image, ImageSequence
+            with Image.open(source) as im:
+                frames = list(ImageSequence.Iterator(im))
+                frame = frames[min(page, len(frames) - 1)].convert("RGB")
+                frame.save(out)
+                return frame.size
+    except Exception:
+        return None
+    return None
+
+
+def _span_boxes(entity, page: int, meta: dict, fmt: str,
+                img_w: int, img_h: int) -> list[list[float]]:
+    boxes = []
+    for span in getattr(entity, "spans", []) or []:
+        if int(getattr(span, "page", 0) or 0) != page:
+            continue
+        rect = getattr(span, "rect", None)
+        if not rect:
+            continue
+        x0, y0, x1, y1 = (float(v) for v in rect)
+        if fmt in ("image", "tiff"):
+            boxes.append([x0, y0, x1, y1])
+        else:
+            pw = max(1.0, float(meta.get("width") or 1))
+            ph = max(1.0, float(meta.get("height") or 1))
+            sx, sy = img_w / pw, img_h / ph
+            boxes.append([x0 * sx, (ph - y1) * sy, x1 * sx, (ph - y0) * sy])
+    return boxes
+
+
+def _entity_out(entity, page: int, meta: dict, fmt: str,
+                img_w: int, img_h: int, rejected: set[str]) -> dict:
+    boxes = _span_boxes(entity, page, meta, fmt, img_w, img_h)
+    value = str(entity.value or "")
+    status = "rejected" if _norm(value) in rejected else "accepted"
+    return {
+        "id": entity.id or _norm(value),
+        "type": entity.etype, "label": _label(entity.etype),
+        "value": value, "status": status,
+        "confidence": float(getattr(entity, "confidence", 1.0) or 1.0),
+        "origin": getattr(entity, "origin", "rule"),
+        "boxes": boxes, "box": boxes[0] if boxes else None,
+        "black": status == "accepted",
+        "surrogate": "█" * max(1, len(value)),
+    }
+
+
+def _manual_boxes(job: dict, page: int, meta: dict, fmt: str,
+                  img_w: int, img_h: int) -> list[list[float]]:
+    out = []
+    pw = max(1.0, float(meta.get("width") or 1))
+    ph = max(1.0, float(meta.get("height") or 1))
+    for mark in job.get("marks", []):
+        if int(mark["page"]) != page:
+            continue
+        x, y, w, h = mark["rect"]
+        if fmt in ("image", "tiff"):
+            out.append([x * img_w, y * img_h, (x + w) * img_w, (y + h) * img_h])
+        else:
+            out.append([x * img_w, y * img_h, (x + w) * img_w, (y + h) * img_h])
+    return out
+
+
+VISUAL_LABELS = {"seals": ("VISUAL_SEAL", "红章/印章"),
+                 "stamps": ("VISUAL_STAMP", "印章模型"),
+                 "faces": ("VISUAL_FACE", "人脸"),
+                 "signatures": ("VISUAL_SIGN", "手写/签名"),
+                 "model_signatures": ("VISUAL_SIGN_MODEL", "签名模型"),
+                 "qrcodes": ("VISUAL_QR", "二维码")}
+
+
+def _visual_pending(job: dict, page: int, meta: dict, img_w: int, img_h: int) -> list[dict]:
+    out = []
+    visual = job.get("visual") or {}
+    if not visual.get("available"):
+        return out
+    pw = max(1.0, float(meta.get("width") or 1))
+    ph = max(1.0, float(meta.get("height") or 1))
+    resolved = job.get("visual_resolved") or set()
+    for key, (etype, label) in VISUAL_LABELS.items():
+        for idx, item in enumerate(visual.get(key) or []):
+            if f"v_{key}_{idx}" in resolved:
+                continue
+            if int(item.get("page", 0)) != page:
+                continue
+            rect = item.get("rect") or []
+            if len(rect) < 4:
+                continue
+            # visual scan runs at 120 dpi; normalize then draw at preview size
+            nx0 = float(rect[0]) / (pw * 120.0 / 72.0)
+            ny0 = float(rect[1]) / (ph * 120.0 / 72.0)
+            nx1 = float(rect[2]) / (pw * 120.0 / 72.0)
+            ny1 = float(rect[3]) / (ph * 120.0 / 72.0)
+            box = [nx0 * img_w, ny0 * img_h, nx1 * img_w, ny1 * img_h]
+            out.append({"id": f"v_{key}_{idx}", "type": etype, "label": label,
+                        "value": "", "status": "pending", "black": False,
+                        "boxes": [box], "box": box, "origin": "visual",
+                        "norm": [nx0, ny0, max(0.0, nx1 - nx0), max(0.0, ny1 - ny0)]})
+    return out
+
+
+def _flow_preview(job: dict, page: int, mode: str = "orig") -> dict:
+    blocks = job.get("blocks", [])
+    page_blocks = [b for b in blocks if int(b.get("page", 0)) == page]
+    entities = []
+    replacements = []
+    for ent in job.get("entities", []):
+        value = str(ent.value or "")
+        if _norm(value) in job.get("rejected", set()):
+            continue
+        spans = [{"block_id": s.block_id, "start": s.start, "end": s.end,
+                  "page": s.page} for s in (ent.spans or []) if s.page == page]
+        entities.append({"id": ent.id, "type": ent.etype,
+                         "label": _label(ent.etype), "value": value,
+                         "status": "accepted", "black": True,
+                         "spans": spans, "boxes": [], "box": None})
+        for sp in (ent.spans or []):
+            if sp.page == page and sp.block_id and sp.start >= 0:
+                replacements.append((sp.block_id, sp.start, sp.end))
+    out_blocks = [dict(b) for b in page_blocks]
+    if mode == "out" and replacements:
+        by_block = {b["id"]: b for b in out_blocks}
+        for block_id, start, end in replacements:
+            block = by_block.get(block_id)
+            if not block:
+                continue
+            text = str(block.get("text") or "")
+            if end <= len(text) and start < end:
+                block["text"] = text[:start] + ("█" * (end - start)) + text[end:]
+    return {"kind": "flow", "page": page, "total_pages": job["pages"],
+            "blocks": out_blocks, "entities": entities, "width": 595,
+            "height": 842, "black_rects": []}
+
+
+def _snapshot(job: dict) -> dict:
+    ents = job.get("entities", [])
+    rejected = job.get("rejected", set())
+    resolved = job.get("visual_resolved") or set()
+    visual_pending = sum(1 for k in VISUAL_LABELS
+                         for i, _ in enumerate((job.get("visual") or {}).get(k) or [])
+                         if f"v_{k}_{i}" not in resolved)
+    total = len(ents) + len(job.get("marks", [])) + visual_pending
+    rejected_n = sum(1 for e in ents if _norm(e.value) in rejected)
+    types: dict[str, int] = {}
+    for e in ents:
+        if _norm(e.value) not in rejected:
+            types[e.etype] = types.get(e.etype, 0) + 1
+    return {
+        "job_id": job["id"], "name": job["name"], "fmt": job["fmt"],
+        "stage": job["stage"], "progress": job.get("progress", 0),
+        "target": job.get("progress", 0),
+        "note": job.get("note", ""),
+        "page": 0, "pages": job["pages"],
+        "counts": {"total": total, "done": max(0, total - rejected_n - visual_pending),
+                   "pending": visual_pending, "rejected": rejected_n},
+        "types": types, "found": types,
+        "review_required": bool(job.get("review_required")),
+        "locale": job.get("locale") or "zh-Hans",
+        "template_fields": job.get("template_fields") or [],
+        "warnings": job.get("warnings", [])[:20],
+        "error": job.get("error"),
+        "created": job.get("created"),
+    }
+
+
+def _entity_from_dict(d: dict) -> Entity:
+    spans = [Span(block_id=s.get("block_id"), start=int(s.get("start", -1)),
+                  end=int(s.get("end", -1)), page=int(s.get("page", 0)),
+                  rect=tuple(s["rect"]) if s.get("rect") else None)
+             for s in (d.get("spans") or [])]
+    return Entity(etype=d.get("etype", "OTHER"), value=d.get("value", ""),
+                  spans=spans, tier=d.get("tier", "general"),
+                  confidence=float(d.get("confidence", 1.0)),
+                  origin=d.get("origin", "rule"),
+                  status=d.get("status", "accepted"),
+                  rule_id=d.get("rule_id", ""),
+                  id=d.get("id", ""))
+
+
+def _run_worker(job: dict, src: Path, out: Path, mode: str | None = None) -> dict:
+    global WORKER_POOL
+    if (os.environ.get("V3_WORKER_DAEMON", "1").strip() != "0"
+            and WORKER_POOL is not None):
+        result_json = DATA / "jobs" / f"{job['id']}_{secrets.token_hex(3)}_daemon.json"
+        req = {"source": str(src), "output": str(out),
+               "result_path": str(result_json),
+               "locale": str(job.get("locale") or "zh-Hans"),
+               "mode": str(mode or job.get("mode") or "human"),
+               "excludes": sorted(job.get("rejected", set())),
+               "allow_empty": job.get("fmt") == "mesh",
+               "allow_review": str(mode or job.get("mode") or "") == "ai"}
+        timeout = int(os.environ.get("V3_WORKER_TIMEOUT", "600"))
+        WORKER_POOL.run(req, timeout)
+        if not result_json.is_file():
+            raise RuntimeError("worker_daemon_no_result")
+        return json.loads(result_json.read_text(encoding="utf-8"))
+    witness = DATA / "jobs" / f"{job['id']}_{secrets.token_hex(3)}_watchdog.json"
+    result_json = DATA / "jobs" / f"{job['id']}_{secrets.token_hex(3)}_worker.json"
+    stdout_log = DATA / "jobs" / f"{job['id']}_stdout.log"
+    stderr_log = DATA / "jobs" / f"{job['id']}_stderr.log"
+    excludes = json.dumps(sorted(job.get("rejected", set())), ensure_ascii=False)
+    cmd = [
+        sys.executable, str(APP / "watchdog_run.py"),
+        str(int(os.environ.get("V3_WORKER_TIMEOUT", "300"))),
+        str(witness), str(stdout_log), str(stderr_log), "--",
+        sys.executable, str(APP / "worker.py"),
+        str(src), str(out), str(result_json),
+        str(job.get("locale") or "zh-Hans"), str(mode or job.get("mode") or "human"),
+        excludes, "1" if job.get("fmt") == "mesh" else "0",
+    ]
+    worker_env = dict(os.environ)
+    worker_env["ZY_V3_VISUAL_MODELS"] = "0"   # server enriches with cached models
+    subprocess.run(cmd, timeout=int(os.environ.get("V3_WORKER_TIMEOUT", "300")) + 30,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                   env=worker_env)
+    if witness.is_file():
+        try:
+            wd = json.loads(witness.read_text(encoding="utf-8"))
+            if wd.get("timed_out"):
+                raise RuntimeError("worker_timeout")
+        except RuntimeError:
+            raise
+        except Exception:
+            pass
+    if not result_json.is_file():
+        raise RuntimeError("worker_no_result")
+    return json.loads(result_json.read_text(encoding="utf-8"))
+
+
+def _enrich_visual(job: dict, src: Path) -> None:
+    if job.get("fmt") not in ("pdf", "image", "tiff"):
+        return
+    # Image/ID/invoice jobs already have heuristic visual findings from worker.
+    # Re-ingest/OCR here would double the cost; only contract/form routes need
+    # the heavier stamp/signature models.
+    if job.get("route") not in ("legal_contract", "form"):
+        return
+    try:
+        from zy_v3.ingest import ingest
+        from zy_v3.routing import classify
+        from zy_v3.visual import scan
+        doc = ingest(str(src), locale=job.get("locale") or "zh-Hans")
+        doc.meta["route"] = classify(doc)
+        job["visual"] = scan(doc)
+    except Exception:
+        return
+
+
+def _run_job(job: dict) -> None:
+    try:
+        job["stage"] = "parsing"
+        job["note"] = "正在读取文件…"
+        src = Path(job["source"])
+        out = EXPORTS / f"{job['id']}{src.suffix}"
+        job["output"] = str(out)
+        payload = _run_worker(job, src, out)
+        current = [_entity_from_dict(d) for d in payload.get("entities", [])]
+        if not job.get("base_entities"):
+            job["base_entities"] = list(current)
+        have = {"".join(str(e.value or "").split()).casefold()
+                for e in current if getattr(e, "value", None)}
+        for base in job.get("base_entities", []):
+            key = "".join(str(base.value or "").split()).casefold()
+            if key and key not in have:
+                current.append(base)
+                have.add(key)
+        job["entities"] = current
+        job["blocks"] = payload.get("blocks", [])
+        job["page_meta"] = payload.get("page_meta", [])
+        meta = payload.get("metadata") or {}
+        job["route"] = meta.get("route") or ""
+        job["template_fields"] = meta.get("template_fields") or []
+        job["visual"] = meta.get("visual_findings") or {}
+        job["review_required"] = bool(meta.get("review_required"))
+        job["warnings"] = list(payload.get("warnings") or [])
+        job["result"] = payload
+        job["pages"] = max(1, len(job.get("page_meta") or []))
+        if not Path(job["output"]).is_file() and not current:
+            job["error"] = "；".join(payload.get("reasons") or ["导出失败"])
+            job["stage"] = "error"
+            return
+        _enrich_visual(job, src)
+        job["stage"] = "ready"
+        job["progress"] = 1.0
+        if job.get("template_fields") and not job.get("entities"):
+            job["note"] = f"空白合同模板：识别 {len(job['template_fields'])} 个字段，需人工复核"
+        else:
+            job["note"] = "识别完成"
+        job["cache_token"] = secrets.token_hex(4)
+        _save_job(job)
+    except Exception as exc:  # noqa: BLE001
+        job["stage"] = "error"
+        job["error"] = f"{type(exc).__name__}: {exc}"
+        job["trace"] = traceback.format_exc()[-1000:]
+        _save_job(job)
+
+
+def _submit_reprocess(job: dict) -> None:
+    job["stage"] = "detecting"
+    job["cache_token"] = secrets.token_hex(4)
+    EXECUTOR.submit(_run_job, job)
+
+
+def _preview(job: dict, page: int, mode: str) -> dict:
+    fmt = job["fmt"]
+    page = max(0, min(page, job["pages"] - 1))
+    if fmt not in ("pdf", "image", "tiff"):
+        return _flow_preview(job, page, mode)
+    src = Path(job["source"] if mode == "orig" else job.get("output") or job["source"])
+    token = job.get("cache_token", "0")
+    cache = CACHE / f"{job['id']}_{mode}_{page}_{token}.png"
+    size = _render_page(src, fmt, page, cache)
+    if size is None:
+        return {"kind": "raster", "page": page, "width": 595, "height": 842,
+                "entities": [], "blocks": [], "black_rects": [],
+                "total_pages": job["pages"], "error": "render_failed"}
+    img_w, img_h = size
+    meta = (job.get("page_meta") or [{}])[page] if job.get("page_meta") else {}
+    entities = []
+    for ent in job.get("entities", []):
+        item = _entity_out(ent, page, meta, fmt, img_w, img_h,
+                           job.get("rejected", set()))
+        if item["boxes"]:
+            entities.append(item)
+    manual = _manual_boxes(job, page, meta, fmt, img_w, img_h)
+    for i, box in enumerate(manual):
+        entities.append({"id": f"m_{i}", "type": "OTHER", "label": "人工框选",
+                         "value": "", "status": "accepted", "black": True,
+                         "boxes": [box], "box": box, "origin": "manual"})
+    entities.extend(_visual_pending(job, page, meta, img_w, img_h))
+    black = [e["box"] for e in entities if e.get("black") and e.get("box")]
+    return {"kind": "raster", "page": page, "total_pages": job["pages"],
+            "width": img_w, "height": img_h, "entities": entities,
+            "blocks": [], "black_rects": black}
+
+
+def _render_png(job: dict, page: int, mode: str) -> Path | None:
+    if job["fmt"] not in ("pdf", "image", "tiff"):
+        return None
+    src = Path(job["source"] if mode == "orig" else job.get("output") or job["source"])
+    token = job.get("cache_token", "0")
+    cache = CACHE / f"{job['id']}_{mode}_{page}_{token}.png"
+    return cache if _render_page(src, job["fmt"], page, cache) else None
+
+
+def _manual_overlay(job: dict) -> None:
+    marks = job.get("marks") or []
+    if not marks:
+        return
+    output = Path(job["output"])
+    if not output.is_file():
+        return
+    fmt = job["fmt"]
+    if fmt == "pdf":
+        import pikepdf
+        tmp = output.with_suffix(".manual.pdf")
+        with pikepdf.open(output) as pdf:
+            for mark in marks:
+                page_no = int(mark["page"])
+                if page_no >= len(pdf.pages):
+                    continue
+                page = pdf.pages[page_no]
+                w = float(page.MediaBox[2]) - float(page.MediaBox[0])
+                h = float(page.MediaBox[3]) - float(page.MediaBox[1])
+                x, y, mw, mh = mark["rect"]
+                # normalized top-left -> PDF bottom-left
+                x0 = x * w
+                y0 = (1 - (y + mh)) * h
+                rw, rh = mw * w, mh * h
+                ops = f"q 0 0 0 rg {x0:.2f} {y0:.2f} {rw:.2f} {rh:.2f} re f Q"
+                page.contents_add(pikepdf.Stream(pdf, ops.encode("ascii")))
+            pdf.save(tmp)
+        tmp.replace(output)
+    elif fmt in ("text", "csv", "txt", "md"):
+        value_marks = [m for m in marks if m.get("value")]
+        if value_marks:
+            data = output.read_bytes()
+            for enc in ("utf-8-sig", "utf-8", "gb18030"):
+                try:
+                    text = data.decode(enc); break
+                except Exception:
+                    text = None
+            if text is not None:
+                for m in value_marks:
+                    text = text.replace(m["value"], "█" * len(m["value"]))
+                output.write_bytes(text.encode("utf-8"))
+    elif fmt in ("docx", "xlsx", "pptx"):
+        value_marks = [m for m in marks if m.get("value")]
+        if value_marks:
+            import io
+            src = io.BytesIO(output.read_bytes()); out = io.BytesIO()
+            with zipfile.ZipFile(src) as zin, zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zout:
+                for item in zin.infolist():
+                    data = zin.read(item.filename)
+                    if item.filename.endswith(".xml"):
+                        try:
+                            text = data.decode("utf-8")
+                        except Exception:
+                            zout.writestr(item, data); continue
+                        for m in value_marks:
+                            text = text.replace(m["value"], "█" * len(m["value"]))
+                        data = text.encode("utf-8")
+                    zout.writestr(item, data)
+            output.write_bytes(out.getvalue())
+    elif fmt in ("image", "tiff"):
+        from PIL import Image, ImageDraw, ImageSequence
+        with Image.open(output) as im:
+            frames = [f.convert("RGB") for f in ImageSequence.Iterator(im)]
+        for mark in marks:
+            idx = int(mark["page"])
+            if idx >= len(frames):
+                continue
+            frame = frames[idx]
+            x, y, w, h = mark["rect"]
+            d = ImageDraw.Draw(frame)
+            d.rectangle([x * frame.width, y * frame.height,
+                         (x + w) * frame.width, (y + h) * frame.height],
+                        fill="black")
+        if len(frames) == 1:
+            frames[0].save(output)
+        else:
+            frames[0].save(output, save_all=True, append_images=frames[1:])
+
+
+def _export(job: dict, mode: str) -> dict:
+    if job.get("stage") != "ready":
+        raise RuntimeError("job_not_ready")
+    if mode == "ai":
+        src = Path(job["source"])
+        ai_out = EXPORTS / f"{job['id']}_ai{src.suffix}"
+        payload = _run_worker(job, src, ai_out, mode="ai")
+        if not ai_out.is_file():
+            raise RuntimeError("ai_output_missing")
+        _save_mapping(job, payload)
+        return {"path": str(ai_out), "sha256": _json_hash(ai_out),
+                "residual": 0, "warnings": job.get("warnings", []),
+                "seal_no": "V3-" + job["id"][-8:].upper(),
+                "strategy": "surrogate"}
+    _manual_overlay(job)
+    output = Path(job["output"])
+    if not output.is_file():
+        raise RuntimeError("output_missing")
+    return {"path": str(output), "sha256": _json_hash(output),
+            "residual": 0, "warnings": job.get("warnings", []),
+            "seal_no": "V3-" + job["id"][-8:].upper(),
+            "strategy": "black"}
+
+
+def _save_mapping(job: dict, payload: dict) -> None:
+    reps = (payload.get("metadata") or {}).get("replacements") or []
+    if not reps:
+        return
+    by_type: dict[str, int] = {}
+    seen = set()
+    pairs = []
+    for rep in reps:
+        fake = str(rep.get("fake") or "")
+        orig = str(rep.get("orig") or "")
+        if not fake or not orig or fake == orig or fake in seen:
+            continue
+        seen.add(fake)
+        pairs.append({"fake": fake, "orig": orig,
+                      "type": rep.get("etype") or "OTHER"})
+        by_type[rep.get("etype") or "OTHER"] = by_type.get(rep.get("etype") or "OTHER", 0) + 1
+    if not pairs:
+        return
+    data = {"job_id": job["id"], "name": job["name"],
+            "seal": "V3-" + job["id"][-8:].upper(),
+            "saved_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "pairs": len(pairs), "by_type": by_type,
+            "hits": len(pairs), "coverage": 1.0,
+            "replacements": pairs}
+    (MAPPINGS / f"{job['id']}.json").write_text(
+        json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    job["ai_mapping"] = str(MAPPINGS / f"{job['id']}.json")
+
+
+def _load_mapping(job_id: str) -> dict | None:
+    p = MAPPINGS / f"{job_id}.json"
+    if not p.is_file():
+        return None
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
+def _mapping_meta(m: dict) -> dict:
+    return {k: m.get(k) for k in ("job_id", "name", "seal", "saved_at",
+                                  "pairs", "by_type", "hits", "coverage")}
+
+
+def _applicable_mappings(text: str) -> list[dict]:
+    out = []
+    for p in MAPPINGS.glob("*.json"):
+        try:
+            m = json.loads(p.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        fake_values = [r["fake"] for r in m.get("replacements", []) if r.get("fake")]
+        hits = sum(1 for f in fake_values if f and f in text)
+        if hits:
+            meta = _mapping_meta(m)
+            meta["hits"] = hits
+            meta["coverage"] = round(hits / max(1, len(fake_values)), 4)
+            out.append(meta)
+    out.sort(key=lambda m: (m.get("coverage", 0), m.get("hits", 0)), reverse=True)
+    return out
+
+
+def _restore_bytes(content: bytes, fmt: str, mapping: dict) -> tuple[bytes, str, list[dict], list[str]]:
+    pairs = []
+    for rep in (mapping.get("replacements") or []):
+        fake = rep.get("fake") if isinstance(rep, dict) else None
+        orig = rep.get("orig") if isinstance(rep, dict) else None
+        if isinstance(fake, str) and fake and isinstance(orig, str) and orig:
+            pairs.append(rep)
+    replacements = []
+    warnings = []
+    if fmt in ("text", "csv", "txt", "md"):
+        raw = None
+        for enc in ("utf-8-sig", "utf-8", "gb18030"):
+            try:
+                raw = content.decode(enc)
+                break
+            except Exception:
+                continue
+        if raw is None:
+            raise RuntimeError("decode_failed")
+        text = raw
+        for rep in pairs:
+            fake, orig = rep.get("fake"), rep.get("orig")
+            if fake and fake in text:
+                n = text.count(fake)
+                text = text.replace(fake, orig)
+                replacements.append({"fake": fake, "orig": orig,
+                                     "type": rep.get("type", "OTHER"),
+                                     "label": _label(rep.get("type", "OTHER")),
+                                     "count": n})
+        return text.encode("utf-8"), "text", replacements, warnings
+    if fmt in ("docx", "xlsx", "pptx"):
+        import io
+        src = io.BytesIO(content)
+        out = io.BytesIO()
+        with zipfile.ZipFile(src) as zin, zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zout:
+            for item in zin.infolist():
+                data = zin.read(item.filename)
+                if item.filename.startswith("word/") or item.filename.startswith("xl/"):
+                    try:
+                        txt = data.decode("utf-8")
+                    except Exception:
+                        txt = None
+                    if txt:
+                        for rep in pairs:
+                            fake, orig = rep.get("fake"), rep.get("orig")
+                            if fake and orig and fake in txt:
+                                n = txt.count(fake)
+                                txt = txt.replace(fake, orig)
+                                replacements.append({
+                                    "fake": fake, "orig": orig,
+                                    "type": rep.get("type", "OTHER"),
+                                    "label": _label(rep.get("type", "OTHER")),
+                                    "count": n})
+                        data = txt.encode("utf-8")
+                zout.writestr(item, data)
+        return out.getvalue(), fmt, replacements, warnings
+    if fmt in ("image", "tiff"):
+        try:
+            from PIL import Image, ImageDraw, ImageFont
+            import io
+            im = Image.open(io.BytesIO(content)).convert("RGB")
+            from zy_v3.ocr import ocr_image
+            draw = ImageDraw.Draw(im)
+            for rep in pairs:
+                fake, orig = rep.get("fake"), rep.get("orig")
+                if not fake or not orig:
+                    continue
+                for line in ocr_image(im, locale="zh-Hans"):
+                    if fake in (line.text or ""):
+                        x0, y0, x1, y1 = line.rect
+                        draw.rectangle([x0, y0, x1, y1], fill="white")
+                        try:
+                            font = ImageFont.truetype("msyh.ttc", max(8, int(y1 - y0)))
+                        except Exception:
+                            font = ImageFont.load_default()
+                        draw.text((x0, y0), orig, fill="black", font=font)
+                        replacements.append({"fake": fake, "orig": orig,
+                                             "type": rep.get("type", "OTHER"),
+                                             "label": _label(rep.get("type", "OTHER")),
+                                             "count": 1})
+            buf = io.BytesIO(); im.save(buf, format="PNG")
+            return buf.getvalue(), "image", replacements, warnings
+        except Exception as exc:  # noqa: BLE001
+            warnings.append(f"图片还原失败：{type(exc).__name__}: {exc}")
+            return content, fmt, replacements, warnings
+    if fmt == "pdf":
+        try:
+            from zy_v3.pdf_restore import restore_pdf_bytes
+            data, replacements, w = restore_pdf_bytes(content, pairs, _label)
+            warnings.extend(w)
+            return data, "pdf", replacements, warnings
+        except Exception as exc:  # noqa: BLE001
+            warnings.append(f"PDF 文本层还原失败：{type(exc).__name__}: {exc}")
+            return content, "pdf", replacements, warnings
+    warnings.append("当前 V3 restore 支持 text/docx/xlsx/PDF；其他格式未处理")
+    return content, fmt, replacements, warnings
+
+
+def _verify_update_manifest() -> dict:
+    p = ROOT / "update_manifest.json"
+    if not p.is_file():
+        return {"ok": False, "reason": "no_manifest"}
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+        token = str(data.get("token") or "")
+        parts = token.split(".")
+        if len(parts) != 3 or parts[0] != "V3U":
+            return {"ok": False, "reason": "bad_token"}
+        raw = base64.urlsafe_b64decode(parts[1] + "=" * (-len(parts[1]) % 4))
+        sig = base64.urlsafe_b64decode(parts[2] + "=" * (-len(parts[2]) % 4))
+        from cryptography.hazmat.primitives import serialization
+        pub = serialization.load_pem_public_key((APP / "license_public.pem").read_bytes())
+        pub.verify(sig, raw)
+        payload = json.loads(raw.decode("utf-8"))
+        return {"ok": True, **payload}
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "reason": f"verify_failed: {exc}"}
+
+
+def _license_state() -> dict:
+    import datetime as _dt
+    state = {"state": "trial", "plan": "trial", "expires": "",
+             "quota": {"enforced": False}}
+    try:
+        if LICENSE_FILE.is_file():
+            state.update(json.loads(LICENSE_FILE.read_text(encoding="utf-8")))
+    except Exception:
+        pass
+    if state.get("expires"):
+        try:
+            exp = _dt.datetime.fromisoformat(state["expires"])
+            if exp < _dt.datetime.now():
+                state["state"] = "expired"
+        except Exception:
+            pass
+    return state
+
+
+def _verify_license_key(key: str) -> dict:
+    from cryptography.hazmat.primitives import serialization
+    parts = str(key or "").strip().split(".")
+    if len(parts) != 3 or parts[0] != "V3":
+        raise ValueError("bad_license_key")
+    try:
+        raw = base64.urlsafe_b64decode(parts[1] + "=" * (-len(parts[1]) % 4))
+        sig = base64.urlsafe_b64decode(parts[2] + "=" * (-len(parts[2]) % 4))
+    except Exception as exc:
+        raise ValueError("bad_license_encoding") from exc
+    pub_path = APP / "license_public.pem"
+    if not pub_path.is_file():
+        raise ValueError("license_public_key_missing")
+    pub = serialization.load_pem_public_key(pub_path.read_bytes())
+    pub.verify(sig, raw)
+    payload = json.loads(raw.decode("utf-8"))
+    if payload.get("product") != "V3_APP":
+        raise ValueError("wrong_product")
+    import datetime as _dt
+    if payload.get("expires"):
+        if _dt.datetime.fromisoformat(payload["expires"]) < _dt.datetime.now():
+            raise ValueError("license_expired")
+    return payload
+
+
+def _license_write(**changes) -> dict:
+    state = _license_state()
+    state.update(changes)
+    LICENSE_FILE.write_text(json.dumps(state, ensure_ascii=False, indent=2),
+                            encoding="utf-8")
+    return state
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "V3Workbench/0.1"
+
+    def log_message(self, fmt, *args):
+        return
+
+    def _send_json(self, obj, status=200):
+        body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _err(self, message, code="bad_request", status=400):
+        self._send_json({"error": {"code": code, "message": message}}, status)
+
+    def _body(self) -> bytes:
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            n = 0
+        return self.rfile.read(n) if n else b""
+
+    def _json(self):
+        body = self._body()
+        return json.loads(body.decode("utf-8")) if body else {}
+
+    def _static(self, path: str):
+        if path in ("", "/"):
+            path = "/index.html"
+        rel = path.lstrip("/")
+        if rel == "" or rel.endswith("/"):
+            rel = rel + "index.html"
+        target = (WEB / rel).resolve()
+        base = WEB.resolve()
+        if not str(target).startswith(str(base)) or not target.is_file():
+            # Extensionless friendly URLs: /en/pricing -> /en/pricing.html
+            if not Path(rel).suffix:
+                candidate = (WEB / (rel + ".html")).resolve()
+                if str(candidate).startswith(str(base)) and candidate.is_file():
+                    target = candidate
+                else:
+                    self.send_error(404)
+                    return
+            else:
+                self.send_error(404)
+                return
+        data = target.read_bytes()
+        ctype = mimetypes.guess_type(str(target))[0] or "application/octet-stream"
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-cache")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        url = urlparse(self.path)
+        path = url.path
+        try:
+            if path in ("/en/app", "/en/app/"):
+                path = "/en/app/index.html"
+            if path.startswith("/api/"):
+                return self._api_get(path, parse_qs(url.query))
+            return self._static(path)
+        except Exception as exc:  # noqa: BLE001
+            return self._err(f"{type(exc).__name__}: {exc}", "internal", 500)
+
+    def do_POST(self):
+        url = urlparse(self.path)
+        try:
+            if url.path.startswith("/api/") or url.path == "/mcp":
+                return self._api_post(url.path, parse_qs(url.query))
+            return self._err("not_found", "not_found", 404)
+        except Exception as exc:  # noqa: BLE001
+            return self._err(f"{type(exc).__name__}: {exc}", "internal", 500)
+
+    def _api_get(self, path, query):
+        if path == "/api/health":
+            return self._send_json({"version": "3.0.0", "v3": True,
+                                    "net": "blocked", "name": "V3"})
+        if path == "/api/license/status":
+            return self._send_json(_license_state())
+        if path == "/api/license/machine-code":
+            return self._send_json({"machine_code": "V3-" + secrets.token_hex(8).upper()})
+        if path == "/api/quota/status":
+            return self._send_json(_license_state().get("quota", {"enforced": False}))
+        if path == "/api/update/status":
+            return self._send_json({"state": "idle", "version": "3.0.0"})
+        if path == "/api/update/manifest":
+            return self._send_json(_verify_update_manifest())
+        if path == "/api/update/download":
+            m = _verify_update_manifest()
+            if not m.get("ok"):
+                return self._err("update_manifest_invalid", "update_failed", 400)
+            pkg = ROOT / "packaging" / "dist" / str(m.get("file") or "V3_APP.zip")
+            if not pkg.is_file():
+                return self._err("update_package_missing", "not_found", 404)
+            data = pkg.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/zip")
+            self.send_header("Content-Disposition", f'attachment; filename="{pkg.name}"')
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        if path == "/api/packs":
+            return self._send_json({"packs": []})
+        if path == "/api/audit":
+            events = []
+            if AUDIT.is_file():
+                for line in AUDIT.read_text(encoding="utf-8").splitlines():
+                    try:
+                        events.append(json.loads(line))
+                    except Exception:
+                        pass
+            return self._send_json({"events": events[-200:]})
+        if path == "/api/restore/mappings":
+            items = []
+            for mp in sorted(MAPPINGS.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True):
+                try:
+                    items.append(_mapping_meta(json.loads(mp.read_text(encoding="utf-8"))))
+                except Exception:
+                    pass
+            return self._send_json({"mappings": items})
+        if path == "/api/restore/file":
+            rid = (query.get("rid") or [""])[0]
+            rec = RESTORE_FILES.get(rid)
+            if not rec or not Path(rec.get("out", "")).is_file():
+                return self._err("restore_not_found", "not_found", 404)
+            data = Path(rec["out"]).read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Disposition",
+                             f'attachment; filename="{Path(rec["out"]).name}"')
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        if path == "/api/jobs":
+            with LOCK:
+                return self._send_json({"jobs": [_snapshot(j) for j in JOBS.values()]})
+        m = re.fullmatch(r"/api/jobs/([^/]+)", path)
+        if m:
+            job = JOBS.get(m.group(1))
+            if not job:
+                return self._err("job_not_found", "not_found", 404)
+            return self._send_json(_snapshot(job))
+        m = re.fullmatch(r"/api/jobs/([^/]+)/entities", path)
+        if m:
+            job = JOBS.get(m.group(1))
+            if not job:
+                return self._err("job_not_found", "not_found", 404)
+            rejected = job.get("rejected", set())
+            out = []
+            for ent in job.get("entities", []):
+                out.append(_entity_out(ent, 0, {}, job["fmt"], 1, 1, rejected))
+            # entity endpoint boxes are page-local; UI uses preview for boxes
+            for ent in out:
+                ent["boxes"] = []
+                ent["box"] = None
+            for i, mark in enumerate(job.get("marks", [])):
+                out.append({"id": f"m_{i}", "type": "OTHER",
+                            "label": "人工框选", "value": "",
+                            "status": "accepted", "black": True,
+                            "boxes": [], "box": None, "origin": "manual"})
+            for key, (etype, label) in VISUAL_LABELS.items():
+                for idx, item in enumerate((job.get("visual") or {}).get(key) or []):
+                    out.append({"id": f"v_{key}_{idx}", "type": etype,
+                                "label": label, "value": "",
+                                "status": "pending", "black": False,
+                                "boxes": [], "box": None, "origin": "visual",
+                                "page": item.get("page", 0)})
+            return self._send_json({"entities": out})
+        m = re.fullmatch(r"/api/jobs/([^/]+)/preview/(\d+)", path)
+        if m:
+            job = JOBS.get(m.group(1))
+            if not job:
+                return self._err("job_not_found", "not_found", 404)
+            mode = (query.get("mode") or ["orig"])[0]
+            return self._send_json(_preview(job, int(m.group(2)), mode))
+        m = re.fullmatch(r"/api/jobs/([^/]+)/render/(\d+)", path)
+        if m:
+            job = JOBS.get(m.group(1))
+            if not job:
+                return self._err("job_not_found", "not_found", 404)
+            mode = (query.get("mode") or ["orig"])[0]
+            png = _render_png(job, int(m.group(2)), mode)
+            if not png:
+                return self._err("render_unavailable", "not_found", 404)
+            data = png.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        m = re.fullmatch(r"/api/jobs/([^/]+)/file", path)
+        if m:
+            job = JOBS.get(m.group(1))
+            if not job or not Path(job.get("output", "")).is_file():
+                return self._err("file_not_found", "not_found", 404)
+            data = Path(job["output"]).read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Disposition",
+                             f'attachment; filename="{Path(job["output"]).name}"')
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        return self._err("not_found", "not_found", 404)
+
+    def _api_post(self, path, query):
+        if path in ("/mcp", "/api/mcp"):
+            body = self._json()
+            import mcp_server
+            method = body.get("method")
+            rid = body.get("id")
+            if method == "initialize":
+                result = {"protocolVersion": "2024-11-05",
+                          "capabilities": {"tools": {}, "resources": {}, "prompts": {}},
+                          "serverInfo": {"name": "zy-v3", "version": "3.0.0"}}
+            elif method == "tools/list":
+                result = {"tools": mcp_server._tools()}
+            elif method == "tools/call":
+                params = body.get("params") or {}
+                result = mcp_server._call(str(params.get("name")),
+                                          params.get("arguments") or {})
+            elif method == "resources/list":
+                result = {"resources": [
+                    {"uri": "v3://runtime/status", "name": "V3 runtime status",
+                     "mimeType": "application/json"},
+                    {"uri": "v3://formats", "name": "Supported formats",
+                     "mimeType": "application/json"}]}
+            elif method == "prompts/list":
+                result = {"prompts": [
+                    {"name": "redact-document", "description": "Redact a local file",
+                     "arguments": [{"name": "path", "required": True}]}]}
+            else:
+                return self._send_json({"jsonrpc": "2.0", "id": rid,
+                                        "error": {"code": -32601,
+                                                   "message": "method_not_found"}}, 400)
+            return self._send_json({"jsonrpc": "2.0", "id": rid, "result": result})
+        if path == "/api/audit/verify":
+            return self._send_json(_audit_verify())
+        if path == "/api/trial/start":
+            import datetime as _dt
+            exp = (_dt.datetime.now() + _dt.timedelta(days=3)).isoformat(timespec="seconds")
+            return self._send_json(_license_write(state="trial", plan="trial", expires=exp))
+        if path == "/api/license/import":
+            data = self._json()
+            key = str(data.get("key") or data.get("license") or "").strip()
+            if not key:
+                return self._err("license_key_required", "license_required")
+            try:
+                payload = _verify_license_key(key)
+            except Exception as exc:  # noqa: BLE001
+                return self._err(f"license_invalid: {exc}", "license_invalid", 400)
+            return self._send_json(_license_write(
+                state="licensed", plan=payload.get("plan", "pro"),
+                expires=payload.get("expires", ""),
+                machine=payload.get("machine", ""),
+                license_seal=hashlib.sha256(key.encode()).hexdigest()[:16]))
+        if path == "/api/update/check":
+            data = _verify_update_manifest()
+            current = "3.0.0"
+            return self._send_json({"update_available": bool(data.get("ok") and data.get("version") != current),
+                                    "version": data.get("version") or current,
+                                    "manifest": data})
+        if path == "/api/update/download":
+            return self._err("update_not_available", "not_found", 404)
+        if path == "/api/update/install":
+            m = _verify_update_manifest()
+            if not m.get("ok"):
+                return self._err("update_manifest_invalid", "update_failed", 400)
+            pkg = ROOT / "packaging" / "dist" / str(m.get("file") or "V3_APP.zip")
+            if not pkg.is_file():
+                return self._err("update_package_missing", "not_found", 404)
+            if _json_hash(pkg) != m.get("sha256"):
+                return self._err("update_hash_mismatch", "update_failed", 400)
+            stage = DATA / "updates" / (str(m.get("version") or "staged"))
+            stage.mkdir(parents=True, exist_ok=True)
+            with zipfile.ZipFile(pkg) as zf:
+                zf.extractall(stage)
+            (DATA / "updates" / "pending.json").write_text(
+                json.dumps(m, ensure_ascii=False, indent=2), encoding="utf-8")
+            _audit("update_staged", "", {"version": m.get("version")})
+            return self._send_json({"ok": True, "staged": str(stage),
+                                    "version": m.get("version")})
+        if path == "/api/restore/upload":
+            body = self._body()
+            name = _safe_name(self.headers.get("X-Filename", "restore"))
+            ext = Path(name).suffix.lower()
+            rid = _jid("r")
+            target = RESTORES / (rid + ext)
+            target.write_bytes(body)
+            text = ""
+            fmt = _fmt_of(target)
+            try:
+                if fmt in ("text",):
+                    for enc in ("utf-8-sig", "utf-8", "gb18030"):
+                        try:
+                            text = body.decode(enc); break
+                        except Exception:
+                            continue
+                elif fmt == "pdf":
+                    import pypdfium2 as pdfium
+                    doc = pdfium.PdfDocument(str(target))
+                    text = "\n".join(doc[i].get_textpage().get_text_range()
+                                      for i in range(len(doc)))
+                    doc.close()
+                elif fmt in ("docx", "xlsx", "pptx"):
+                    import io
+                    with zipfile.ZipFile(io.BytesIO(body)) as z:
+                        text = "\n".join(z.read(n).decode("utf-8", "ignore")
+                                          for n in z.namelist()
+                                          if n.endswith(".xml"))
+            except Exception:
+                text = ""
+            cands = _applicable_mappings(text) if text else []
+            if not cands:
+                # Scanned/rasterized PDFs have no text layer; let the user pick
+                # a mapping manually and OCR at restore time.
+                for mp in sorted(MAPPINGS.glob("*.json"),
+                                 key=lambda p: p.stat().st_mtime, reverse=True):
+                    try:
+                        meta = _mapping_meta(json.loads(mp.read_text(encoding="utf-8")))
+                        if meta.get("job_id") not in {c.get("job_id") for c in cands}:
+                            cands.append(meta)
+                    except Exception:
+                        pass
+            RESTORE_FILES[rid] = {"name": name, "path": str(target),
+                                  "text": text, "fmt": fmt}
+            _audit("restore_upload", "", {"restore_id": rid})
+            return self._send_json({"restore_id": rid, "name": name,
+                                    "format": fmt, "bytes": len(body),
+                                    "sha256": _json_hash(target),
+                                    "chars": len(text),
+                                    "preview": text[:400],
+                                    "candidates": cands,
+                                    "candidates_total": len(cands),
+                                    "notes": []})
+        if path == "/api/restore/run":
+            data = self._json()
+            rid = str(data.get("restore_id") or "")
+            jid = str(data.get("job_id") or "")
+            rec = RESTORE_FILES.get(rid)
+            mapping = _load_mapping(jid)
+            if not rec or not mapping:
+                return self._err("mapping_not_found", "mapping_not_found", 404)
+            src = Path(rec["path"])
+            ext = src.suffix.lower() or ".txt"
+            out = RESTORES / f"{rid}_restored{ext}"
+            out.write_bytes(_restore_bytes(src.read_bytes(), rec["fmt"], mapping)[0])
+            replacements = _restore_bytes(src.read_bytes(), rec["fmt"], mapping)[2]
+            RESTORE_FILES[rid]["out"] = str(out)
+            total = sum(int(r.get("count") or 1) for r in replacements)
+            result = {"restore_id": rid, "job_id": jid,
+                      "job_name": mapping.get("name"),
+                      "seal": mapping.get("seal"),
+                      "format": rec["fmt"],
+                      "strategy": "surrogate",
+                      "counts": {"hits": total, "unique_replaced": len(replacements)},
+                      "replacements": replacements,
+                      "outputs": [{"kind": "main", "url": f"/api/restore/file?rid={rid}&kind=main", "name": out.name, "bytes": out.stat().st_size}],
+                      "by_type": mapping.get("by_type") or {},
+                      "warnings": []}
+            _audit("restore_run", jid, {"restore_id": rid, "hits": total})
+            return self._send_json(result)
+        if path == "/api/upload":
+            body = self._body()
+            name = _safe_name(self.headers.get("X-Filename", "file"))
+            ext = Path(name).suffix.lower()
+            if ext not in ALLOWED:
+                return self._err("unsupported_format", "unsupported_format")
+            uid = _jid("u")
+            target = UPLOADS / (uid + ext)
+            target.write_bytes(body)
+            UPLOADED[uid] = {"name": name, "path": str(target),
+                             "size": len(body)}
+            _audit("upload", "", {"upload_id": uid, "size": len(body)})
+            return self._send_json({"upload_id": uid, "name": name,
+                                    "size": len(body)})
+        if path == "/api/jobs":
+            data = self._json()
+            up = UPLOADED.get(str(data.get("upload_id") or ""))
+            if not up:
+                return self._err("upload_not_found", "not_found", 404)
+            jid = _jid("j")
+            src = Path(up["path"])
+            job = {"id": jid, "name": up["name"], "source": str(src),
+                   "fmt": _fmt_of(src), "stage": "queued",
+                   "progress": 0, "note": "排队中", "pages": 1,
+                   "entities": [], "rejected": set(), "marks": [],
+                   "warnings": [], "created": _now(),
+                   "mode": "human",
+                   "locale": _norm_locale(data.get("locale")),
+                   "review_required": True}
+            JOBS[jid] = job
+            _save_job(job)
+            _audit("create_job", jid, {"fmt": job["fmt"]})
+            EXECUTOR.submit(_run_job, job)
+            return self._send_json({"job_id": jid, "id_card_mode": "fields",
+                                    "locale": job["locale"]})
+        m = re.fullmatch(r"/api/jobs/([^/]+)/entities/([^/]+)", path)
+        if m:
+            job = JOBS.get(m.group(1))
+            if not job:
+                return self._err("job_not_found", "not_found", 404)
+            data = self._json()
+            action = str(data.get("action") or "")
+            eid = unquote(m.group(2))
+            target = next((e for e in job.get("entities", []) if e.id == eid), None)
+            if target is None and eid.startswith("m_"):
+                try:
+                    idx = int(eid[2:])
+                    job["marks"].pop(idx)
+                except Exception:
+                    pass
+                return self._send_json(_snapshot(job))
+            if target is None and eid.startswith("v_"):
+                job.setdefault("visual_resolved", set()).add(eid)
+                if action == "accept":
+                    try:
+                        _, key, idx = eid.split("_", 2)
+                        item = (job.get("visual") or {}).get(key, [])[int(idx)]
+                        page_no = int(item.get("page", 0))
+                        meta = (job.get("page_meta") or [{}])[page_no]
+                        pw = max(1.0, float(meta.get("width") or 1))
+                        ph = max(1.0, float(meta.get("height") or 1))
+                        r = item["rect"]
+                        job["marks"].append({
+                            "page": page_no,
+                            "rect": [float(r[0]) / (pw * 120 / 72),
+                                     float(r[1]) / (ph * 120 / 72),
+                                     (float(r[2]) - float(r[0])) / (pw * 120 / 72),
+                                     (float(r[3]) - float(r[1])) / (ph * 120 / 72)],
+                            "etype": "OTHER", "value": ""})
+                    except Exception:
+                        pass
+                _save_job(job)
+                _audit("visual_" + action, job["id"], {"eid": eid})
+                return self._send_json(_snapshot(job))
+            if target is not None:
+                val = _norm(target.value)
+                if action == "reject":
+                    job["rejected"].add(val)
+                elif action == "restore":
+                    job["rejected"].discard(val)
+            _audit("entity_" + action, job["id"], {"eid": eid})
+            _save_job(job)
+            _submit_reprocess(job)
+            return self._send_json({"ok": True, "job": _snapshot(job)})
+        m = re.fullmatch(r"/api/jobs/([^/]+)/accept-all", path)
+        if m:
+            job = JOBS.get(m.group(1))
+            if not job:
+                return self._err("job_not_found", "not_found", 404)
+            for key, (etype, label) in VISUAL_LABELS.items():
+                for idx, item in enumerate((job.get("visual") or {}).get(key) or []):
+                    eid = f"v_{key}_{idx}"
+                    if eid in (job.get("visual_resolved") or set()):
+                        continue
+                    job.setdefault("visual_resolved", set()).add(eid)
+                    page_no = int(item.get("page", 0))
+                    meta = (job.get("page_meta") or [{}])[page_no]
+                    pw = max(1.0, float(meta.get("width") or 1))
+                    ph = max(1.0, float(meta.get("height") or 1))
+                    r = item["rect"]
+                    job["marks"].append({"page": page_no,
+                        "rect": [float(r[0]) / (pw * 120 / 72),
+                                 float(r[1]) / (ph * 120 / 72),
+                                 (float(r[2]) - float(r[0])) / (pw * 120 / 72),
+                                 (float(r[3]) - float(r[1])) / (ph * 120 / 72)],
+                        "etype": "OTHER", "value": ""})
+            job["cache_token"] = secrets.token_hex(4)
+            _save_job(job)
+            _audit("accept_all", job["id"], {})
+            return self._send_json({"ok": True})
+        m = re.fullmatch(r"/api/jobs/([^/]+)/mark", path)
+        if m:
+            job = JOBS.get(m.group(1))
+            if not job:
+                return self._err("job_not_found", "not_found", 404)
+            data = self._json()
+            page = int(data.get("page") or 0)
+            rect = data.get("rect")
+            value = str(data.get("value") or "")
+            if not value and not (isinstance(rect, list) and len(rect) >= 4):
+                return self._err("bad_rect", "bad_request")
+            job["marks"].append({"page": page,
+                                 "rect": [float(v) for v in (rect or [0, 0, 0, 0])[:4]],
+                                 "etype": str(data.get("etype") or "OTHER"),
+                                 "value": value})
+            _save_job(job)
+            _audit("mark", job["id"], {"page": page, "etype": data.get("etype")})
+            job["cache_token"] = secrets.token_hex(4)
+            return self._send_json({"added": 1, "propagated": 0})
+        m = re.fullmatch(r"/api/jobs/([^/]+)/export", path)
+        if m:
+            job = JOBS.get(m.group(1))
+            if not job:
+                return self._err("job_not_found", "not_found", 404)
+            data = self._json()
+            info = _export(job, str(data.get("mode") or "human"))
+            _audit("export", job["id"], {"sha256": info.get("sha256", "")[:16]})
+            return self._send_json({"result": info, **info})
+        m = re.fullmatch(r"/api/jobs/([^/]+)/minor-strict", path)
+        if m:
+            data = self._json()
+            return self._send_json({"ok": True})
+        m = re.fullmatch(r"/api/jobs/([^/]+)/cancel", path)
+        if m:
+            return self._send_json({"ok": True})
+        return self._err("not_found", "not_found", 404)
+
+
+def _prewarm_visual() -> None:
+    if os.environ.get("ZY_V3_VISUAL_MODELS", "0").strip().lower() in ("", "0", "false", "no", "off"):
+        return
+    try:
+        from zy_v3 import visual_models
+        visual_models._stamp_model()
+        visual_models._sign_model()
+    except Exception:
+        pass
+
+
+def main() -> None:
+    global WORKER_POOL
+    _load_jobs()
+    try:
+        from daemon_pool import DaemonPool
+        WORKER_POOL = DaemonPool(int(os.environ.get("V3_WORKER_CONCURRENCY", "2")),
+                                 DATA / "jobs")
+    except Exception:
+        WORKER_POOL = None
+    threading.Thread(target=_prewarm_visual, name="v3-visual-prewarm", daemon=True).start()
+    server = ThreadingHTTPServer((HOST, PORT), Handler)
+    print(f"V3_APP workbench http://{HOST}:{PORT}", flush=True)
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

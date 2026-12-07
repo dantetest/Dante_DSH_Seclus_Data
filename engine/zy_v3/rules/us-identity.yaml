@@ -1,0 +1,121 @@
+# ZY V3 规则包：美国身份类强格式实体
+pack: us-identity
+version: 0.1.0
+locale: [en-US]
+include: [common-intl]
+
+rules:
+  - id: us.ssn
+    etype: US_SSN
+    label: Social Security Number
+    tier: high
+    priority: 50
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '(?<!\d)\d{3}-\d{2}-\d{4}(?!\d)'
+      validate: us_ssn
+      exclude_near: [example, sample, dummy, fake]
+      confidence: 0.95
+    replace: {strategy: black}
+
+  - id: us.itin
+    etype: US_ITIN
+    label: Individual Taxpayer Identification Number
+    tier: high
+    priority: 50
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '(?<!\d)9\d{2}-(?:7\d|8[0-8]|9[0-2]|9[4-9])-\d{4}(?!\d)'
+      validate: us_itin
+      confidence: 0.93
+    replace: {strategy: black}
+
+  - id: us.ein
+    etype: US_EIN
+    label: Employer Identification Number
+    tier: high
+    priority: 50
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '(?<!\d)\d{2}-\d{7}(?!\d)'
+      validate: us_ein
+      confidence: 0.93
+    replace: {strategy: black}
+
+  - id: us.npi
+    etype: US_NPI
+    label: National Provider Identifier
+    tier: high
+    priority: 55
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '(?<!\d)\d{10}(?!\d)'
+      validate: us_npi
+      exclude_near: [nhs, national health]
+      confidence: 0.9
+    replace: {strategy: black}
+
+  - id: us.dea
+    etype: US_DEA
+    label: DEA registration number
+    tier: high
+    priority: 45
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '(?<![A-Za-z])[A-Za-z]{2}\d{7}(?![0-9])'
+      validate: us_dea
+      confidence: 0.9
+    replace: {strategy: black}
+
+  # MRN 无固定校验位，用标签（MRN / Medical Record Number）取冒号后的 ID 作为 value
+  - id: us.mrn
+    etype: MRN
+    label: Medical Record Number
+    tier: high
+    priority: 40
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '(?i)\b(?:MRN|medical\s+record(?:\s+(?:number|no\.?))?)\b\s*[:#]?\s*([A-Z0-9][A-Z0-9-]{3,14}[A-Z0-9])'
+      group: 1
+      confidence: 0.85
+    replace: {strategy: black}
+
+  # 9 位 ABA routing / transit 号（裸 9 位数字太常见，必须 routing 类上下文）
+  - id: us.aba
+    etype: ABA_ROUTING
+    label: ABA routing number
+    tier: general
+    priority: 25
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '(?<!\d)\d{9}(?!\d)'
+      validate: aba_routing
+      near: [routing, aba, transit, ach, bank]
+      near_before: 24
+      near_after: 8
+      confidence: 0.85
+    replace: {strategy: black}
+
+  # 5 位 ZIP（HIPAA 由 policy 层做 ZIP3 截断；这里只负责检出）
+  - id: us.zip
+    etype: US_ZIP
+    label: US ZIP code
+    tier: general
+    priority: 20
+    locale: [en-US]
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '(?<!\d)\d{5}(?:-\d{4})?(?!\d)'
+      near: [zip, postal, address]
+      near_before: 24
+      near_after: 8
+      confidence: 0.85
+    replace: {strategy: black}

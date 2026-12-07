@@ -1,0 +1,64 @@
+# ZY V3 规则包：欧盟格式实体
+# IBAN 复用 common-intl（通过 include 继承，不重复定义）。
+pack: eu-identity
+version: 0.1.0
+locale: [de-DE, fr-FR, nl-NL, es-ES, it-IT, en-GB]
+include: [common-intl]
+
+rules:
+  - id: eu.vat.de
+    etype: EU_VAT
+    label: German VAT ID
+    tier: high
+    priority: 40
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '(?<![A-Za-z0-9])DE\d{9}(?![A-Za-z0-9])'
+      confidence: 0.9
+    replace: {strategy: black}
+
+  - id: eu.vat.fr
+    etype: EU_VAT
+    label: French VAT ID
+    tier: high
+    priority: 40
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '(?<![A-Za-z0-9])FR[0-9A-Z]{2}\d{9}(?![A-Za-z0-9])'
+      confidence: 0.9
+    replace: {strategy: black}
+
+  # 其它成员国 VAT（需 VAT 上下文，避免把普通编号当税号）
+  - id: eu.vat.generic
+    etype: EU_VAT
+    label: EU VAT ID
+    tier: general
+    priority: 25
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '(?<![A-Za-z0-9])(?:AT|BE|BG|CY|CZ|DK|EE|EL|ES|FI|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK)[A-Z0-9]{8,12}(?![A-Za-z0-9])'
+      near: [vat, tax id, ust-id, tva, iva, btw, mwst]
+      near_before: 30
+      near_after: 8
+      confidence: 0.85
+    replace: {strategy: black}
+
+  # 5 位邮编（DE/FR/NL/ES/IT 等），需邮编上下文
+  - id: eu.postal
+    etype: EU_POSTCODE
+    label: EU postal code
+    tier: general
+    priority: 20
+    locale: [de-DE, fr-FR, nl-NL, es-ES, it-IT]
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '(?<!\d)\d{5}(?!\d)'
+      near: [postal, postcode, plz, postleitzahl, code postal, cap]
+      near_before: 30
+      near_after: 8
+      confidence: 0.85
+    replace: {strategy: black}

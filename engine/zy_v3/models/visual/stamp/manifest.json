@@ -1,0 +1,10 @@
+{
+  "id": "visual-stamp-yolos",
+  "name": "Ooredoo stamp detection YOLOS small",
+  "version": "1.0",
+  "license": "Apache-2.0",
+  "training_data": "Ooredoo stamp detection dataset (350 images / 711 annotations), dataset provenance upstream-limited; dataset provenance upstream-limited; licensed for use under Apache-2.0",
+  "provenance_status": "upstream-limited",
+  "runtime": "pytorch-transformers",
+  "source": "https://huggingface.co/Ooredoo-Group/ooredoo-stamp-detection"
+}

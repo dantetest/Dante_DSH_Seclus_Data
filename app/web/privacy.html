@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070708">
+<link rel="preload" href="/assets/fonts/SpaceGrotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/IBMPlexMono-400.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.className += " js";</script>
+<title>隐私政策（法务审阅稿）</title>
+<meta name="description" content="数据隐站隐私政策草稿：订单信息、授权、本机文件处理边界与联系方式。待法务定稿。">
+<link rel="canonical" href="https://sd.blctek.com/privacy">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="数据隐站">
+<meta property="og:title" content="隐私政策（法务审阅稿）">
+<meta property="og:description" content="数据隐站隐私政策草稿：订单信息、授权、本机文件处理边界与联系方式。待法务定稿。">
+<meta property="og:url" content="https://sd.blctek.com/privacy">
+<meta property="og:image" content="https://sd.blctek.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="隐私政策（法务审阅稿）">
+<meta name="twitter:description" content="数据隐站隐私政策草稿：订单信息、授权、本机文件处理边界与联系方式。待法务定稿。">
+<meta name="twitter:image" content="https://sd.blctek.com/og.png">
+<meta name="robots" content="noindex, follow">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="/assets/app.css">
+<link rel="stylesheet" href="/assets/v5.css">
+<link rel="stylesheet" href="/assets/pages-v5.css">
+
+</head>
+<body class="v5">
+<a class="skip" href="#main">跳到正文</a>
+<div class="grain" aria-hidden="true"></div>
+<header class="nav">
+  <div class="shell nav__in">
+    <a class="brand" href="/" aria-label="数据隐站首页">
+      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="0" y="0" width="32" height="32" rx="7" fill="#101012"/>
+        <rect x="3" y="3" width="26" height="26" rx="6" fill="none" stroke="#F2EFE6" stroke-opacity=".38" stroke-width="1.4"/>
+        <rect x="7" y="7" width="8" height="3" rx="1.5" fill="#C8FF3D"/>
+        <rect x="7" y="12.5" width="12" height="3" rx="1.5" fill="#F2EFE6"/>
+        <rect x="7" y="18" width="9" height="3" rx="1.5" fill="#F2EFE6" opacity=".55"/>
+        <circle cx="24" cy="23.5" r="2.9" fill="#C8FF3D"/>
+      </svg>
+      <span class="brand__txt">
+        <span class="brand__name">数据隐站</span>
+        <span class="brand__en">SANITIZED_DATA</span>
+      </span>
+    </a>
+    <nav class="nav__links" aria-label="主导航">
+      <a href="/#pipeline">产品</a>
+      <a href="/app">工作台</a>
+      <a href="/pricing">价格</a>
+      <a href="/mcp">MCP</a>
+      <a href="/docs">文档</a>
+    </nav>
+    <div class="nav__right">
+      <span class="nav__status mono"><i aria-hidden="true"></i>本机处理 · 零上传</span>
+      <a class="btn btn--signal" href="/download">获取桌面版</a>
+    </div>
+  </div>
+</header>
+<main id="main">
+<header class="page-hero">
+  <div class="page-hero__bg" aria-hidden="true">
+    <svg viewBox="0 0 900 900"><circle cx="450" cy="450" r="200" fill="none" stroke="currentColor"/><circle cx="450" cy="450" r="330" fill="none" stroke="currentColor"/><path d="M450 40v820M40 450h820" stroke="currentColor" stroke-dasharray="5 12"/></svg>
+  </div>
+  <div class="shell page-hero__in">
+    <p class="page-hero__k mono">PRIVACY / 本机边界</p>
+    <h1 class="page-hero__title">隐私与条款。</h1>
+    <p class="page-hero__lead">文件在本机处理，处理链路不发起外呼。下面写清哪些时候会联网、本机存了什么、我们不做什么。<b>法律正文以定稿版本为准。</b></p>
+    <div class="page-hero__strip">
+      <div class="page-hero__cell"><div class="k mono">文件上传</div><div class="v"><em>0</em>B · 处理链路不上传</div></div>
+      <div class="page-hero__cell"><div class="k mono">使用行为埋点</div><div class="v"><em>0</em>项</div></div>
+      <div class="page-hero__cell"><div class="k mono">监听地址</div><div class="v">127.0.0.1 · 本机回环</div></div>
+      <div class="page-hero__cell"><div class="k mono">法律文本</div><div class="v">审阅稿 · 待定稿</div></div>
+    </div>
+  </div>
+</header>
+
+<div class="shell"><div class="page-actions">
+  <a class="btn btn--signal" href="#local-data">看本机存了什么</a>
+  <a class="link-arrow" href="#network">联网边界 →</a>
+  <a class="link-arrow" href="/what-is">数据隐站是什么 →</a>
+  <span class="mono">REVIEW DRAFT · 法律正文待定稿</span>
+</div></div>
+
+<section class="psec psec--light" id="promise">
+  <div class="shell">
+    <div class="psec__head">
+      <span class="psec__idx">01</span>
+      <div>
+        <h2 class="psec__title">一句承诺。</h2>
+        <p class="psec__sub">这句话可以被核对：断网处理一次，看有没有外呼。</p>
+      </div>
+      <div class="psec__meta">LOCAL-FIRST<br>0 B UPLOAD</div>
+    </div>
+    <p class="pull">你的文件不出这台电脑。<br><span class="dim">处理在本机完成，授权在本机校验。</span></p>
+    <div class="pstat">
+      <div>
+        <b>0<small>B</small></b>
+        <div class="k mono">文件上传</div>
+        <p>原始文件只读打开，处理过程不产生云端副本。</p>
+      </div>
+      <div>
+        <b>0<small>项</small></b>
+        <div class="k mono">使用行为埋点</div>
+        <p>没有启动回传、事件上报与崩溃自动上报。</p>
+      </div>
+      <div>
+        <b>100<small>%</small></b>
+        <div class="k mono">文件处理在本机</div>
+        <p>断网可用；处理的全部内容留在本机磁盘与内存。</p>
+      </div>
+    </div>
+    <p class="note-line">「100%」限定在文件处理；检查更新、购买与你自己选择的第三方 AI 仍会联网，见下一节。</p>
+  </div>
+</section>
+
+<section class="psec" id="network">
+  <div class="shell">
+    <div class="psec__head">
+      <span class="psec__idx">02</span>
+      <div>
+        <h2 class="psec__title">什么情况下会联网。</h2>
+        <p class="psec__sub">只有这三类；前两类不含文件内容，第三类由你选择的第三方处理。</p>
+      </div>
+      <div class="psec__meta">03 CASES<br>不含文件</div>
+    </div>
+    <div class="plist">
+      <div class="plist__row">
+        <span class="plist__no">01</span>
+        <span class="plist__t">更新检查</span>
+        <p class="plist__d">桌面版启动后在后台检查一次更新，只带版本号与系统信息；文件内容不参与检查。处理链路不发起任何外呼。</p>
+        <span class="plist__m">版本 / 系统信息<br>只带版本号</span>
+      </div>
+      <div class="plist__row">
+        <span class="plist__no">02</span>
+        <span class="plist__t">购买页</span>
+        <p class="plist__d">只有你主动点「购买」时才访问商业服务页，提交订单信息与本机识别码，不涉及文件内容。不购买就不发生。</p>
+        <span class="plist__m">订单 / 机器码<br>不含文件</span>
+      </div>
+      <div class="plist__row">
+        <span class="plist__no">03</span>
+        <span class="plist__t">第三方 AI</span>
+        <p class="plist__d">你交给 AI 的换名版由你上传到你选择的客户端；那些软件的数据规则由各自提供方决定，不在本产品控制范围内。</p>
+        <span class="plist__m">第三方条款<br>由你选择</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="psec psec--light" id="local-data">
+  <div class="shell">
+    <div class="psec__head">
+      <span class="psec__idx">03</span>
+      <div>
+        <h2 class="psec__title">本机存了什么。</h2>
+        <p class="psec__sub">位置、内容、生命周期；没有一条是隐形的。</p>
+      </div>
+      <div class="psec__meta">05 ROWS<br>本机数据目录</div>
+    </div>
+    <table class="ptable">
+      <thead><tr><th>位置</th><th>内容</th><th>生命周期</th></tr></thead>
+      <tbody>
+        <tr><td>原始文件</td><td data-th="内容">只读打开，不写入</td><td data-th="生命周期">留在你原来的位置</td></tr>
+        <tr><td>映射库</td><td data-th="内容">换名映射，加密保存</td><td data-th="生命周期">留在本机，直到你手动删除</td></tr>
+        <tr><td>审计记录</td><td data-th="内容">事件类型、数量、文件名、哈希；带签名链，不含原值</td><td data-th="生命周期">随本机数据目录保留</td></tr>
+        <tr><td>成品</td><td data-th="内容">换名版 / 涂黑版输出</td><td data-th="生命周期">写到本机，由你保管</td></tr>
+        <tr><td>临时副本</td><td data-th="内容">上传副本与预览中间件</td><td data-th="生命周期">任务结束或退出时清理</td></tr>
+      </tbody>
+    </table>
+
+    <div class="psec__head psec__head--split" id="legal">
+      <span class="psec__idx">04</span>
+      <div>
+        <h2 class="psec__title">法律文本状态。</h2>
+        <p class="psec__sub">本页只概述产品行为，不构成法律文本；正式隐私政策与用户协议以定稿版本为准。</p>
+      </div>
+      <div class="psec__meta">DRAFT<br>以定稿为准</div>
+    </div>
+    <div class="kv">
+      <div class="kv__row"><span class="kv__k">隐私政策</span><div class="kv__v">线上文本当前为法务审阅稿（状态：待定稿），正式发布前以定稿版本为准。</div></div>
+      <div class="kv__row"><span class="kv__k">用户许可协议</span><div class="kv__v">同为审阅稿；购买与安装前请阅读客户端内附带的许可协议。</div></div>
+      <div class="kv__row"><span class="kv__k">退款与发票</span><div class="kv__v">口径以购买页与订单条款为准；未绑定设备、未生成授权文件的订单 7 天内可无理由退款。支持电子普通发票与增值税专用发票。</div></div>
+      <div class="kv__row"><span class="kv__k">去标识化</span><div class="kv__v">去标识化不等于匿名化。本产品不做合规结论，不承诺满足 PIPL 等法规的匿名化要求。</div></div>
+      <div class="kv__row"><span class="kv__k">运营主体</span><div class="kv__v">四川步络骞科技有限公司 · 蜀ICP备19033433号 · 川B2-20261782 · <a class="link-arrow" href="mailto:contact@blctek.com">contact@blctek.com</a></div></div>
+    </div>
+    <div class="page-actions" style="border-bottom:0;padding-top:34px;">
+      <a class="btn btn--signal" href="/download">下载桌面版</a>
+      <a class="link-arrow" href="/license">授权说明 →</a>
+      <a class="link-arrow" href="/what-is">数据隐站是什么 →</a>
+      <a class="link-arrow" href="/docs">关于我们 →</a>
+    </div>
+  </div>
+</section>
+
+<section class="page-cta">
+  <div class="shell page-cta__in">
+    <div>
+      <p class="page-cta__t">先核对，再外发。</p>
+      <p class="page-cta__s">处理链路不上传文件；联网只在检查更新、下载更新与购买页。</p>
+    </div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;">
+      <a class="btn btn--signal btn--lg" href="/download">下载桌面版 <span aria-hidden="true">→</span></a>
+      <a class="btn btn--ghost btn--lg" href="mailto:contact@blctek.com">联系我们</a>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="footer footer--v5">
+  <div class="footer-band" aria-hidden="true">
+    <span class="footer-band__big">NAMES STAY</span>
+    <span class="footer-band__big footer-band__big--lime">FILES TRAVEL</span>
+    <span class="footer-band__zh mono">名字留下 · 文件放行 · 本机处理 · 零上传</span>
+  </div>
+  <div class="shell">
+    <div class="footer__top">
+      <div class="footer__brand">
+        <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="0" y="0" width="32" height="32" rx="7" fill="#101012"/>
+          <rect x="3" y="3" width="26" height="26" rx="6" fill="none" stroke="#F2EFE6" stroke-opacity=".38" stroke-width="1.4"/>
+          <rect x="7" y="7" width="8" height="3" rx="1.5" fill="#C8FF3D"/>
+          <rect x="7" y="12.5" width="12" height="3" rx="1.5" fill="#F2EFE6"/>
+          <rect x="7" y="18" width="9" height="3" rx="1.5" fill="#F2EFE6" opacity=".55"/>
+          <circle cx="24" cy="23.5" r="2.9" fill="#C8FF3D"/>
+        </svg>
+        <p class="footer__tag">文件在本机处理，名字不出这台机器。<br>Windows / macOS 文件脱敏软件，v1.5.5。</p>
+        <a class="btn btn--ghost btn--sm" href="/download">获取桌面版</a>
+      </div>
+      <div class="footer__col"><h4 class="mono">产品</h4><a href="/#pipeline">处理链路</a><a href="/#exits">两个出口</a><a href="/#formats">支持格式</a><a href="/pricing">价格</a></div>
+      <div class="footer__col"><h4 class="mono">工具</h4><a href="/app">工作台</a><a href="/mcp">MCP 接入</a><a href="/restore">回件还原</a><a href="/download">下载</a></div>
+      <div class="footer__col"><h4 class="mono">公司</h4><a href="/security">安全说明</a><a href="/privacy">隐私政策</a><a href="/eula">授权协议</a><a href="/license">授权说明</a></div>
+    </div>
+    <div class="footer__more mono">
+      <a href="/demo">演示</a>
+      <a href="/compare">对比</a>
+      <a href="/support-matrix">支持矩阵</a>
+      <a href="/faq">常见问题</a>
+      <a href="/docs">使用文档</a>
+      <a href="/changelog">更新日志</a>
+      <a href="/cases">案例</a>
+    </div>
+    <div class="footer__bottom mono">
+      <span>SANITIZED_DATA v1.5.5 · 四川步络骞科技有限公司</span>
+      <span>蜀ICP备19033433号 · 川B2-20261782 · contact@blctek.com</span>
+      <span>最后更新 2026-11-30</span>
+    </div>
+  </div>
+</footer>
+<script src="/assets/app.js"></script>
+
+</body>
+</html>

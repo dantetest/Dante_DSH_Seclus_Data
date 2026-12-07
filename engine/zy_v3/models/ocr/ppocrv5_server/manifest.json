@@ -1,0 +1,11 @@
+{
+  "id": "ocr-ppocrv5-server",
+  "name": "PaddleOCR PP-OCRv5 server det+rec ONNX",
+  "version": "PP-OCRv5",
+  "license": "Apache-2.0",
+  "training_data": "PaddleOCR upstream pretrained model; upstream dataset licenses are not individually itemized; provenance status upstream-limited, not a verified commercial grant",
+  "provenance_status": "upstream-limited",
+  "runtime": "onnx",
+  "source": "https://huggingface.co/PaddlePaddle/PP-OCRv5_server_det_onnx and PP-OCRv5_server_rec_onnx",
+  "notes": "Optional higher-accuracy/handwriting OCR profile; server models are slower on CPU."
+}

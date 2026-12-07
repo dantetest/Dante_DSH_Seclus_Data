@@ -1,0 +1,10 @@
+{
+  "id": "ocr-chinese-cht",
+  "name": "RapidOCR chinese_cht PP-OCRv3 rec mobile",
+  "version": "PP-OCRv3",
+  "license": "Apache-2.0",
+  "training_data": "PaddleOCR upstream pretrained model distributed with RapidOCR; upstream dataset licenses are not individually itemized; provenance status upstream-limited, not a verified commercial grant",
+  "provenance_status": "upstream-limited",
+  "runtime": "onnx",
+  "notes": "Optional zh-Hant OCR asset; audit marks upstream data provenance as limited, not a verified commercial grant."
+}

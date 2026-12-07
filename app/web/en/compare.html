@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070708">
+<link rel="preload" href="/assets/fonts/SpaceGrotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/IBMPlexMono-400.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.className += " js";</script>
+<title>Local vs cloud · Sanitized Data</title>
+<meta name="description" content="Sanitized Data local processing compared with cloud redaction: originals, processing, mapping, audit and offline behaviour.">
+<link rel="canonical" href="https://sd.blctek.com/en/compare">
+<link rel="alternate" hreflang="zh-CN" href="https://sd.blctek.com/compare">
+<link rel="alternate" hreflang="en" href="https://sd.blctek.com/en/compare">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sanitized Data">
+<meta property="og:title" content="Local vs cloud · Sanitized Data">
+<meta property="og:description" content="Sanitized Data local processing compared with cloud redaction: originals, processing, mapping, audit and offline behaviour.">
+<meta property="og:url" content="https://sd.blctek.com/en/compare">
+<meta property="og:image" content="https://sd.blctek.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Local vs cloud · Sanitized Data">
+<meta name="twitter:description" content="Sanitized Data local processing compared with cloud redaction: originals, processing, mapping, audit and offline behaviour.">
+<meta name="twitter:image" content="https://sd.blctek.com/og.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="/assets/app.css">
+<link rel="stylesheet" href="/assets/v5.css">
+<link rel="stylesheet" href="/assets/pages-v5.css">
+<link rel="stylesheet" href="/en/assets/en.css">
+
+</head>
+<body class="v5 en">
+<a class="skip" href="#main">Skip to content</a>
+<div class="grain" aria-hidden="true"></div>
+<header class="nav">
+  <div class="shell nav__in">
+    <a class="brand" href="/en/" aria-label="Sanitized Data home">
+      <svg class="brand__mark" viewBox="0 0 28 28" aria-hidden="true">
+        <rect x="0" y="0" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <rect x="5" y="6" width="11" height="3" fill="#C8FF3D"/>
+        <rect x="5" y="12" width="18" height="3" fill="currentColor"/>
+        <rect x="5" y="18" width="13" height="3" fill="currentColor" opacity=".55"/>
+      </svg>
+      <span class="brand__txt">
+        <span class="brand__name">Sanitized Data</span>
+        <span class="brand__en">LOCAL REDACTION</span>
+      </span>
+    </a>
+    <nav class="nav__links" aria-label="Main navigation">
+      <a href="/en/#pipeline">Product</a>
+      <a href="/en/app">Workbench</a>
+      <a href="/en/pricing">Pricing</a>
+      <a href="/en/mcp">MCP</a>
+      <a href="/en/docs">Docs</a>
+    </nav>
+    <div class="nav__right">
+      <span class="nav__status mono"><i aria-hidden="true"></i>ON-DEVICE · ZERO UPLOAD</span>
+      <a class="nav__lang mono" href="/" hreflang="zh-CN" lang="zh-CN">中文</a>
+      <a class="btn btn--signal" href="/en/download">Get desktop app</a>
+    </div>
+  </div>
+</header>
+<main id="main">
+<header class="page-hero">
+  <div class="page-hero__bg" aria-hidden="true">
+    <svg viewBox="0 0 900 900"><circle cx="450" cy="450" r="220" fill="none" stroke="currentColor"/><circle cx="450" cy="450" r="360" fill="none" stroke="currentColor"/><path d="M450 40v820M40 450h820" stroke="currentColor" stroke-dasharray="5 12"/></svg>
+  </div>
+  <div class="shell page-hero__in">
+    <p class="page-hero__k mono">COMPARE / TWO WAYS TO PROCESS</p>
+    <h1 class="page-hero__title">Compare.</h1>
+    <p class="page-hero__lead">One table sets out the difference between processing on your machine and handing the original to the cloud; the other sets out the division of work between rename copies and black-bar copies. <b>No vendor is named</b>, and no compliance conclusion is drawn.</p>
+    <div class="page-hero__strip">
+      <div class="page-hero__cell"><div class="k mono">Tables</div><div class="v"><em>2</em> · processing / two exits</div></div>
+      <div class="page-hero__cell"><div class="k mono">Processing</div><div class="v"><em>08</em> dimensions</div></div>
+      <div class="page-hero__cell"><div class="k mono">Two exits</div><div class="v"><em>05</em> dimensions</div></div>
+      <div class="page-hero__cell"><div class="k mono">No promise of</div><div class="v">100% detection · compliance</div></div>
+    </div>
+  </div>
+</header>
+
+<section class="psec psec--light" id="local-vs-cloud">
+  <div class="shell">
+    <div class="psec__head">
+      <span class="psec__idx">01</span>
+      <div>
+        <h2 class="psec__title">Local processing and cloud upload.</h2>
+        <p class="psec__sub">A generic comparison at the level of processing approach: where files live, when processing happens, whether it works offline. No specific vendor is named.</p>
+      </div>
+      <div class="psec__meta">08 ROWS<br>LOCAL / CLOUD</div>
+    </div>
+    <table class="ptable">
+      <thead><tr><th>Dimension</th><th>Sanitized Data · on-device redaction</th><th>Handing the original to a cloud AI</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>File location</td>
+          <td data-th="On-device redaction">Stays on your computer; the engine only listens locally / over local stdio</td>
+          <td data-th="Cloud AI">Uploaded to the provider first, then processed by them</td>
+        </tr>
+        <tr>
+          <td>Processing timing</td>
+          <td data-th="On-device redaction">Redaction is completed on your machine before the file goes to AI</td>
+          <td data-th="Cloud AI">Uploaded first — sensitive data has already left the computer</td>
+        </tr>
+        <tr>
+          <td>Version given to AI</td>
+          <td data-th="On-device redaction">A rename copy (reversible) or a black-bar copy (irreversible)</td>
+          <td data-th="Cloud AI">Usually the original, or limited processing done by the platform itself</td>
+        </tr>
+        <tr>
+          <td>Photo EXIF / GPS</td>
+          <td data-th="On-device redaction">Re-encoded and stripped / neutralised; geo tags in ortho imagery handled separately</td>
+          <td data-th="Cloud AI">Depends on the platform's policy; not necessarily cleaned</td>
+        </tr>
+        <tr>
+          <td>OCR for scans</td>
+          <td data-th="On-device redaction">Offline OCR on your machine, page-by-page progress, can be paused</td>
+          <td data-th="Cloud AI">Cloud OCR after upload</td>
+        </tr>
+        <tr>
+          <td>Works offline</td>
+          <td data-th="On-device redaction">Yes; core processing needs no outbound calls</td>
+          <td data-th="Cloud AI">No — an internet connection is required</td>
+        </tr>
+        <tr>
+          <td>Suitable files</td>
+          <td data-th="On-device redaction">Contracts, medical records, reports, photos, ortho TIF and similar</td>
+          <td data-th="Cloud AI">General text / images; assess sensitive files yourself</td>
+        </tr>
+        <tr>
+          <td>Boundary</td>
+          <td data-th="On-device redaction">No 100% detection promise; important files need human review and output re-checks</td>
+          <td data-th="Cloud AI">Data handling and retention are set by the provider's terms</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note-dim">Network scope: the file-processing path makes no external requests; network access only happens when checking for updates, downloading updates and on the purchase page. See the <a href="/en/faq">FAQ</a> and <a href="/en/#boundary">the on-device boundary</a>.</p>
+  </div>
+</section>
+
+<section class="psec" id="exits">
+  <div class="shell">
+    <div class="psec__head">
+      <span class="psec__idx">02</span>
+      <div>
+        <h2 class="psec__title">Rename and black-bar.</h2>
+        <p class="psec__sub">One file, two deliveries: processing, reversibility and audience all differ. Do not mix the two exits.</p>
+      </div>
+      <div class="psec__meta">05 ROWS<br>REVERSIBLE / IRREVERSIBLE</div>
+    </div>
+    <table class="ptable">
+      <thead><tr><th>Dimension</th><th>Rename copy (reversible)</th><th>Black-bar copy (irreversible)</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Processing</td>
+          <td data-th="Rename copy">Sensitive values replaced with reversible aliases, layout preserved</td>
+          <td data-th="Black-bar copy">Destructive rewrite; black blocks cover and delete the text layer</td>
+        </tr>
+        <tr>
+          <td>Can it be restored</td>
+          <td data-th="Rename copy">Yes, restored from the local mapping</td>
+          <td data-th="Black-bar copy">No</td>
+        </tr>
+        <tr>
+          <td>Who it is for</td>
+          <td data-th="Rename copy">AI reading; later filled back in from the mapping</td>
+          <td data-th="Black-bar copy">Counterparties, courts, insurers, public material</td>
+        </tr>
+        <tr>
+          <td>Risk</td>
+          <td data-th="Rename copy">Keep the mapping vault safe; restore reports contain real values — do not share them</td>
+          <td data-th="Black-bar copy">Irreversible; confirm the version before export so it does not go to the wrong recipient</td>
+        </tr>
+        <tr>
+          <td>Typical use</td>
+          <td data-th="Rename copy">Having AI revise a contract, read a medical record or write a summary</td>
+          <td data-th="Black-bar copy">External submission, archiving, non-authorised recipients</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="page-actions" style="margin-top:36px;">
+      <span class="mono">EXIT 01 / EXIT 02</span>
+      <a class="link-arrow" href="/en/demo">See the demo →</a>
+      <a class="link-arrow" href="/en/#exits">Home-page two exits →</a>
+    </div>
+  </div>
+</section>
+
+<section class="psec psec--light" id="cannot">
+  <div class="shell">
+    <div class="psec__head">
+      <span class="psec__idx">03</span>
+      <div>
+        <h2 class="psec__title">What cannot be promised.</h2>
+        <p class="psec__sub">Three things that must be stated clearly: detection rates vary with file quality, de-identification is not anonymisation, and 3D gets limited cleanup only. What cannot be stated clearly is not stated.</p>
+      </div>
+      <div class="psec__meta">03 LIMITS<br>OUTSIDE THE CONTRACT</div>
+    </div>
+    <div class="plist">
+      <div class="plist__row">
+        <span class="plist__no">01</span>
+        <span class="plist__t">Detection rate</span>
+        <p class="plist__d">No 100% detection promise: detection rates vary with file quality, and strong profiles, handwriting, low-resolution scans, occlusion and mirror reflections can all be missed. Low-confidence entities go to “to confirm”, and every output is re-checked before export.</p>
+        <span class="plist__m">Detection rate<br>varies with file quality</span>
+      </div>
+      <div class="plist__row">
+        <span class="plist__no">02</span>
+        <span class="plist__t">Compliance and anonymisation</span>
+        <p class="plist__d">No compliance or anonymisation promise. De-identification is not anonymisation; this product draws no compliance conclusions and does not judge “PIPL compliance” for you. Before external delivery, assess against your industry rules and the actual recipient. TIF coordinates are neutralised by default to a reversible LOCAL_CS; only strip mode is irreversible.</p>
+        <span class="plist__m">De-identification ≠ anonymisation<br>no compliance ruling</span>
+      </div>
+      <div class="plist__row">
+        <span class="plist__no">03</span>
+        <span class="plist__t">Oblique photography</span>
+        <p class="plist__d">No promise for the main oblique-photography products. 3D formats get text cleanup only (annotations / names) plus OBJ / PLY vertex translation; textures, materials, OSGB, 3D Tiles and LAS / LAZ are not processed. Overall completeness is about 20%.</p>
+        <span class="plist__m">3D limited cleanup<br>not the main products</span>
+      </div>
+    </div>
+    <div class="concl">
+      <span class="concl__k mono">CONCLUSION / BOTTOM LINE</span>
+      <p class="concl__v">Process sensitive files on your machine first, then decide who gets them.<br><span>Rename copies for AI, black-bar copies for people; do not mix the two exits.</span></p>
+    </div>
+    <div class="page-actions" style="border-bottom:0;padding-top:34px;">
+      <a class="btn btn--signal" href="/en/download">Get desktop app</a>
+      <a class="link-arrow" href="/en/faq">FAQ →</a>
+      <a class="link-arrow" href="/en/support-matrix">Support matrix →</a>
+      <a class="link-arrow" href="/en/pricing">Pricing and trial →</a>
+    </div>
+  </div>
+</section>
+
+<section class="page-cta">
+  <div class="shell page-cta__in">
+    <div>
+      <p class="page-cta__t">Process it locally first.</p>
+      <p class="page-cta__s">3-day full-feature trial, no account required; works offline too.</p>
+    </div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;">
+      <a class="btn btn--signal btn--lg" href="/en/download">Get desktop app <span aria-hidden="true">→</span></a>
+      <a class="btn btn--ghost btn--lg" href="/en/pricing">See pricing</a>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="footer footer--v5">
+  <div class="footer-band" aria-hidden="true">
+    <span class="footer-band__big">NAMES STAY</span>
+    <span class="footer-band__big footer-band__big--lime">FILES TRAVEL</span>
+    <span class="footer-band__zh mono">NAMES STAY · FILES TRAVEL · ON-DEVICE · ZERO UPLOAD</span>
+  </div>
+  <div class="shell">
+    <div class="footer__top">
+      <div class="footer__brand">
+        <svg class="brand__mark" viewBox="0 0 28 28" aria-hidden="true">
+          <rect x="0" y="0" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          <rect x="5" y="6" width="11" height="3" fill="#C8FF3D"/>
+          <rect x="5" y="12" width="18" height="3" fill="currentColor"/>
+          <rect x="5" y="18" width="13" height="3" fill="currentColor" opacity=".55"/>
+        </svg>
+        <p class="footer__tag">Files are processed on your machine. Names never leave it.<br>Local file redaction for Windows and macOS, v1.5.5.</p>
+        <a class="btn btn--ghost btn--sm" href="/en/download">Get desktop app</a>
+      </div>
+      <div class="footer__col"><h4 class="mono">Product</h4><a href="/en/#pipeline">Pipeline</a><a href="/en/#exits">Two exits</a><a href="/en/#formats">Formats</a><a href="/en/pricing">Pricing</a></div>
+      <div class="footer__col"><h4 class="mono">Tools</h4><a href="/en/app">Workbench</a><a href="/en/mcp">MCP</a><a href="/en/restore">Restore</a><a href="/en/download">Download</a></div>
+      <div class="footer__col"><h4 class="mono">Company</h4><a href="/en/security">Security</a><a href="/en/privacy">Privacy</a><a href="/en/eula">EULA</a><a href="/en/license">License</a></div>
+    </div>
+    <div class="footer__more mono">
+      <a href="/en/demo">Demo</a>
+      <a href="/en/compare">Compare</a>
+      <a href="/en/support-matrix">Support matrix</a>
+      <a href="/en/faq">FAQ</a>
+      <a href="/en/docs">Docs</a>
+      <a href="/en/changelog">Changelog</a>
+      <a href="/en/cases">Cases</a>
+    </div>
+    <div class="footer__bottom mono">
+      <span>SANITIZED_DATA v1.5.5 · Sichuan Buluoqian Technology Co., Ltd.</span>
+      <span>ICP: 蜀ICP备19033433号 · 川B2-20261782 · contact@blctek.com</span>
+      <span>Last updated 2026-12-01</span>
+    </div>
+  </div>
+</footer>
+<script src="/assets/app.js"></script>
+
+</body>
+</html>

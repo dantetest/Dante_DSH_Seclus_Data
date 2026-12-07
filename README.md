@@ -1,0 +1,142 @@
+# V3_APP — 独立 V3 工作台
+
+这是一个**独立于 Sanitized_Data 生产环境**的 V3 产品实例：
+
+- 独立目录：`D:\DSH_DESKTOP_WORKSPACE\V3_APP`
+- 独立端口：`8771`（生产占用 8760/8761，不能共用）
+- 独立引擎副本：`engine/zy_v3`
+- 独立数据：`data/uploads`、`data/exports`、`data/cache`
+- 独立 UI：`app/web`（从生产工作台复制，内部产品层）
+- 不 import `Sanitized_Data`
+
+启动：
+
+```powershell
+cd D:\DSH_DESKTOP_WORKSPACE\V3_APP
+.\start.bat
+```
+
+打开：
+
+```text
+http://127.0.0.1:8771/
+```
+
+已实现 API：
+
+- POST /api/upload
+- POST /api/jobs
+- GET /api/jobs/{id}
+- GET /api/jobs/{id}/entities
+- GET /api/jobs/{id}/preview/{page}?mode=orig|out
+- GET /api/jobs/{id}/render/{page}?mode=orig|out
+- POST /api/jobs/{id}/mark
+- POST /api/jobs/{id}/entities/{eid}  # reject/restore
+- POST /api/jobs/{id}/accept-all
+- POST /api/jobs/{id}/export
+- GET /api/jobs/{id}/file?mode=human|ai
+
+说明：
+
+- 工作台 UI 已支持框选补漏、双击取消、待确认、导出；
+- V3 引擎已支持 `exclude_values`，reject 后重新导出；
+- 人工 mark 会叠加到导出（PDF 用 pikepdf，图片用 Pillow）；
+- 长文档/OCR/视觉仍按 V3 的 review 规则。
+
+## Worker / audit / packaging
+
+- 每个 job 通过独立 `app/worker.py` 子进程处理；
+- `app/watchdog_run.py` 负责超时和 Job Object 回收；
+- 主 HTTP 服务不再直接跑 V3 引擎；
+- 审计日志：`data/audit.jsonl`，哈希链可校验；
+  - GET `/api/audit`
+  - POST `/api/audit/verify`
+- 便携包：
+  - `packaging\build.ps1` → `packaging\dist\V3_APP.zip`
+  - `packaging\install.ps1` 安装到本地目录
+
+## 端口
+
+生产安装版占用 8760/8761，所以 V3_APP 使用 **8771**。
+
+## AI 回件还原
+
+- 工作台导出「换名版」时，V3 worker 生成 `fake -> orig` 映射；
+- 映射保存在 `data/mappings/<job_id>.json`；
+- `/api/restore/mappings`、`/api/restore/upload`、`/api/restore/run`、`/api/restore/file` 已接入；
+- 已支持 text/csv/txt/md/docx/xlsx；
+- PDF restore 使用 license-clean 的 pypdfium2 + Pillow + reportlab 实现；
+  - 输出为栅格化 PDF：可见 fake 文本被抹除、原值写回；
+  - 代价是失去可选文本层；不再依赖 AGPL PyMuPDF。
+
+## 已知生产级差距
+
+- PDF restore 是栅格化版本，不是文本层编辑；
+- flow 格式的人工 mark 只在导出时替换文字，未做版式级重排；
+- 长文档 worker 仍受 Windows 进程回收限制；
+- V3 引擎是副本，需从 ZY_V3 同步。
+
+## 本轮新增
+
+- AI PDF restore 栅格化（pypdfium2/reportlab；扫描件同样通过 OCR 定位）；
+- trial/license/update 本机 stub（`data/license.json`）；
+- 视觉 review：印章/人脸/签名/二维码进入 pending，可 accept/reject；
+- `app/mcp_server.py` 最小 stdio MCP（v3_redact_file / v3_detect_file）；
+- `V3_WORKER_CONCURRENCY` 子进程池，默认 2；`V3_WORKER_TIMEOUT` 默认 600s；
+- 生产功能对照：`docs/PRODUCTION_PARITY.md`。
+
+## 本轮补充
+
+- PPTX 支持：ingest + text redact + flow preview/export；
+- flow 输出预览按实体 span 屏蔽文字；
+- 离线 Ed25519 license：`license/issue.py` 签名，`/api/license/import` 验签；
+- PDF/图片 restore 增加 OCR；
+- EML/MSG 支持；
+- 仍缺：真实视觉模型、3D、支付、签名升级包。
+
+## 视觉模型
+
+- MediaPipe Face Detection；
+- Ooredoo stamp YOLOS（Apache-2.0）；
+- LegalDocuMan RF-DETR signature（Apache-2.0）；
+- PP-OCRv5 手写 OCR；
+- 通过 `ZY_V3_VISUAL_MODELS=1` 启用；
+- 模型 manifest 通过 gate：5 models audited。
+
+## 本轮补充
+
+- Ooredoo 印章 + RF-DETR 签名已接入视觉管线；
+- 视觉模型按路由门控；
+- 视觉模型在 V3 服务主进程缓存，worker 不再每次加载；
+- MCP：stdio + HTTP `/mcp`，tools/resources/prompts；
+- GLB POSITION accessor recenter；
+- 生产对照更新：功能覆盖约 90%，生产质量约 82%。
+
+## 双语界面
+
+- 中文工作台：`/`
+- 英文工作台：`/en/app/`
+- 英文站点：`/en/`、`/en/pricing`、`/en/restore`、`/en/download`、`/en/mcp`、`/en/license` 等；
+- 中文页头新增 EN 切换；英文工作台页头新增 中文 切换；
+- 英文工作台 UI 来自 `22-site-en` 设计：
+  - `en/app/index.html`
+  - `en/app/console-en.js`
+  - `en/app/console-en.css`
+- 翻译层只翻译界面字符串，不翻译文档正文、文件名、实体值。
+
+## 模板字段
+
+- `/api/jobs/{id}` 返回 `template_fields`；
+- 空白合同模板：ready + 0 entity + field schema，不误涂黑。
+
+## 文档语言 / Document language
+
+- 投放页和对照页都有「文档语言」选择：
+  - 简体中文 `zh-Hans`
+  - 繁體中文 `zh-Hant`
+  - English `en-US`
+- 选择会随 `POST /api/jobs` 的 `locale` 发送；服务端也接受
+  `zh-TW` / `zh-HK` / `zh-CN` / `en` 等别名并归一化。
+- 语言影响 OCR、规则和检测 locale；只影响下一次投放。
+- 默认值优先读 `localStorage.v3.docLocale`，否则按浏览器语言推断。
+- 繁体测试：同一份文本 `zh-Hans` 2 个实体，`zh-Hant` 5 个实体。

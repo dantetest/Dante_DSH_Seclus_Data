@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070708">
+<link rel="preload" href="/assets/fonts/SpaceGrotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/IBMPlexMono-400.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.className += " js";</script>
+<title>Contract redaction for law firms · Sanitized Data</title>
+<meta name="description" content="Rename a contract for AI review, send a black-bar copy externally, restore real names only on the local machine.">
+<link rel="canonical" href="https://sd.blctek.com/en/for/lawyers">
+<link rel="alternate" hreflang="zh-CN" href="https://sd.blctek.com/for/lawyers">
+<link rel="alternate" hreflang="en" href="https://sd.blctek.com/en/for/lawyers">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sanitized Data">
+<meta property="og:title" content="Contract redaction for law firms · Sanitized Data">
+<meta property="og:description" content="Rename a contract for AI review, send a black-bar copy externally, restore real names only on the local machine.">
+<meta property="og:url" content="https://sd.blctek.com/en/for/lawyers">
+<meta property="og:image" content="https://sd.blctek.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Contract redaction for law firms · Sanitized Data">
+<meta name="twitter:description" content="Rename a contract for AI review, send a black-bar copy externally, restore real names only on the local machine.">
+<meta name="twitter:image" content="https://sd.blctek.com/og.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="/assets/app.css">
+<link rel="stylesheet" href="/assets/v5.css">
+<link rel="stylesheet" href="/assets/pages-v5.css">
+<link rel="stylesheet" href="/en/assets/en.css">
+
+</head>
+<body class="v5 en">
+<a class="skip" href="#main">Skip to content</a>
+<div class="grain" aria-hidden="true"></div>
+<header class="nav">
+  <div class="shell nav__in">
+    <a class="brand" href="/en/" aria-label="Sanitized Data home">
+      <svg class="brand__mark" viewBox="0 0 28 28" aria-hidden="true">
+        <rect x="0" y="0" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <rect x="5" y="6" width="11" height="3" fill="#C8FF3D"/>
+        <rect x="5" y="12" width="18" height="3" fill="currentColor"/>
+        <rect x="5" y="18" width="13" height="3" fill="currentColor" opacity=".55"/>
+      </svg>
+      <span class="brand__txt">
+        <span class="brand__name">Sanitized Data</span>
+        <span class="brand__en">LOCAL REDACTION</span>
+      </span>
+    </a>
+    <nav class="nav__links" aria-label="Main navigation">
+      <a href="/en/#pipeline">Product</a>
+      <a href="/en/app">Workbench</a>
+      <a href="/en/pricing">Pricing</a>
+      <a href="/en/mcp">MCP</a>
+      <a href="/en/docs">Docs</a>
+    </nav>
+    <div class="nav__right">
+      <span class="nav__status mono"><i aria-hidden="true"></i>ON-DEVICE · ZERO UPLOAD</span>
+      <a class="nav__lang mono" href="/" hreflang="zh-CN" lang="zh-CN">中文</a>
+      <a class="btn btn--signal" href="/en/download">Get desktop app</a>
+    </div>
+  </div>
+</header>
+<main id="main">
+<header class="page-hero">
+  <div class="page-hero__bg" aria-hidden="true">
+    <svg viewBox="0 0 900 900"><circle cx="450" cy="450" r="190" fill="none" stroke="currentColor"/><circle cx="450" cy="450" r="320" fill="none" stroke="currentColor"/><path d="M450 40v820M40 450h820" stroke="currentColor" stroke-dasharray="5 12"/></svg>
+  </div>
+  <div class="shell page-hero__in">
+    <p class="page-hero__k mono">FOR LAW FIRMS / CONTRACTS</p>
+    <h1 class="page-hero__title">Rename the contract,<br><span class="dim">then hand it to AI.</span></h1>
+    <p class="page-hero__lead">Lawyers need AI to read contracts, find risks and revise clauses, but should not hand client names, ID numbers, account details and undisclosed deal information directly to an online model. The tool performs technical de-identification; it does not replace a lawyer's duty of confidentiality, conflict checks or professional judgement.</p>
+    <div class="page-hero__strip">
+      <div class="page-hero__cell"><div class="k mono">Scenario</div><div class="v">Contract review · clause comparison</div></div>
+      <div class="page-hero__cell"><div class="k mono">For AI</div><div class="v">Rename copy · restorable</div></div>
+      <div class="page-hero__cell"><div class="k mono">External</div><div class="v">Black-bar copy · not restorable</div></div>
+      <div class="page-hero__cell"><div class="k mono">Boundary</div><div class="v">No 100% detection promise</div></div>
+    </div>
+  </div>
+</header>
+
+<div class="shell"><div class="page-actions">
+  <a class="btn btn--signal" href="/en/download">Download desktop app</a>
+  <a class="link-arrow" href="#problems">Three practical problems →</a>
+  <a class="link-arrow" href="#flow">Recommended flow →</a>
+  <a class="link-arrow" href="/en/demo">Contract demo →</a>
+  <span class="mono">FOR LAW FIRMS · v1.5.5</span>
+</div></div>
+
+<section class="psec psec--light" id="problems">
+  <div class="shell">
+    <div class="psec__head">
+      <span class="psec__idx">01</span>
+      <div>
+        <h2 class="psec__title">Three practical problems in a law firm.</h2>
+        <p class="psec__sub">Contract review needs AI, but client information must not go straight into an online model — both have to hold at the same time.</p>
+      </div>
+      <div class="psec__meta">03 PROBLEMS<br>CONTRACT WORK</div>
+    </div>
+    <div class="plist">
+      <div class="plist__row">
+        <span class="plist__no">01</span>
+        <span class="plist__t">Uploading directly is risky</span>
+        <p class="plist__d">Contracts contain party identities, amounts, accounts and jurisdiction terms; uploading them directly to an online model is high risk.</p>
+        <span class="plist__m">IDENTITY · AMOUNT · ACCOUNT</span>
+      </div>
+      <div class="plist__row">
+        <span class="plist__no">02</span>
+        <span class="plist__t">Black bars alone lose the meaning</span>
+        <p class="plist__d">With black bars only, AI cannot tell the paying party or the amount, so it cannot find the real risks.</p>
+        <span class="plist__m">CONTEXT BREAKS</span>
+      </div>
+      <div class="plist__row">
+        <span class="plist__no">03</span>
+        <span class="plist__t">Restoration must be controllable</span>
+        <p class="plist__d">After renaming, the worry is restoring the wrong name or leaking real names with the result.</p>
+        <span class="plist__m">RESTORE UNDER CONTROL</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="psec" id="flow">
+  <div class="shell">
+    <div class="psec__head">
+      <span class="psec__idx">02</span>
+      <div>
+        <h2 class="psec__title">Recommended flow.</h2>
+        <p class="psec__sub">Four steps: import locally, generate the rename copy, let AI review, restore on the local machine; real names never pass through AI.</p>
+      </div>
+      <div class="psec__meta">04 STEPS<br>LOCAL · AI · LOCAL</div>
+    </div>
+    <div class="plist">
+      <div class="plist__row">
+        <span class="plist__no">01</span>
+        <span class="plist__t">Import locally</span>
+        <p class="plist__d">The contract opens on your machine only; choose the names, ID numbers, phones, accounts and company names to replace.</p>
+        <span class="plist__m">READ-ONLY OPEN<br>NO UPLOAD</span>
+      </div>
+      <div class="plist__row">
+        <span class="plist__no">02</span>
+        <span class="plist__t">Generate the rename copy</span>
+        <p class="plist__d">Party A / Party B / ID-A replace identities; amounts, dates, payment milestones and clause structure stay.</p>
+        <span class="plist__m">MEANING KEPT<br>MAPPING ENCRYPTED LOCALLY</span>
+      </div>
+      <div class="plist__row">
+        <span class="plist__no">03</span>
+        <span class="plist__t">Let AI review</span>
+        <p class="plist__d">AI reads only the rename copy and reviews risks around payment, breach, jurisdiction and termination.</p>
+        <span class="plist__m">AI SEES CODES ONLY</span>
+      </div>
+      <div class="plist__row">
+        <span class="plist__no">04</span>
+        <span class="plist__t">Restore locally</span>
+        <p class="plist__d">Bring the result back to your machine and use the mapping to restore Party A to the client's real name; real names never pass through AI.</p>
+        <span class="plist__m">RESTORE LOCALLY<br>DO NOT UPLOAD THE REPORT</span>
+      </div>
+    </div>
+    <p class="note-line">A rename copy is not an anonymised public version; use the black-bar copy for external submission and archiving.</p>
+  </div>
+</section>
+
+<section class="psec psec--light" id="exits">
+  <div class="shell">
+    <div class="psec__head">
+      <span class="psec__idx">03</span>
+      <div>
+        <h2 class="psec__title">Which exit to use.</h2>
+        <p class="psec__sub">Rename copy for internal AI review, black-bar copy for external submission / archiving; do not mix the two routes.</p>
+      </div>
+      <div class="psec__meta">02 EXITS<br>RESTORABLE · NOT</div>
+    </div>
+    <div class="kv">
+      <div class="kv__row"><span class="kv__k">Internal AI review</span><div class="kv__v">Rename copy; meaning preserved, restorable locally.</div></div>
+      <div class="kv__row"><span class="kv__k">External submission / archive</span><div class="kv__v">Black-bar copy; not restorable, for the counterparty or the archive.</div></div>
+      <div class="kv__row"><span class="kv__k">Boundary</span><div class="kv__v">Does not detect every piece of sensitive information; review manually before export and treat the mapping store as confidential material.</div></div>
+    </div>
+    <div class="callout callout--dark">
+      <span class="callout__k mono">NOT COMPLIANCE / NOT A COMPLIANCE OPINION</span>
+      <p class="callout__v">The tool performs technical de-identification; it does not replace a lawyer's duty of confidentiality, conflict checks or professional judgement. Handle important contracts under the firm's confidentiality process.</p>
+    </div>
+  </div>
+</section>
+
+<section class="psec" id="faq">
+  <div class="shell">
+    <div class="psec__head">
+      <span class="psec__idx">04</span>
+      <div>
+        <h2 class="psec__title">Law firm FAQ.</h2>
+        <p class="psec__sub">Three questions: will real names be seen, is black-bar only enough, and can it be guaranteed not to miss anything.</p>
+      </div>
+      <div class="psec__meta">03 Q&amp;A<br>CONTRACT WORK</div>
+    </div>
+    <div class="faq">
+      <details class="faq__item" open>
+        <summary><span class="mono">Q1</span>Will AI see the client's real name?</summary>
+        <p>No. AI reads only the rename copy; real names and the mapping stay on your machine, and the result is restored locally after it comes back.</p>
+      </details>
+      <details class="faq__item">
+        <summary><span class="mono">Q2</span>Is a black-bar copy enough?</summary>
+        <p>It can be sent externally, but AI cannot tell the parties or the amounts and contract review will be distorted. Use the rename copy when AI has to work on it.</p>
+      </details>
+      <details class="faq__item">
+        <summary><span class="mono">Q3</span>Can it be guaranteed not to miss anything?</summary>
+        <p>No 100% detection promise. Review manually before export and handle important contracts under the firm's confidentiality process.</p>
+      </details>
+    </div>
+    <div class="page-actions" style="border-bottom:0;padding-top:34px;">
+      <a class="btn btn--signal" href="/en/demo">Contract demo</a>
+      <a class="link-arrow" href="/en/for/medical">Medical →</a>
+      <a class="link-arrow" href="/en/for/geo">Surveying →</a>
+      <a class="link-arrow" href="/en/cases">Worked examples →</a>
+      <a class="link-arrow" href="/en/docs">Documentation →</a>
+      <span class="mono">v1.5.5 · 2026-11-14</span>
+    </div>
+  </div>
+</section>
+
+<section class="page-cta">
+  <div class="shell page-cta__in">
+    <div>
+      <p class="page-cta__t">Rename first, review second.</p>
+      <p class="page-cta__s">3-day full-feature trial, no account needed; personal licence $99 first year, $129/year renewal, $399 buyout (one year of updates included).<br>Overseas display pricing; final settlement is confirmed by the sales team.</p>
+    </div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;">
+      <a class="btn btn--signal btn--lg" href="/en/download">Download desktop app <span aria-hidden="true">→</span></a>
+      <a class="btn btn--ghost btn--lg" href="/en/demo">Contract demo</a>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="footer footer--v5">
+  <div class="footer-band" aria-hidden="true">
+    <span class="footer-band__big">NAMES STAY</span>
+    <span class="footer-band__big footer-band__big--lime">FILES TRAVEL</span>
+    <span class="footer-band__zh mono">NAMES STAY · FILES TRAVEL · ON-DEVICE · ZERO UPLOAD</span>
+  </div>
+  <div class="shell">
+    <div class="footer__top">
+      <div class="footer__brand">
+        <svg class="brand__mark" viewBox="0 0 28 28" aria-hidden="true">
+          <rect x="0" y="0" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          <rect x="5" y="6" width="11" height="3" fill="#C8FF3D"/>
+          <rect x="5" y="12" width="18" height="3" fill="currentColor"/>
+          <rect x="5" y="18" width="13" height="3" fill="currentColor" opacity=".55"/>
+        </svg>
+        <p class="footer__tag">Files are processed on your machine. Names never leave it.<br>Local file redaction for Windows and macOS, v1.5.5.</p>
+        <a class="btn btn--ghost btn--sm" href="/en/download">Get desktop app</a>
+      </div>
+      <div class="footer__col"><h4 class="mono">Product</h4><a href="/en/#pipeline">Pipeline</a><a href="/en/#exits">Two exits</a><a href="/en/#formats">Formats</a><a href="/en/pricing">Pricing</a></div>
+      <div class="footer__col"><h4 class="mono">Tools</h4><a href="/en/app">Workbench</a><a href="/en/mcp">MCP</a><a href="/en/restore">Restore</a><a href="/en/download">Download</a></div>
+      <div class="footer__col"><h4 class="mono">Company</h4><a href="/en/security">Security</a><a href="/en/privacy">Privacy</a><a href="/en/eula">EULA</a><a href="/en/license">License</a></div>
+    </div>
+    <div class="footer__more mono">
+      <a href="/en/demo">Demo</a>
+      <a href="/en/compare">Compare</a>
+      <a href="/en/support-matrix">Support matrix</a>
+      <a href="/en/faq">FAQ</a>
+      <a href="/en/docs">Docs</a>
+      <a href="/en/changelog">Changelog</a>
+      <a href="/en/cases">Cases</a>
+    </div>
+    <div class="footer__bottom mono">
+      <span>SANITIZED_DATA v1.5.5 · Sichuan Buluoqian Technology Co., Ltd.</span>
+      <span>ICP: 蜀ICP备19033433号 · 川B2-20261782 · contact@blctek.com</span>
+      <span>Last updated 2026-12-01</span>
+    </div>
+  </div>
+</footer>
+<script src="/assets/app.js"></script>
+
+</body>
+</html>

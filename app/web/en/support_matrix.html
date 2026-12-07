@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070708">
+<link rel="preload" href="/assets/fonts/SpaceGrotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/IBMPlexMono-400.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.className += " js";</script>
+<title>Support matrix · Sanitized Data</title>
+<meta name="description" content="Sanitized Data support matrix: PDF, DOCX, XLSX, images, TIF, TXT/CSV and 3D; automatic, review and unsupported capabilities.">
+<link rel="canonical" href="https://sd.blctek.com/en/support-matrix">
+<link rel="alternate" hreflang="zh-CN" href="https://sd.blctek.com/support-matrix">
+<link rel="alternate" hreflang="en" href="https://sd.blctek.com/en/support-matrix">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sanitized Data">
+<meta property="og:title" content="Support matrix · Sanitized Data">
+<meta property="og:description" content="Sanitized Data support matrix: PDF, DOCX, XLSX, images, TIF, TXT/CSV and 3D; automatic, review and unsupported capabilities.">
+<meta property="og:url" content="https://sd.blctek.com/en/support-matrix">
+<meta property="og:image" content="https://sd.blctek.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Support matrix · Sanitized Data">
+<meta name="twitter:description" content="Sanitized Data support matrix: PDF, DOCX, XLSX, images, TIF, TXT/CSV and 3D; automatic, review and unsupported capabilities.">
+<meta name="twitter:image" content="https://sd.blctek.com/og.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="/assets/app.css">
+<link rel="stylesheet" href="/assets/v5.css">
+<link rel="stylesheet" href="/assets/pages-v5.css">
+<link rel="stylesheet" href="/en/assets/en.css">
+
+</head>
+<body class="v5 en">
+<a class="skip" href="#main">Skip to content</a>
+<div class="grain" aria-hidden="true"></div>
+<header class="nav">
+  <div class="shell nav__in">
+    <a class="brand" href="/en/" aria-label="Sanitized Data home">
+      <svg class="brand__mark" viewBox="0 0 28 28" aria-hidden="true">
+        <rect x="0" y="0" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <rect x="5" y="6" width="11" height="3" fill="#C8FF3D"/>
+        <rect x="5" y="12" width="18" height="3" fill="currentColor"/>
+        <rect x="5" y="18" width="13" height="3" fill="currentColor" opacity=".55"/>
+      </svg>
+      <span class="brand__txt">
+        <span class="brand__name">Sanitized Data</span>
+        <span class="brand__en">LOCAL REDACTION</span>
+      </span>
+    </a>
+    <nav class="nav__links" aria-label="Main navigation">
+      <a href="/en/#pipeline">Product</a>
+      <a href="/en/app">Workbench</a>
+      <a href="/en/pricing">Pricing</a>
+      <a href="/en/mcp">MCP</a>
+      <a href="/en/docs">Docs</a>
+    </nav>
+    <div class="nav__right">
+      <span class="nav__status mono"><i aria-hidden="true"></i>ON-DEVICE · ZERO UPLOAD</span>
+      <a class="nav__lang mono" href="/" hreflang="zh-CN" lang="zh-CN">中文</a>
+      <a class="btn btn--signal" href="/en/download">Get desktop app</a>
+    </div>
+  </div>
+</header>
+<main id="main">
+<header class="page-hero">
+  <div class="page-hero__bg" aria-hidden="true">
+    <svg viewBox="0 0 900 900"><circle cx="450" cy="450" r="220" fill="none" stroke="currentColor"/><circle cx="450" cy="450" r="360" fill="none" stroke="currentColor"/><path d="M450 40v820M40 450h820" stroke="currentColor" stroke-dasharray="5 12"/></svg>
+  </div>
+  <div class="shell page-hero__in">
+    <p class="page-hero__k mono">SUPPORT MATRIX / v1.5.5</p>
+    <h1 class="page-hero__title">Support matrix.</h1>
+    <p class="page-hero__lead">Formats, sensitive targets and platforms, listed in three tiers: automatic / to confirm / unsupported. For important files, <b>review manually</b> — there is no 100% detection promise.</p>
+    <div class="page-hero__strip">
+      <div class="page-hero__cell"><div class="k mono">File formats</div><div class="v"><em>09</em> rows · 7 families + unsupported</div></div>
+      <div class="page-hero__cell"><div class="k mono">Sensitive targets</div><div class="v"><em>03</em> tiers · auto / to confirm / no</div></div>
+      <div class="page-hero__cell"><div class="k mono">Platforms</div><div class="v">Windows 10 / 11 · macOS 11+</div></div>
+      <div class="page-hero__cell"><div class="k mono">Current version</div><div class="v">v1.5.5 · 2026-11-14</div></div>
+    </div>
+  </div>
+</header>
+
+<section class="psec psec--light" id="formats">
+  <div class="shell">
+    <div class="psec__head">
+      <span class="psec__idx">01</span>
+      <div>
+        <h2 class="psec__title">File formats.</h2>
+        <p class="psec__sub">What each format can do and where its boundary is. Parsers are plug-in based: PDF, Office, images, ortho TIF, text and 3D.</p>
+      </div>
+      <div class="psec__meta">09 FORMATS<br>CAPABILITY / BOUNDARY</div>
+    </div>
+    <table class="ptable">
+      <thead><tr><th>Format</th><th>Capability</th><th>Boundary</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>PDF (text layer)</td>
+          <td data-th="Capability">Text / table entities blacked out or renamed; attachments / comments / forms / JS stripped by default; embedded images scanned</td>
+          <td data-th="Boundary">Handwriting / stylised type inside images and unusual layouts need human review</td>
+        </tr>
+        <tr>
+          <td>PDF (scanned)</td>
+          <td data-th="Capability">Offline OCR, then text rules; page images scanned for faces / ID documents / licence plates / codes</td>
+          <td data-th="Boundary">Handwriting and low-resolution scans not guaranteed</td>
+        </tr>
+        <tr>
+          <td>Word .docx</td>
+          <td data-th="Capability">Body / table entities; clears revisions / comments / author; embedded image scanning</td>
+          <td data-th="Boundary">Confirm charts / text boxes / OLE and other hidden objects before export</td>
+        </tr>
+        <tr>
+          <td>Excel .xlsx / .xlsm</td>
+          <td data-th="Capability">Cell entities; header column-level + amounts; clears hidden sheets / defined names / comments; embedded images</td>
+          <td data-th="Boundary">Macros are not preserved after .xlsm export (warning)</td>
+        </tr>
+        <tr>
+          <td>Images .jpg / .png / .bmp / .webp</td>
+          <td data-th="Capability">Text rules; faces / ID documents / QR codes / red seals / signature areas / chat screenshots; strips EXIF / GPS</td>
+          <td data-th="Boundary">Views through windows, mirror reflections, fingerprints / iris are not automatic; licence plates / handwriting go to “to confirm”</td>
+        </tr>
+        <tr>
+          <td>Ortho TIF</td>
+          <td data-th="Capability">Geo tags / sidecar / metadata stripping; LOCAL_CS coordinate neutralisation; text and visual targets masked</td>
+          <td data-th="Boundary">rasterio large-image Orientation not corrected; multi-frame TIFF only stripped, not neutralised</td>
+        </tr>
+        <tr>
+          <td>Text / CSV / TSV</td>
+          <td data-th="Capability">Rule-pack text entities; header column-level redaction; encoding / delimiters preserved</td>
+          <td data-th="Boundary">Falls back to ordinary rules without a header</td>
+        </tr>
+        <tr>
+          <td>3D OBJ / PLY / GLB / STL</td>
+          <td data-th="Capability">Text cleanup of annotations / names only; OBJ / PLY vertex translation</td>
+          <td data-th="Boundary">Geometry relocation only for OBJ / PLY; textures / MTL / OSGB / 3D Tiles / LAS not supported</td>
+        </tr>
+        <tr>
+          <td>Legacy Office / archives</td>
+          <td data-th="Capability">Not supported</td>
+          <td data-th="Boundary">Save as .docx / .xlsx and process file by file</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="matrix-note">Legacy Office (.doc / .xls / .ppt), .pptx, whole archives and .heic / .psd / .tga are not supported. 3D completeness is about 20%, and delivery of the main oblique-photography products is not promised. See the <a href="/en/faq">FAQ</a> and <a href="/en/compare">comparison</a> for full capability notes.</p>
+  </div>
+</section>
+
+<section class="psec" id="targets">
+  <div class="shell">
+    <div class="psec__head">
+      <span class="psec__idx">02</span>
+      <div>
+        <h2 class="psec__title">Sensitive targets.</h2>
+        <p class="psec__sub">Three tiers: handled by default, detected but only listed for confirmation, and not handled automatically. Low-confidence items are never silently passed.</p>
+      </div>
+      <div class="psec__meta">03 TIERS<br>AUTO / TO CONFIRM / UNSUPPORTED</div>
+    </div>
+    <table class="ptable">
+      <thead><tr><th>Tier</th><th>Target</th><th>Handling</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="tier tier--auto">Auto</span></td>
+          <td data-th="Target">Names / ID numbers / mobile numbers / addresses / account numbers / amounts / case numbers / medical record numbers etc.; faces / 11 ID-document types / QR codes / red seals / signature areas; file metadata</td>
+          <td data-th="Handling">Handled by default; output re-checked before export, residue triggers a warning or block</td>
+        </tr>
+        <tr>
+          <td><span class="tier tier--pending">To confirm</span></td>
+          <td data-th="Target">Licence plates, house numbers / street signs / shop signs / nameplates, handwritten signatures / annotations</td>
+          <td data-th="Handling">Detected and listed only; processed after confirmation</td>
+        </tr>
+        <tr>
+          <td><span class="tier tier--no">Not automatic</span></td>
+          <td data-th="Target">Views through windows, interior decoration, mirror reflections, fingerprints / iris</td>
+          <td data-th="Handling">Use manual region marking or full-image blackout as a fallback</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="matrix-note">8 rule packs and 114 rules on your machine; detection scope and boundaries change with versions — the current version's actual behaviour prevails.</p>
+  </div>
+</section>
+
+<section class="psec psec--light" id="platforms">
+  <div class="shell">
+    <div class="psec__head">
+      <span class="psec__idx">03</span>
+      <div>
+        <h2 class="psec__title">Platforms and delivery.</h2>
+        <p class="psec__sub">Where it installs, how licensing works, what it exports. There is no Linux desktop installer — source only.</p>
+      </div>
+      <div class="psec__meta">PLATFORM / LICENCE<br>WIN · MACOS · LINUX</div>
+    </div>
+    <table class="ptable">
+      <thead><tr><th>Item</th><th>Form</th><th>Boundary</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Windows 10 / 11 x64</td>
+          <td data-th="Form">Installer + portable build; installs into the user directory, no admin rights needed</td>
+          <td data-th="Boundary">Legacy Office files must be saved as .docx / .xlsx</td>
+        </tr>
+        <tr>
+          <td>macOS 11+</td>
+          <td data-th="Form">arm64 / x64 dual DMGs (Apple Silicon and Intel)</td>
+          <td data-th="Boundary">As above; the installer bundles OCR and the rule library</td>
+        </tr>
+        <tr>
+          <td>Linux</td>
+          <td data-th="Form">No desktop installer; run from source (Python 3.10+ required)</td>
+          <td data-th="Boundary">Outside desktop-installer support</td>
+        </tr>
+        <tr>
+          <td>Licence</td>
+          <td data-th="Form">1 device; licence code or license.json imported offline, no online verification</td>
+          <td data-th="Boundary">One-time 3-day full-feature trial; first device transfer within 12 months free, then $50 each</td>
+        </tr>
+        <tr>
+          <td>MCP</td>
+          <td data-th="Form">Local stdio, 16 tools; opens no port, no network</td>
+          <td data-th="Boundary">Included in the personal licence, no separate purchase</td>
+        </tr>
+        <tr>
+          <td>Export exits</td>
+          <td data-th="Form">Rename copy (reversible) / black-bar copy (irreversible)</td>
+          <td data-th="Boundary">Output re-checked before export; delivery refused if original text remains</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="page-actions" style="border-bottom:0;padding-top:34px;">
+      <a class="btn btn--signal" href="/en/download">Get desktop app</a>
+      <a class="link-arrow" href="/en/mcp">MCP integration →</a>
+      <a class="link-arrow" href="/en/pricing">Pricing and licence →</a>
+    </div>
+  </div>
+</section>
+
+<section class="psec" id="limits">
+  <div class="shell">
+    <div class="psec__head">
+      <span class="psec__idx">04</span>
+      <div>
+        <h2 class="psec__title">What cannot be promised.</h2>
+        <p class="psec__sub">Beyond the matrix there are four non-promises; these are product boundaries, not disclaimer boilerplate.</p>
+      </div>
+      <div class="psec__meta">04 LIMITS<br>NOT MARKETING COPY</div>
+    </div>
+    <div class="callout">
+      <span class="callout__k mono">BOUNDARY / LIMITS</span>
+      <div class="callout__v">
+        <p>No 100% detection promise. Strong profiles, handwriting, low-resolution scans, occlusion and mirror reflections can be missed; for important files, review page by page.</p>
+        <p style="margin-top:10px;">No “compliance” or “anonymisation” promise. De-identified data may still be personal information; we do not judge “PIPL compliance” for you.</p>
+        <p style="margin-top:10px;">3D does not support the main oblique-photography products: textures, materials, OSGB, 3D Tiles and LAS / LAZ are not processed; OBJ / PLY get vertex translation only.</p>
+        <p style="margin-top:10px;">TIF coordinates are neutralised by default to a reversible LOCAL_CS; only strip mode is irreversible.</p>
+      </div>
+    </div>
+    <div class="page-actions" style="margin-top:40px;border-bottom:0;">
+      <a class="link-arrow" href="/en/faq">FAQ →</a>
+      <a class="link-arrow" href="/en/compare">Compare →</a>
+      <a class="link-arrow" href="/en/demo">Demo →</a>
+      <a class="link-arrow" href="mailto:contact@blctek.com">Contact to confirm →</a>
+    </div>
+    <p class="matrix-note" style="margin-top:22px;">Exact support scope follows the shipped product version and the official FAQ; the table is updated with versions and this page reflects the v1.5.5 position.</p>
+  </div>
+</section>
+
+<section class="page-cta">
+  <div class="shell page-cta__in">
+    <div>
+      <p class="page-cta__t">Check the format first.</p>
+      <p class="page-cta__s">Unsure about a file type? Email us to confirm before downloading the trial.</p>
+    </div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;">
+      <a class="btn btn--signal btn--lg" href="/en/download">Get desktop app <span aria-hidden="true">→</span></a>
+      <a class="btn btn--ghost btn--lg" href="/en/faq">Read the FAQ</a>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="footer footer--v5">
+  <div class="footer-band" aria-hidden="true">
+    <span class="footer-band__big">NAMES STAY</span>
+    <span class="footer-band__big footer-band__big--lime">FILES TRAVEL</span>
+    <span class="footer-band__zh mono">NAMES STAY · FILES TRAVEL · ON-DEVICE · ZERO UPLOAD</span>
+  </div>
+  <div class="shell">
+    <div class="footer__top">
+      <div class="footer__brand">
+        <svg class="brand__mark" viewBox="0 0 28 28" aria-hidden="true">
+          <rect x="0" y="0" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          <rect x="5" y="6" width="11" height="3" fill="#C8FF3D"/>
+          <rect x="5" y="12" width="18" height="3" fill="currentColor"/>
+          <rect x="5" y="18" width="13" height="3" fill="currentColor" opacity=".55"/>
+        </svg>
+        <p class="footer__tag">Files are processed on your machine. Names never leave it.<br>Local file redaction for Windows and macOS, v1.5.5.</p>
+        <a class="btn btn--ghost btn--sm" href="/en/download">Get desktop app</a>
+      </div>
+      <div class="footer__col"><h4 class="mono">Product</h4><a href="/en/#pipeline">Pipeline</a><a href="/en/#exits">Two exits</a><a href="/en/#formats">Formats</a><a href="/en/pricing">Pricing</a></div>
+      <div class="footer__col"><h4 class="mono">Tools</h4><a href="/en/app">Workbench</a><a href="/en/mcp">MCP</a><a href="/en/restore">Restore</a><a href="/en/download">Download</a></div>
+      <div class="footer__col"><h4 class="mono">Company</h4><a href="/en/security">Security</a><a href="/en/privacy">Privacy</a><a href="/en/eula">EULA</a><a href="/en/license">License</a></div>
+    </div>
+    <div class="footer__more mono">
+      <a href="/en/demo">Demo</a>
+      <a href="/en/compare">Compare</a>
+      <a href="/en/support-matrix">Support matrix</a>
+      <a href="/en/faq">FAQ</a>
+      <a href="/en/docs">Docs</a>
+      <a href="/en/changelog">Changelog</a>
+      <a href="/en/cases">Cases</a>
+    </div>
+    <div class="footer__bottom mono">
+      <span>SANITIZED_DATA v1.5.5 · Sichuan Buluoqian Technology Co., Ltd.</span>
+      <span>ICP: 蜀ICP备19033433号 · 川B2-20261782 · contact@blctek.com</span>
+      <span>Last updated 2026-12-01</span>
+    </div>
+  </div>
+</footer>
+<script src="/assets/app.js"></script>
+
+</body>
+</html>

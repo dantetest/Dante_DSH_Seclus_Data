@@ -1,0 +1,10 @@
+{
+  "id": "visual-signature-rfdetr",
+  "name": "LegalDocuMan RF-DETR signature detector",
+  "version": "1.0",
+  "license": "Apache-2.0",
+  "training_data": "Roboflow signatures-xc8up (CC BY 4.0), TrueSign signature detector (MIT), signature-detection-v3 (CC BY 4.0); deduplicated and split",
+  "provenance_status": "documented",
+  "runtime": "rfdetr-pytorch",
+  "source": "https://huggingface.co/Mo-Awadalla/legaldocuman-rfdetr"
+}

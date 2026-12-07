@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070708">
+<link rel="preload" href="/assets/fonts/SpaceGrotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/IBMPlexMono-400.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.className += " js";</script>
+<title>Sanitized Data · Local-first document redaction</title>
+<meta name="description" content="Redact contracts, medical records, reports and scans on your machine before an AI model sees them. Reversible rename copy; irreversible black-bar copy; no uploads.">
+<link rel="canonical" href="https://sd.blctek.com/en/">
+<link rel="alternate" hreflang="zh-CN" href="https://sd.blctek.com/">
+<link rel="alternate" hreflang="en" href="https://sd.blctek.com/en/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sanitized Data">
+<meta property="og:title" content="Sanitized Data · Local-first document redaction">
+<meta property="og:description" content="Redact contracts, medical records, reports and scans on your machine before an AI model sees them. Reversible rename copy; irreversible black-bar copy; no uploads.">
+<meta property="og:url" content="https://sd.blctek.com/en/">
+<meta property="og:image" content="https://sd.blctek.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Sanitized Data · Local-first document redaction">
+<meta name="twitter:description" content="Redact contracts, medical records, reports and scans on your machine before an AI model sees them. Reversible rename copy; irreversible black-bar copy; no uploads.">
+<meta name="twitter:image" content="https://sd.blctek.com/og.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="/assets/app.css">
+<link rel="stylesheet" href="/assets/v5.css">
+<link rel="stylesheet" href="/assets/pages-v5.css">
+<link rel="stylesheet" href="/en/assets/en.css">
+
+</head>
+<body class="v5 en">
+<a class="skip" href="#main">Skip to content</a>
+<div class="grain" aria-hidden="true"></div>
+<header class="nav">
+  <div class="shell nav__in">
+    <a class="brand" href="/en/" aria-label="Sanitized Data home">
+      <svg class="brand__mark" viewBox="0 0 28 28" aria-hidden="true">
+        <rect x="0" y="0" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <rect x="5" y="6" width="11" height="3" fill="#C8FF3D"/>
+        <rect x="5" y="12" width="18" height="3" fill="currentColor"/>
+        <rect x="5" y="18" width="13" height="3" fill="currentColor" opacity=".55"/>
+      </svg>
+      <span class="brand__txt">
+        <span class="brand__name">Sanitized Data</span>
+        <span class="brand__en">LOCAL REDACTION</span>
+      </span>
+    </a>
+    <nav class="nav__links" aria-label="Main navigation">
+      <a href="/en/#pipeline">Product</a>
+      <a href="/en/app">Workbench</a>
+      <a href="/en/pricing">Pricing</a>
+      <a href="/en/mcp">MCP</a>
+      <a href="/en/docs">Docs</a>
+    </nav>
+    <div class="nav__right">
+      <span class="nav__status mono"><i aria-hidden="true"></i>ON-DEVICE · ZERO UPLOAD</span>
+      <a class="nav__lang mono" href="/" hreflang="zh-CN" lang="zh-CN">中文</a>
+      <a class="btn btn--signal" href="/en/download">Get desktop app</a>
+    </div>
+  </div>
+</header>
+<main id="main">
+<!-- HERO -->
+  <section class="hero5">
+    <div class="hero5__bg" aria-hidden="true">
+      <svg viewBox="0 0 900 900" preserveAspectRatio="xMidYMid slice">
+        <circle cx="450" cy="450" r="180" fill="none" stroke="currentColor" stroke-width="1"/>
+        <circle cx="450" cy="450" r="300" fill="none" stroke="currentColor" stroke-width="1"/>
+        <circle cx="450" cy="450" r="420" fill="none" stroke="currentColor" stroke-width="1"/>
+        <path d="M450 30v840M30 450h840" stroke="currentColor" stroke-width="1" stroke-dasharray="6 10"/>
+      </svg>
+    </div>
+    <div class="shell hero5__in">
+      <div class="hero5__meta">
+        <span class="mono">01 — NAME-LEVEL REDACTION</span>
+        <span class="mono hero5__clock" id="localClock">LOCAL · 09:41:00</span>
+        <span class="mono">LOCAL ENGINE · WINDOWS 10–11 · MACOS 11+</span>
+      </div>
+
+      <h1 class="hero5__title">
+        <span class="ln">The <em class="kinetic" style="font-style:normal" data-words="name,ID,address,amount,phone"><span class="kinetic__word">name</span><span class="kinetic__bars" aria-hidden="true"><i></i><i></i><i></i></span></em> stays.</span>
+        <span class="ln ln--indent">Release the file.</span>
+      </h1>
+      <p class="kinetic-status mono"><span>Current target / TARGET</span><b id="kineticTarget">name</b><span>→ replaced with alias</span><i id="kineticBlock" aria-hidden="true"></i></p>
+
+      <div class="hero5__row">
+        <div class="hero5__copy">
+          <p class="hero5__lead">Contracts, medical records, reports, scans — redact on this machine, then hand the file to AI.<br>Nothing is uploaded. Alias copies can be restored; black-bar copies cannot.</p>
+          <div class="hero5__ctas">
+            <a class="btn btn--signal btn--lg" href="/en/download">Get desktop app <span aria-hidden="true">→</span></a>
+            <a class="btn btn--ghost btn--lg" href="/en/app">Open workbench</a>
+          </div>
+          <p class="hero5__micro mono">NO ACCOUNT · NO UPLOAD · NO TRACE · 3-DAY FULL TRIAL</p>
+        </div>
+
+        <div class="stack5" aria-label="Workbench interface sample. Sample data is fictitious.">
+          <div class="stack5__panel stack5__panel--main">
+            <figure class="product">
+              <div class="product__chrome">
+                <span class="product__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="product__title mono">SANITIZED_DATA — WORKBENCH</span>
+                <span class="product__badge mono"><i aria-hidden="true"></i>ON DEVICE · OFFLINE</span>
+              </div>
+              <div class="product__body">
+                <aside class="product__rail" aria-hidden="true">
+                  <span class="prail__item is-on">01</span><span class="prail__item">02</span>
+                  <span class="prail__item">03</span><span class="prail__item">04</span>
+                  <span class="prail__sp"></span><span class="prail__ver mono">v1.5.5</span>
+                </aside>
+                <div class="product__main">
+                  <div class="product__head">
+                    <span class="product__file">Retainer_Agreement.pdf</span>
+                    <span class="product__counts mono">128 hits · 3 to review</span>
+                  </div>
+                  <div class="product__panes">
+                    <div class="ppane">
+                      <div class="ppane__cap mono">ORIGINAL / READ-ONLY</div>
+                      <div class="paper paper--doc">
+                        <p>Client (Party A): <b>Jane Doe</b></p>
+                        <p>ID number: <b>8801 4472 91…</b></p>
+                        <p>Address: <b>48 Oakfield Road…</b></p>
+                        <p>Phone: <b>+1 415 555 0132</b></p>
+                        <p>Case no.: <b>CASE-2026-0416…</b></p>
+                      </div>
+                    </div>
+                    <div class="ppane">
+                      <div class="ppane__cap mono">SANITIZED / ALIAS</div>
+                      <div class="paper paper--doc">
+                        <p>Client (Party A): <span class="redact">Party A</span></p>
+                        <p>ID number: <span class="redact">ID-01</span></p>
+                        <p>Address: <span class="redact">ADDR-02</span></p>
+                        <p>Phone: <span class="redact">PHONE-03</span></p>
+                        <p>Case no.: <span class="redact">CASE-04</span></p>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="product__bar">
+                    <span class="mono">AUDIT #0042 SIGNED</span>
+                    <span class="mono">0 B UPLOADED</span>
+                    <span class="product__bar-cta">DELIVER →</span>
+                  </div>
+                </div>
+              </div>
+            </figure>
+          </div>
+
+          <div class="stack5__panel stack5__panel--map" aria-hidden="true">
+            <span class="mono">ALIAS MAP / LOCAL</span>
+            <p>Jane Doe <b>→</b> Party A</p>
+            <p>8801 4472 91… <b>→</b> ID-01</p>
+            <p>+1 415 555 0132 <b>→</b> PHONE-03</p>
+            <span class="stack5__stamp mono">REAL NAMES HIDDEN</span>
+          </div>
+
+          <div class="stack5__panel stack5__panel--audit" aria-hidden="true">
+            <span class="mono">AUDIT #0042</span>
+            <p>HMAC ✓ signed</p>
+            <p>0 B upload</p>
+            <p>128 entities</p>
+          </div>
+
+          <span class="stack5__hud mono" aria-hidden="true"><i></i>LOCAL · NO OUTBOUND</span>
+        </div>
+      </div>
+
+      <p class="hero5__cap mono">Sample data, fictitious · Interface illustration</p>
+    </div>
+  </section>
+
+  <!-- TICKER -->
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker__track mono">
+      <span>0 B UPLOAD</span><b>▮</b><span>LOCAL OCR</span><b>▮</b><span>128 ENTITIES</span><b>▮</b>
+      <span>ALIAS REVERSIBLE</span><b>▮</b><span>REDACT IRREVERSIBLE</span><b>▮</b><span>AUDIT SIGNED</span><b>▮</b>
+      <span>WINDOWS 10–11</span><b>▮</b><span>MACOS 11+</span><b>▮</b><span>16 MCP TOOLS</span><b>▮</b>
+      <span>0 B UPLOAD</span><b>▮</b><span>LOCAL OCR</span><b>▮</b><span>128 ENTITIES</span><b>▮</b>
+      <span>ALIAS REVERSIBLE</span><b>▮</b><span>REDACT IRREVERSIBLE</span><b>▮</b><span>AUDIT SIGNED</span><b>▮</b>
+      <span>WINDOWS 10–11</span><b>▮</b><span>MACOS 11+</span><b>▮</b><span>16 MCP TOOLS</span><b>▮</b>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <section class="stats5" aria-label="Product at a glance">
+    <div class="shell stats5__in">
+      <div class="stats5__item reveal">
+        <b class="stats5__num" data-count="0">0</b><span class="unit">B</span>
+        <span class="mono">uploaded</span><p>Files never leave this machine</p>
+      </div>
+      <div class="stats5__item reveal">
+        <b class="stats5__num" data-count="16">0</b><span class="unit">tools</span>
+        <span class="mono">MCP server</span><p>WorkBuddy / Codex / Cursor</p>
+      </div>
+      <div class="stats5__item reveal">
+        <b class="stats5__num" data-count="114">0</b><span class="unit">rules</span>
+        <span class="mono">8 rule packs</span><p>Text, IDs, seals, metadata</p>
+      </div>
+      <div class="stats5__item reveal">
+        <b class="stats5__num" data-count="3">0</b><span class="unit">days</span>
+        <span class="mono">full trial</span><p>No account needed</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATEMENT -->
+  <section class="statement" aria-label="Processing principles">
+    <div class="shell statement__in">
+      <p class="statement__k mono">MANIFESTO / A name is not data. It is identity.</p>
+      <h2 class="statement__text">Names stay.<br>Files travel.</h2>
+      <div class="statement__side">
+        <span class="mono">NAMES STAY</span>
+        <span class="mono">FILES TRAVEL</span>
+        <span class="statement__barcode" aria-hidden="true"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 01 PIPELINE -->
+  <section class="section section--light" id="pipeline">
+    <div class="shell">
+      <div class="sec-head">
+        <span class="sec-no mono">01</span>
+        <div>
+          <span class="sec-k mono">PIPELINE / PROCESS</span>
+          <h2>One file.<br><span class="dim">Four steps.</span></h2>
+        </div>
+        <p class="sec-sub">Drop, detect, review, deliver — all on the local engine. Every export is re-checked before it is handed over.</p>
+      </div>
+
+      <div class="flow5">
+        <div class="flow5__rail" aria-hidden="true"></div>
+        <article class="flow5__step reveal">
+          <span class="flow5__no mono">01</span>
+          <h3>Drop</h3>
+          <p>Drag in contracts, records, reports, scans. Parsed locally, never uploaded.</p>
+          <span class="flow5__meta mono">PDF / DOCX / XLSX / JPG / TIF / 3D</span>
+        </article>
+        <article class="flow5__step reveal">
+          <span class="flow5__no mono">02</span>
+          <h3>Detect</h3>
+          <p>Text layers are read directly; scans go through offline OCR; seals and cursive signatures through image features.</p>
+          <span class="flow5__meta mono">8 rule packs · 114 rules</span>
+        </article>
+        <article class="flow5__step reveal">
+          <span class="flow5__no mono">03</span>
+          <h3>Review</h3>
+          <p>Original on the left, alias copy on the right. Confirm each hit, add what was missed, drop what is extra.</p>
+          <span class="flow5__meta mono">Sample 128 hits · 3 to review</span>
+        </article>
+        <article class="flow5__step reveal">
+          <span class="flow5__no mono">04</span>
+          <h3>Deliver</h3>
+          <p>Pick one of two exits. Export re-parses and re-scans; if the original text is still there, delivery is refused.</p>
+          <span class="flow5__meta mono">Audit chain · change one, break the rest</span>
+        </article>
+      </div>
+
+      <div class="flow5__detail reveal" aria-hidden="true">
+        <span class="mono">IN / 18 pages</span>
+        <div class="flow5__line"><i></i><i></i><i></i><i></i></div>
+        <span class="mono">OUT / 0 B sent</span>
+        <span class="flow5__tag flow5__tag--1 mono">detect 128</span>
+        <span class="flow5__tag flow5__tag--2 mono">review 125</span>
+        <span class="flow5__tag flow5__tag--3 mono">audit #0042</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 EXITS -->
+  <section class="section section--dark exits5" id="exits" data-mode="alias">
+    <div class="shell">
+      <div class="sec-head sec-head--dark">
+        <span class="sec-no mono">02</span>
+        <div>
+          <span class="sec-k mono">TWO EXITS / DELIVERY</span>
+          <h2>Same file.<br><span class="dim">Two deliveries.</span></h2>
+        </div>
+        <p class="sec-sub">The alias copy is for AI to read; its mapping stays encrypted on this machine. The black-bar copy is for people; its text layer is truly deleted.</p>
+      </div>
+
+      <div class="exit-toggle" role="group" aria-label="Switch delivery preview">
+        <button type="button" data-mode="alias" aria-pressed="true">Alias copy · Reversible</button>
+        <button type="button" data-mode="black" aria-pressed="false">Black-bar · Irreversible</button>
+      </div>
+
+      <div class="exits5__grid">
+        <article class="exit5 exit5--alias">
+          <header class="exit5__head">
+            <span class="mono">EXIT 01 / ALIAS</span>
+            <span class="exit5__state mono">REVERSIBLE</span>
+          </header>
+          <h3>For AI</h3>
+          <div class="exit5__paper">
+            <div class="paper paper--sheet">
+              <div class="paper__cap mono">SANITIZED · ALIAS</div>
+              <p>Client (Party A): <span class="redact">Party A</span></p>
+              <p>ID number: <span class="redact">ID-01</span></p>
+              <p>Address: <span class="redact">ADDR-02</span></p>
+              <p>Phone: <span class="redact">PHONE-03</span></p>
+              <div class="paper__map mono">Jane Doe → Party A · 8801 4472 91… → ID-01 · +1 415 555 0132 → PHONE-03</div>
+            </div>
+          </div>
+          <p class="exit5__desc">Sensitive values become codes; sentences and clauses stay readable. AI output is restored with the local mapping.</p>
+        </article>
+
+        <article class="exit5 exit5--black">
+          <header class="exit5__head">
+            <span class="mono">EXIT 02 / REDACT</span>
+            <span class="exit5__state exit5__state--off mono">IRREVERSIBLE</span>
+          </header>
+          <h3>For people</h3>
+          <div class="exit5__paper">
+            <div class="paper paper--sheet">
+              <div class="paper__cap mono">SANITIZED · REDACT</div>
+              <p>Client (Party A): <span class="bar b1"></span></p>
+              <p>ID number: <span class="bar b3"></span></p>
+              <p>Address: <span class="bar b2"></span></p>
+              <p>Phone: <span class="bar b4"></span></p>
+              <div class="paper__map mono">Text layer deleted · cannot be copied back</div>
+            </div>
+          </div>
+          <p class="exit5__desc">Destructive rewrite; there is no text under the black bars. Opposing counsel, courts and insurers cannot read the original.</p>
+        </article>
+      </div>
+      <p class="note-line mono">Both exits deliver the same reviewed file in two forms; do not mix them. Mapping tables and document contents are sample data, fictitious.</p>
+    </div>
+  </section>
+
+  <!-- 03 BOUNDARY -->
+  <section class="section section--dark boundary5" id="boundary">
+    <div class="shell boundary5__in">
+      <div class="boundary5__copy">
+        <div class="sec-head sec-head--dark boundary5__head">
+          <span class="sec-no mono">03</span>
+          <div>
+            <span class="sec-k mono">BOUNDARY / ON THIS MACHINE</span>
+            <h2>The file stays<br><span class="dim">on this machine.</span></h2>
+          </div>
+          <p class="sec-sub">The engine, OCR and rule packs ship inside the installer; the processing path makes no outbound calls. Network access happens only for update checks, update downloads and the purchase page.</p>
+        </div>
+        <div class="boundary5__list">
+          <div><span class="mono">NO UPLOAD</span><h3>Nothing uploaded</h3><p>Files are processed on the local disk and in memory; originals are opened read-only.</p></div>
+          <div><span class="mono">NO ACCOUNT</span><h3>Works offline</h3><p>Redaction works with the network off. There is no account system and no usage telemetry.</p></div>
+          <div><span class="mono">NO TRACE</span><h3>Nothing retained</h3><p>Temporary copies are cleaned up; the mapping store stays encrypted on this machine; the audit chain is signed.</p></div>
+        </div>
+        <div class="boundary5__stats">
+          <div><b>0<small>B</small></b><span class="mono">uploaded</span></div>
+          <div><b>0<small>events</small></b><span class="mono">telemetry</span></div>
+          <div><b>100<small>%</small></b><span class="mono">on-device processing</span></div>
+        </div>
+      </div>
+
+      <div class="radar" aria-hidden="true">
+        <svg class="radar__rings" viewBox="0 0 600 600">
+          <circle cx="300" cy="300" r="90" fill="none" stroke="currentColor"/>
+          <circle cx="300" cy="300" r="170" fill="none" stroke="currentColor"/>
+          <circle cx="300" cy="300" r="250" fill="none" stroke="currentColor"/>
+          <path d="M300 30v540M30 300h540" stroke="currentColor" stroke-dasharray="4 10"/>
+          <circle class="radar__dot" cx="300" cy="130" r="4" fill="currentColor"/>
+          <circle class="radar__dot radar__dot--2" cx="420" cy="380" r="4" fill="currentColor"/>
+          <circle class="radar__dot radar__dot--3" cx="190" cy="420" r="4" fill="currentColor"/>
+        </svg>
+        <span class="radar__sweep"></span>
+        <div class="radar__center"><b>0 B</b><span class="mono">UPLOADED</span></div>
+        <span class="radar__label radar__label--a mono">NO OUTBOUND</span>
+        <span class="radar__label radar__label--b mono">LOCAL ONLY</span>
+      </div>
+
+      <div class="terminal terminal--v5">
+        <div class="terminal__bar">
+          <span class="mono">AUDIT / CHAIN</span>
+          <span class="mono terminal__sig">✓ SIGNED</span>
+        </div>
+        <div class="terminal__log mono">
+          <div><span class="t">20:16:02</span><span class="g">job</span><span class="v">7f3a…</span><span class="s">opened</span></div>
+          <div><span class="t">20:16:02</span><span class="g">parse</span><span class="v">Retainer_Agreement.pdf</span><span class="s">18 pages</span></div>
+          <div><span class="t">20:16:05</span><span class="g">detect</span><span class="v">128 hits · 7 types</span><span class="s">done</span></div>
+          <div><span class="t">20:16:11</span><span class="g">review</span><span class="v">125 accepted · 3 open</span><span class="s">ok</span></div>
+          <div><span class="t">20:16:14</span><span class="g">export</span><span class="v">ai → alias copy</span><span class="s">sealed</span></div>
+          <div><span class="t">20:16:14</span><span class="g">audit</span><span class="v">#0042</span><span class="s">signed</span></div>
+          <div><span class="t">20:16:15</span><span class="g">upload</span><span class="v">0 B</span><span class="s">none</span></div>
+        </div>
+        <div class="terminal__foot mono"><span>⚠ Sample data, fictitious</span><span>NO OUTBOUND REQUESTS</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 FORMATS -->
+  <section class="section section--light" id="formats">
+    <div class="shell">
+      <div class="sec-head">
+        <span class="sec-no mono">04</span>
+        <div>
+          <span class="sec-k mono">FORMATS / SUPPORTED</span>
+          <h2>Formats you use.<br><span class="dim">Most are read.</span></h2>
+        </div>
+        <p class="sec-sub">Parsers are plug-in modules: PDF, Office, images, ortho TIF, text, 3D. Adding a format does not touch the pipeline.</p>
+      </div>
+
+      <div class="fmt5">
+        <article class="fmt5__tile reveal"><span class="mono">01 / PDF</span><h3>PDF</h3><p>Deletes the text layer; strips attachments and comments; scans embedded images.</p><span class="fmt5__foot mono">text / scans · both exits</span></article>
+        <article class="fmt5__tile reveal"><span class="mono">02 / WORD</span><h3>Word</h3><p>Removes revisions, comments and author names; embedded images redacted.</p><span class="fmt5__foot mono">.docx · both exits</span></article>
+        <article class="fmt5__tile reveal"><span class="mono">03 / EXCEL</span><h3>Excel</h3><p>Clears hidden sheets, defined names and comments; macros dropped on export.</p><span class="fmt5__foot mono">.xlsx / .xlsm · both exits</span></article>
+        <article class="fmt5__tile reveal"><span class="mono">04 / IMAGE</span><h3>Images</h3><p>Faces, 11 ID types, QR codes and barcodes, red seals; EXIF / GPS stripped.</p><span class="fmt5__foot mono">.jpg / .png / .webp · both exits</span></article>
+        <article class="fmt5__tile reveal"><span class="mono">05 / ORTHO TIF</span><h3>Ortho TIF</h3><p>Strips geo tags and sidecars; coordinates neutralised to LOCAL_CS by default.</p><span class="fmt5__foot mono">.tif / .tiff · both exits</span></article>
+        <article class="fmt5__tile reveal"><span class="mono">06 / TEXT</span><h3>Text</h3><p>Rule-pack entities; column-level headers; original encoding and column count kept.</p><span class="fmt5__foot mono">.txt / .csv / .log · both exits</span></article>
+        <article class="fmt5__tile fmt5__tile--lim reveal"><span class="mono">07 / 3D</span><h3>3D</h3><p>Comments and names only, plus OBJ/PLY vertex shift; no textures or MTL.</p><span class="fmt5__foot mono">.obj / .glb · limited (text only)</span></article>
+      </div>
+      <p class="note-line">Not supported: legacy Office (.doc / .xls / .ppt), .pptx, whole archives, .heic / .psd / .tga. 3D coverage is around 20% overall; we do not promise oblique-photogrammetry primary outputs.</p>
+    </div>
+  </section>
+
+  <!-- 05 PRICING -->
+  <section class="section section--light section--pricing5" id="pricing">
+    <div class="shell">
+      <div class="sec-head">
+        <span class="sec-no mono">05</span>
+        <div>
+          <span class="sec-k mono">PRICING</span>
+          <h2>Try three days.<br><span class="dim">Then decide.</span></h2>
+        </div>
+        <p class="sec-sub">No account and no form to fill in. Personal edition: $99 first year, $129 per year, $399 buyout (1 year of updates included). Tax included, one device.</p>
+      </div>
+
+      <div class="pricing pricing--v5">
+        <div class="pricing__row">
+          <span class="pricing__name">First year</span>
+          <span class="pricing__desc">Personal edition · one computer · all features · MCP included</span>
+          <span class="pricing__price">$99</span>
+        </div>
+        <div class="pricing__row">
+          <span class="pricing__name">Renewal</span>
+          <span class="pricing__desc">From year two · billed annually</span>
+          <span class="pricing__price">$129<span class="unit">/year</span></span>
+        </div>
+        <div class="pricing__row pricing__row--hot">
+          <span class="pricing__name">Buyout</span>
+          <span class="pricing__desc">One-time · permanent use · 1 year of updates</span>
+          <span class="pricing__price">$399</span>
+        </div>
+        <div class="pricing__note">
+          <span class="mono">The 3-day full-feature trial is available once, with no limit on file or page count; a personal licence is required afterwards. Overseas display pricing: $99 first year / $129 per year / $399 buyout; final billing is confirmed by sales.</span>
+          <div class="pricing__ctas">
+            <a class="btn btn--signal" href="/en/download">Get desktop app</a>
+            <a class="btn btn--ghost" href="/en/pricing">Full pricing →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 FAQ -->
+  <section class="section section--dark" id="faq">
+    <div class="shell">
+      <div class="sec-head sec-head--dark">
+        <span class="sec-no mono">06</span>
+        <div>
+          <span class="sec-k mono">FAQ</span>
+          <h2>Product facts,<br><span class="dim">nothing else.</span></h2>
+        </div>
+        <p class="sec-sub">No adjectives. Four questions cover uploads, how it differs from a blur tool, Mac, and agent access.</p>
+      </div>
+
+      <div class="faq">
+        <details class="faq__item" open><summary><span class="mono">Q1</span>Are files really not uploaded?</summary><p>No. The engine, OCR and rule packs are all in the installer; files are processed on the local disk and in memory. The processing path makes no outbound network requests.</p></details>
+        <details class="faq__item"><summary><span class="mono">Q2</span>How is this different from a blur tool?</summary><p>Blurring only covers pixels. This changes the file itself: PDF redaction deletes the text layer, and an alias copy can be restored from the local mapping. Every export is checked again; if the original text is still there, delivery is refused.</p></details>
+        <details class="faq__item"><summary><span class="mono">Q3</span>Does it support Mac?</summary><p>Yes. Windows 10 / 11, and macOS 11+ (Apple Silicon and Intel). There is no Linux desktop installer; Linux can run from source.</p></details>
+        <details class="faq__item"><summary><span class="mono">Q4</span>How do I use it with an agent?</summary><p>A local stdio MCP server with 16 tools. WorkBuddy, Codex, Claude Desktop, Cursor and other local clients can connect; the web version and mobile app use the manual path.</p></details>
+      </div>
+
+      <div class="cta5">
+        <p class="cta5__text">Try it for<br>three days.</p>
+        <div class="cta5__right">
+          <span class="mono">NO ACCOUNT · NO UPLOAD · NO TRACE</span>
+          <a class="btn btn--signal btn--lg" href="/en/download">Get desktop app <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="footer footer--v5">
+  <div class="footer-band" aria-hidden="true">
+    <span class="footer-band__big">NAMES STAY</span>
+    <span class="footer-band__big footer-band__big--lime">FILES TRAVEL</span>
+    <span class="footer-band__zh mono">NAMES STAY · FILES TRAVEL · ON-DEVICE · ZERO UPLOAD</span>
+  </div>
+  <div class="shell">
+    <div class="footer__top">
+      <div class="footer__brand">
+        <svg class="brand__mark" viewBox="0 0 28 28" aria-hidden="true">
+          <rect x="0" y="0" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          <rect x="5" y="6" width="11" height="3" fill="#C8FF3D"/>
+          <rect x="5" y="12" width="18" height="3" fill="currentColor"/>
+          <rect x="5" y="18" width="13" height="3" fill="currentColor" opacity=".55"/>
+        </svg>
+        <p class="footer__tag">Files are processed on your machine. Names never leave it.<br>Local file redaction for Windows and macOS, v1.5.5.</p>
+        <a class="btn btn--ghost btn--sm" href="/en/download">Get desktop app</a>
+      </div>
+      <div class="footer__col"><h4 class="mono">Product</h4><a href="/en/#pipeline">Pipeline</a><a href="/en/#exits">Two exits</a><a href="/en/#formats">Formats</a><a href="/en/pricing">Pricing</a></div>
+      <div class="footer__col"><h4 class="mono">Tools</h4><a href="/en/app">Workbench</a><a href="/en/mcp">MCP</a><a href="/en/restore">Restore</a><a href="/en/download">Download</a></div>
+      <div class="footer__col"><h4 class="mono">Company</h4><a href="/en/security">Security</a><a href="/en/privacy">Privacy</a><a href="/en/eula">EULA</a><a href="/en/license">License</a></div>
+    </div>
+    <div class="footer__more mono">
+      <a href="/en/demo">Demo</a>
+      <a href="/en/compare">Compare</a>
+      <a href="/en/support-matrix">Support matrix</a>
+      <a href="/en/faq">FAQ</a>
+      <a href="/en/docs">Docs</a>
+      <a href="/en/changelog">Changelog</a>
+      <a href="/en/cases">Cases</a>
+    </div>
+    <div class="footer__bottom mono">
+      <span>SANITIZED_DATA v1.5.5 · Sichuan Buluoqian Technology Co., Ltd.</span>
+      <span>ICP: 蜀ICP备19033433号 · 川B2-20261782 · contact@blctek.com</span>
+      <span>Last updated 2026-12-01</span>
+    </div>
+  </div>
+</footer>
+<script src="/assets/app.js"></script>
+<script src="/assets/v5.js"></script>
+</body>
+</html>

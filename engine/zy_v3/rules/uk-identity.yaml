@@ -1,0 +1,50 @@
+# ZY V3 规则包：英国身份类强格式实体
+pack: uk-identity
+version: 0.1.0
+locale: [en-GB]
+include: [common-intl]
+
+rules:
+  - id: uk.nhs
+    etype: UK_NHS
+    label: NHS number
+    tier: high
+    priority: 50
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      # 允许 3-3-4 分组与紧凑两种写法：943 476 5919 / 9434765919
+      pattern: '(?<!\d)\d{3}[ -]?\d{3}[ -]?\d{4}(?!\d)'
+      validate: uk_nhs
+      exclude_near: [npi, national provider]
+      confidence: 0.93
+    replace: {strategy: black}
+
+  - id: uk.nino
+    etype: UK_NINO
+    label: National Insurance number
+    tier: high
+    priority: 50
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '(?<![A-Za-z])[A-Za-z]{2}[ -]?\d{2}[ -]?\d{2}[ -]?\d{2}[ -]?[A-Za-z](?![A-Za-z])'
+      validate: uk_nino
+      confidence: 0.93
+    replace: {strategy: black}
+
+  - id: uk.postcode
+    etype: UK_POSTCODE
+    label: UK postcode
+    tier: general
+    priority: 20
+    locale: [en-GB]
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '(?<![A-Za-z0-9])[A-Z]{1,2}\d[A-Z\d]?[ ]?\d[A-Z]{2}(?![A-Za-z0-9])'
+      near: [postcode, postal code, post code, address]
+      near_before: 30
+      near_after: 10
+      confidence: 0.85
+    replace: {strategy: black}

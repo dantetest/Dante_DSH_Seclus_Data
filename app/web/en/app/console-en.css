@@ -1,0 +1,83 @@
+/* English workbench overrides. The production style.css is shared and not
+   modified; this file only patches what cannot be translated from JS and the
+   few Latin typographic/layout details English copy needs. */
+
+/* style.css paints the drop-screen step label from CSS content (Chinese). */
+.v5wb #screen-drop::before {
+  content: "01 / DROP";
+}
+
+/* Latin labels read better with the same tracking as the Chinese ones. */
+.v5wb .pane-head .tag {
+  letter-spacing: .12em;
+}
+.v5wb .rail-head span,
+.v5wb .step-label {
+  letter-spacing: .02em;
+}
+
+/* English pane headers (ORIGINAL / RELEASABLE / Rename / Black bar / hint) are
+   longer than the Chinese copy, so give them a little more room. */
+.v5wb .pane-head {
+  gap: 8px;
+}
+.v5wb .pane-head .tag {
+  font-size: 13px;
+  padding: 3px 7px;
+}
+.v5wb .pane-head .modes button {
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.v5wb .pane-head .pane-hint {
+  font-size: 12px;
+}
+
+/* The Chinese stylesheets break any character to wrap CJK copy; English copy
+   should keep words intact and only break when a word really does not fit. */
+.v5wb .scan-lines .ln,
+.v5wb .modes2 .cd,
+.v5wb .res-line {
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+/* English chrome is wider than the Chinese copy it replaces. On desktop widths
+   the top bar (file tab + site nav + licence chip + network badge) still has to
+   fit on one line, so tighten it slightly instead of letting it overflow. */
+@media (min-width: 1361px) and (max-width: 1900px) {
+  .v5wb .docno { display: none; }
+  .v5wb .topbar { gap: 10px; }
+  .v5wb .topnav { gap: 12px; }
+  .v5wb .topnav a { font-size: 14px; }
+  .v5wb .license-chip { font-size: 12.5px; padding: 6px 9px; }
+  .v5wb .wb-focusbtn { font-size: 13px; padding: 0 9px; }
+  .v5wb .update-btn { font-size: 13px; padding: 6px 9px; }
+  .v5wb .netbadge { font-size: 12.5px; padding: 6px 9px; gap: 6px; }
+  .v5wb .wb-filetab { max-width: 220px; }
+}
+@media (min-width: 1361px) and (max-width: 1439px) {
+  .v5wb .wb-filetab { max-width: 170px; }
+}
+
+/* Below the rail breakpoint the console footer has to hold five longer English
+   buttons on one line; drop the (duplicated) hint and tighten the buttons. */
+@media (max-width: 1280px) {
+  .v5wb .console-foot {
+    gap: 6px;
+    padding: 0 10px;
+  }
+  .v5wb .console-foot .btn {
+    height: 34px;
+    padding: 0 10px;
+    font-size: 14px;
+    gap: 4px;
+  }
+  .v5wb .console-foot .btn.primary {
+    height: 36px;
+    font-size: 15px;
+  }
+  .v5wb .console-foot .foot-hint {
+    display: none;
+  }
+}

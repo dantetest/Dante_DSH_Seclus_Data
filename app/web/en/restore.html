@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070708">
+<link rel="preload" href="/assets/fonts/SpaceGrotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/IBMPlexMono-400.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.className += " js";</script>
+<title>Restore AI output · Sanitized Data</title>
+<meta name="description" content="Reversible rename copies can be restored locally; black-bar copies cannot. The mapping vault never leaves the machine.">
+<link rel="canonical" href="https://sd.blctek.com/en/restore">
+<link rel="alternate" hreflang="zh-CN" href="https://sd.blctek.com/restore">
+<link rel="alternate" hreflang="en" href="https://sd.blctek.com/en/restore">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sanitized Data">
+<meta property="og:title" content="Restore AI output · Sanitized Data">
+<meta property="og:description" content="Reversible rename copies can be restored locally; black-bar copies cannot. The mapping vault never leaves the machine.">
+<meta property="og:url" content="https://sd.blctek.com/en/restore">
+<meta property="og:image" content="https://sd.blctek.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Restore AI output · Sanitized Data">
+<meta name="twitter:description" content="Reversible rename copies can be restored locally; black-bar copies cannot. The mapping vault never leaves the machine.">
+<meta name="twitter:image" content="https://sd.blctek.com/og.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="/assets/app.css">
+<link rel="stylesheet" href="/assets/v5.css">
+<link rel="stylesheet" href="/assets/pages-v5.css">
+<link rel="stylesheet" href="/en/assets/en.css">
+<link rel=stylesheet href=/assets/functional/style.css>
+<link rel=stylesheet href=/assets/functional/restore.css>
+<link rel=stylesheet href=/assets/site-functional.css>
+</head>
+<body class="v5 en site-functional site-functional--restore">
+<a class="skip" href="#main">Skip to content</a>
+<div class="grain" aria-hidden="true"></div>
+<header class="nav">
+  <div class="shell nav__in">
+    <a class="brand" href="/en/" aria-label="Sanitized Data home">
+      <svg class="brand__mark" viewBox="0 0 28 28" aria-hidden="true">
+        <rect x="0" y="0" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <rect x="5" y="6" width="11" height="3" fill="#C8FF3D"/>
+        <rect x="5" y="12" width="18" height="3" fill="currentColor"/>
+        <rect x="5" y="18" width="13" height="3" fill="currentColor" opacity=".55"/>
+      </svg>
+      <span class="brand__txt">
+        <span class="brand__name">Sanitized Data</span>
+        <span class="brand__en">LOCAL REDACTION</span>
+      </span>
+    </a>
+    <nav class="nav__links" aria-label="Main navigation">
+      <a href="/en/#pipeline">Product</a>
+      <a href="/en/app">Workbench</a>
+      <a href="/en/pricing">Pricing</a>
+      <a href="/en/mcp">MCP</a>
+      <a href="/en/docs">Docs</a>
+    </nav>
+    <div class="nav__right">
+      <span class="nav__status mono"><i aria-hidden="true"></i>ON-DEVICE · ZERO UPLOAD</span>
+      <a class="nav__lang mono" href="/" hreflang="zh-CN" lang="zh-CN">中文</a>
+      <a class="btn btn--signal" href="/en/download">Get desktop app</a>
+    </div>
+  </div>
+</header>
+<main id="main">
+<style>
+html{height:auto}
+body.site-functional{--song:"Space Grotesk","Inter",sans-serif;--font-song:"Space Grotesk","Inter",sans-serif;--mono:"IBM Plex Mono","Consolas",monospace;--font-mono:"IBM Plex Mono","Consolas",monospace;font-family:"Space Grotesk","Inter",sans-serif;letter-spacing:0}
+body.site-functional h1,body.site-functional h2,body.site-functional h3,body.site-functional h4{font-family:"Space Grotesk","Inter",sans-serif;letter-spacing:-.02em}
+body.site-functional h1{letter-spacing:-.025em;line-height:1.12}
+body.site-functional .lead{font-size:16px;line-height:1.7}
+body.site-functional .eyebrow,body.site-functional .mono,body.site-functional code,body.site-functional pre,body.site-functional .muted{font-family:"IBM Plex Mono","Consolas",monospace;letter-spacing:0}
+/* functional/style.css is written for a full-screen app shell; this page is a scrolling site page. */
+body.site-functional--restore{height:auto;min-height:100vh;overflow-x:hidden;overflow-y:auto}
+body.site-functional--restore::before,body.site-functional--restore::after{opacity:.5}
+/* restore.css panels are written for the light workbench paper; render the static samples on the dark site theme. */
+body.site-functional--restore .map-card{background:#101012;border-color:#2A2A2C;cursor:default}
+body.site-functional--restore .map-card .map-name{color:#F2EFE6;padding-right:0}
+body.site-functional--restore .map-card .map-meta,
+body.site-functional--restore .map-card .cov-label{color:#8A857A}
+body.site-functional--restore .map-card .cov-bar{background:#2A2A2C}
+body.site-functional--restore .best-tag{position:static;transform:none;display:inline-block;margin-bottom:8px;background:#C8FF3D;color:#070708}
+body.site-functional--restore .tchip{background:#101012;border-color:#2A2A2C;color:#B9B4AA}
+body.site-functional--restore .truth-note{color:#F2EFE6}
+body.site-functional--restore .repl-table th{color:#8A857A}
+body.site-functional--restore .repl-table td{color:#F2EFE6}
+</style>
+<div class="restore-main">
+  <section class="page-head" aria-labelledby="pageTitle">
+    <div class="eyebrow">RESTORE · LOCAL REWRITE</div>
+    <h1 id="pageTitle">Restore AI output</h1>
+    <p class="page-sub">Bring a file returned by the model back to real names — on your machine.</p>
+    <p class="page-privacy">On-device · no network · the report contains real values, keep it local</p>
+  </section>
+
+  <nav class="steps rp-steps" aria-label="Restore flow">
+    <div class="step active" aria-current="step"><span class="n">1</span>Drop the return copy</div>
+    <div class="step"><span class="n">2</span>Match the mapping</div>
+    <div class="step"><span class="n">3</span>Review the result</div>
+  </nav>
+
+  <div class="rp-notice quiet" role="note">
+    <div class="notice-main">
+      <b class="notice-title">This is the English explainer page</b>
+      <span class="notice-text">Restore runs inside the desktop app and the local workbench. Nothing is processed on
+        this page and no local restore script is loaded.</span>
+    </div>
+    <a class="btn ghost sm" href="/en/download">Download the desktop app →</a>
+  </div>
+
+  <section class="panel" aria-labelledby="whatTitle">
+    <div class="panel-head">
+      <h2 id="whatTitle"><span class="pn">01</span>What restore does</h2>
+      <p class="panel-hint">A reversible rename copy can be restored; a black-bar copy cannot.</p>
+    </div>
+    <div class="drop-layout">
+      <div class="drop-main">
+        <div class="dropzone rp-drop" style="cursor:default">
+          <div class="paperstack" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="drop-cta">Returned file + local mapping → restored copy</div>
+          <div class="drop-formats">Word · PDF · Excel · PPT · images · TXT / JSON / CSV</div>
+        </div>
+        <div class="drop-actions">
+          <span class="drop-note">Processed locally · <b>no network</b> · the mapping stays on the machine</span>
+        </div>
+        <dl class="kv" style="margin-top:18px">
+          <dt>Input</dt><dd>The file the model returned after working on the rename copy</dd>
+          <dt>Mapping</dt><dd>Matched locally by job ID / hash — the vault never leaves the machine</dd>
+          <dt>Output</dt><dd>A restored copy written to the local output directory, with a new SHA-256</dd>
+          <dt>Audit</dt><dd>One entry appended to the local audit chain (type and counts only)</dd>
+          <dt>MCP</dt><dd>Also available to agents as <code>restore_sanitize_file</code>; by default the agent receives counts and paths, not real values</dd>
+        </dl>
+      </div>
+
+      <aside class="drop-side" aria-label="Restore limits">
+        <div class="side-card">
+          <div class="side-title">How it works</div>
+          <ol class="side-steps">
+            <li>Export the original as a <b>rename copy</b> and hand it to the AI</li>
+            <li>The AI edits it and returns a new file</li>
+            <li>Drop that returned file into the app to swap real values back</li>
+          </ol>
+        </div>
+        <div class="side-card">
+          <div class="side-title">What can be restored</div>
+          <ul class="side-note">
+            <li>Fake values in body text, tables, headers and footers</li>
+            <li>Exact matches plus common variants (amounts, letter case, spacing)</li>
+            <li>PDF text-layer rewrite (layout may shift); scans go through OCR</li>
+          </ul>
+        </div>
+        <div class="side-card warn">
+          <div class="side-title">What cannot be restored</div>
+          <ul class="side-note">
+            <li>Black-bar regions, text inside images, handwriting</li>
+            <li>Content the AI rewrote, recalculated or invented</li>
+            <li>Totals and tax amounts recalculated by the AI need manual checking</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="mapTitle">
+    <div class="panel-head">
+      <h2 id="mapTitle"><span class="pn">02</span>Match the mapping</h2>
+      <p class="panel-hint">Pick the mapping from the export that produced the fake values in the returned file.</p>
+    </div>
+    <div class="drop-layout">
+      <div class="drop-main">
+        <div class="map-head">
+          <h3>Candidate mappings <span class="count">3</span></h3>
+          <p class="map-tip">Sorted by coverage, highest first; the closest match is preselected.</p>
+        </div>
+        <div class="map-grid" aria-label="Sample candidate mappings">
+          <div class="map-card">
+            <span class="best-tag">Best match</span>
+            <div class="map-name">Agency agreement · 12 pages</div>
+            <div class="map-meta mono">j_ab12cd34 · 14 entities · 2026-11-30</div>
+            <div class="cov-bar" aria-hidden="true"><i style="width:96%"></i></div>
+            <div class="cov-label mono">96% coverage</div>
+          </div>
+          <div class="map-card">
+            <div class="map-name">Medical record · 8 pages</div>
+            <div class="map-meta mono">j_cd34ef56 · 11 entities · 2026-11-28</div>
+            <div class="cov-bar" aria-hidden="true"><i style="width:41%"></i></div>
+            <div class="cov-label mono">41% coverage</div>
+          </div>
+          <div class="map-card">
+            <div class="map-name">Bank statement · 46 rows</div>
+            <div class="map-meta mono">j_ef56gh78 · 9 entities · 2026-11-26</div>
+            <div class="cov-bar" aria-hidden="true"><i style="width:12%"></i></div>
+            <div class="cov-label mono">12% coverage</div>
+          </div>
+        </div>
+        <div class="note" style="margin-top:16px">
+          <b>Sample display only.</b> In the app the candidates are computed from the returned file; you can expand the
+          full mapping list, search by name / seal number / job ID and choose manually. The match itself is local, with
+          no network call.
+        </div>
+      </div>
+      <aside class="drop-side" aria-label="Mapping notes">
+        <div class="side-card">
+          <div class="side-title">What matching uses</div>
+          <ul class="side-note">
+            <li>Job ID and mapping hash</li>
+            <li>Fake values found in the returned file (coverage)</li>
+            <li>Seal number and export time</li>
+          </ul>
+        </div>
+        <div class="side-card">
+          <div class="side-title">When no match is found</div>
+          <ul class="side-note">
+            <li>If the returned file does not contain fake values from the mapping, expand the full list and choose manually</li>
+            <li>If the mapping is missing, re-export a rename copy and repeat the AI round-trip</li>
+          </ul>
+        </div>
+        <div class="side-card stay">
+          <div class="side-title">Back up the vault</div>
+          <p class="side-note">Back up the mapping vault and the audit chain together, and export the mapping package
+            before changing computers.</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="resultTitle">
+    <div class="panel-head">
+      <h2 id="resultTitle"><span class="pn">03</span>Review the result</h2>
+      <p class="panel-hint">A local report with the replaced values, warnings and the output file.</p>
+    </div>
+    <div class="result-layout">
+      <div class="result-main">
+        <div class="summary">
+          <div class="sum-cell"><b>—</b><span>values restored</span></div>
+          <div class="sum-cell"><b>—</b><span>unique fake values</span></div>
+          <div class="sum-cell"><b>—</b><span>warnings</span></div>
+          <div class="sum-cell"><b>—</b><span>elapsed</span></div>
+        </div>
+        <p class="hint" style="margin-top:10px">Counts are filled in by the desktop app after a restore; this page shows
+          the report layout only.</p>
+
+        <div class="type-chips" style="margin-top:16px">
+          <span class="tchip">Person name ×3</span>
+          <span class="tchip">ID number ×1</span>
+          <span class="tchip">Phone ×1</span>
+          <span class="tchip">Amount ×2</span>
+        </div>
+
+        <div class="truth-note" role="note">The values below are real values, visible on this machine only — do not send
+          them back to a cloud model.</div>
+        <div class="table-wrap">
+          <table class="repl-table">
+            <caption class="sr-only">Example of fake values replaced with real values</caption>
+            <thead>
+              <tr><th scope="col">Type</th><th scope="col">Fake value</th><th scope="col">Real value</th><th scope="col" class="num">Times</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Person name</td><td>Party-A</td><td>John Smith</td><td class="num">3</td></tr>
+              <tr><td>ID number</td><td>ID-A</td><td>5101 01XX XXXX 0012</td><td class="num">1</td></tr>
+              <tr><td>Phone</td><td>PHONE-A</td><td>138 0000 0000</td><td class="num">1</td></tr>
+              <tr><td>Amount</td><td>$***,***.00</td><td>$128,000.00</td><td class="num">2</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <section class="warn-box" aria-labelledby="warnTitle">
+          <h3 id="warnTitle">Needs checking <span class="warn-count">2</span></h3>
+          <ul>
+            <li>Two amounts were recalculated by the AI and do not match the mapping — verify them manually.</li>
+            <li>Layout shifted on page 4 after the PDF text-layer rewrite; check before external delivery.</li>
+          </ul>
+        </section>
+        <p class="hint" style="margin-top:8px">Example report, fictional values. In the app the report reflects the file
+          you actually restored.</p>
+      </div>
+
+      <aside class="result-side" aria-label="Output and mapping details">
+        <div class="side-card">
+          <div class="side-title">Output downloads</div>
+          <div class="out-list">
+            <div><span class="dl-kind mono">DOCX</span> <span class="dl-name">returned_restored.docx</span></div>
+            <div class="out-note">The restored file is written to the local <span class="mono">data/out/</span> directory — keep it yourself.</div>
+          </div>
+        </div>
+        <div class="side-card">
+          <div class="side-title">This mapping</div>
+          <dl class="kv">
+            <dt>Return copy</dt><dd>returned.docx</dd>
+            <dt>Mapping</dt><dd>Agency agreement · 12 pages</dd>
+            <dt>Seal no.</dt><dd class="mono">SEAL-2026-1130-A</dd>
+            <dt>Format</dt><dd>DOCX</dd>
+            <dt>Strategy</dt><dd>Exact + variants</dd>
+          </dl>
+        </div>
+        <div class="side-card stay">
+          <div class="side-title">The report contains real values</div>
+          <p class="side-note">The report is shown only in the local browser. Close the page and the report content is not
+            retained; nothing here is uploaded.</p>
+          <a class="btn ghost" href="/en/download" style="margin-top:10px">Get the desktop app</a>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <div class="rp-notice" role="note" style="margin-top:6px">
+    <div class="notice-main">
+      <b class="notice-title">Only the reversible rename copy can be restored.</b>
+      <span class="notice-text">A black-bar copy is a destructive rewrite: the content is gone, there is no original and
+        no undo. Keep the original file and the mapping vault if you may need the real values later.</span>
+    </div>
+    <a class="btn ghost sm" href="/en/what-is/rename-vs-redact">Rename copy vs black-bar copy →</a>
+  </div>
+
+  <div class="btns" style="margin-top:22px">
+    <a class="btn primary" href="/en/download">Download desktop app</a>
+    <a class="btn" href="/en/demo">AI workflow demo</a>
+    <a class="btn" href="/en/mcp">MCP tools</a>
+    <a class="btn" href="/en/license">Licence</a>
+  </div>
+
+  <p class="muted" style="margin-top:22px">
+    De-identification is not anonymisation; Sanitized Data does not issue compliance conclusions. Files are processed
+    on your machine and are not uploaded by the product.
+  </p>
+</div>
+</main>
+<footer class="footer footer--v5">
+  <div class="footer-band" aria-hidden="true">
+    <span class="footer-band__big">NAMES STAY</span>
+    <span class="footer-band__big footer-band__big--lime">FILES TRAVEL</span>
+    <span class="footer-band__zh mono">NAMES STAY · FILES TRAVEL · ON-DEVICE · ZERO UPLOAD</span>
+  </div>
+  <div class="shell">
+    <div class="footer__top">
+      <div class="footer__brand">
+        <svg class="brand__mark" viewBox="0 0 28 28" aria-hidden="true">
+          <rect x="0" y="0" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          <rect x="5" y="6" width="11" height="3" fill="#C8FF3D"/>
+          <rect x="5" y="12" width="18" height="3" fill="currentColor"/>
+          <rect x="5" y="18" width="13" height="3" fill="currentColor" opacity=".55"/>
+        </svg>
+        <p class="footer__tag">Files are processed on your machine. Names never leave it.<br>Local file redaction for Windows and macOS, v1.5.5.</p>
+        <a class="btn btn--ghost btn--sm" href="/en/download">Get desktop app</a>
+      </div>
+      <div class="footer__col"><h4 class="mono">Product</h4><a href="/en/#pipeline">Pipeline</a><a href="/en/#exits">Two exits</a><a href="/en/#formats">Formats</a><a href="/en/pricing">Pricing</a></div>
+      <div class="footer__col"><h4 class="mono">Tools</h4><a href="/en/app">Workbench</a><a href="/en/mcp">MCP</a><a href="/en/restore">Restore</a><a href="/en/download">Download</a></div>
+      <div class="footer__col"><h4 class="mono">Company</h4><a href="/en/security">Security</a><a href="/en/privacy">Privacy</a><a href="/en/eula">EULA</a><a href="/en/license">License</a></div>
+    </div>
+    <div class="footer__more mono">
+      <a href="/en/demo">Demo</a>
+      <a href="/en/compare">Compare</a>
+      <a href="/en/support-matrix">Support matrix</a>
+      <a href="/en/faq">FAQ</a>
+      <a href="/en/docs">Docs</a>
+      <a href="/en/changelog">Changelog</a>
+      <a href="/en/cases">Cases</a>
+    </div>
+    <div class="footer__bottom mono">
+      <span>SANITIZED_DATA v1.5.5 · Sichuan Buluoqian Technology Co., Ltd.</span>
+      <span>ICP: 蜀ICP备19033433号 · 川B2-20261782 · contact@blctek.com</span>
+      <span>Last updated 2026-12-01</span>
+    </div>
+  </div>
+</footer>
+<script src="/assets/app.js"></script>
+
+</body>
+</html>

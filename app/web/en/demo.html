@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070708">
+<script>document.documentElement.className += " js";</script>
+<title>AI workflow demo · One file, two exits · Sanitized Data</title>
+<meta name="description" content="See how one contract becomes a reversible rename copy for AI and an irreversible black-bar copy for people. The original stays on your machine.">
+<link rel="canonical" href="https://sd.blctek.com/en/demo">
+<link rel="alternate" hreflang="zh-CN" href="https://sd.blctek.com/demo">
+<link rel="alternate" hreflang="en" href="https://sd.blctek.com/en/demo">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sanitized Data">
+<meta property="og:title" content="AI workflow demo · One file, two exits · Sanitized Data">
+<meta property="og:description" content="See how one contract becomes a reversible rename copy for AI and an irreversible black-bar copy for people. The original stays on your machine.">
+<meta property="og:url" content="https://sd.blctek.com/en/demo">
+<meta property="og:image" content="https://sd.blctek.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="AI workflow demo · One file, two exits · Sanitized Data">
+<meta name="twitter:description" content="See how one contract becomes a reversible rename copy for AI and an irreversible black-bar copy for people. The original stays on your machine.">
+<meta name="twitter:image" content="https://sd.blctek.com/og.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="/assets/app.css">
+<link rel="stylesheet" href="/assets/v5.css">
+<link rel="stylesheet" href="/assets/pages-v5.css">
+<link rel="stylesheet" href="/assets/functional/demo_ai.css">
+<link rel="stylesheet" href="/assets/site-functional.css">
+<link rel="stylesheet" href="/assets/demo-workbench.css">
+<link rel="stylesheet" href="/en/assets/en.css">
+<style>
+/* Light-paper surfaces inside the dark demo shell: keep document and chat text readable.
+   (The dark site theme redefines --ink/--ink-2, which these light surfaces still inherit.) */
+body.site-functional--demo .doc .paper{background:#FBF7EC !important;border-color:#CFC3A9 !important}
+body.site-functional--demo .doc .paper h3{color:#1A1714 !important;font-family:"Space Grotesk","Inter",sans-serif;letter-spacing:.1em}
+body.site-functional--demo .paper .row .k{color:#8C8272 !important}
+body.site-functional--demo .paper .row .v{color:#1A1714 !important}
+body.site-functional--demo .paper .note{color:#8C8272 !important;border-color:#CFC3A9 !important}
+body.site-functional--demo .paper .hl{color:#8C2F26 !important;background:rgba(178,58,46,.12) !important}
+body.site-functional--demo .paper .fake{color:#8A6A2F !important}
+body.site-functional--demo .stamp-sm{color:#B23A2E !important;border-color:rgba(178,58,46,.55) !important;font-family:"IBM Plex Mono","Consolas",monospace}
+body.site-functional--demo .assistant .bubble{color:#574F44 !important}
+body.site-functional--demo .assistant .bubble p,
+body.site-functional--demo .assistant .bubble li{color:#574F44 !important}
+body.site-functional--demo .assistant .bubble .agent-result,
+body.site-functional--demo .assistant .bubble b{color:#1A1714 !important}
+body.site-functional--demo .assistant .bubble .agent-result.bad{color:#B23A2E !important}
+body.site-functional--demo .assistant .bubble .risk .n{color:#B23A2E !important}
+body.site-functional--demo .assistant .bubble .restore-line{color:#7A5A16 !important}
+body.site-functional--demo .tool{color:#574F44 !important;background:rgba(255,252,244,.65) !important}
+body.site-functional--demo .tool.ok{color:#3E5A3C !important}
+body.site-functional--demo .tool.bad{color:#B23A2E !important}
+</style>
+</head>
+<body class="v5 en site-functional site-functional--demo">
+<a class="skip" href="#main">Skip to content</a>
+<div class="grain" aria-hidden="true"></div>
+<header class="nav">
+  <div class="shell nav__in">
+    <a class="brand" href="/en/" aria-label="Sanitized Data home">
+      <svg class="brand__mark" viewBox="0 0 28 28" aria-hidden="true">
+        <rect x="0" y="0" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <rect x="5" y="6" width="11" height="3" fill="#C8FF3D"/>
+        <rect x="5" y="12" width="18" height="3" fill="currentColor"/>
+        <rect x="5" y="18" width="13" height="3" fill="currentColor" opacity=".55"/>
+      </svg>
+      <span class="brand__txt">
+        <span class="brand__name">Sanitized Data</span>
+        <span class="brand__en">LOCAL REDACTION</span>
+      </span>
+    </a>
+    <nav class="nav__links" aria-label="Main navigation">
+      <a href="/en/#pipeline">Product</a>
+      <a href="/en/app">Workbench</a>
+      <a href="/en/pricing">Pricing</a>
+      <a href="/en/mcp">MCP</a>
+      <a href="/en/docs">Docs</a>
+    </nav>
+    <div class="nav__right">
+      <span class="nav__status mono"><i aria-hidden="true"></i>ON-DEVICE · ZERO UPLOAD</span>
+      <a class="nav__lang mono" href="/demo" hreflang="zh-CN" lang="zh-CN">中文</a>
+      <a class="btn btn--signal" href="/en/download">Get desktop app</a>
+    </div>
+  </div>
+</header>
+<div class="strip">
+  <div class="inner">
+    <span class="badge">DEMO · TWO EXITS</span>
+    <span class="hint">All sample data is fictional · nothing uploaded · nothing exported</span>
+    <div class="actions">
+      <button type="button" class="sbtn" id="replayBtn">Replay scan</button>
+      <a class="sbtn" href="/en/demo/workspace">View read-only workbench</a>
+      <a class="sbtn home" href="/en/">← Back to site</a>
+      <a class="sbtn dl" href="/en/download">Download desktop</a>
+    </div>
+  </div>
+</div>
+<main class="wrap" id="main">
+  <section class="hero" aria-labelledby="pageTitle">
+    <div>
+      <div class="eyebrow">AI WORKFLOW · RENAME COPY + BLACK-BAR COPY</div>
+      <h1 id="pageTitle">One file, two exits:<br><span class="red">AI can work, people can share</span></h1>
+      <p class="sub">The same contract: the rename copy goes to AI, which can review clauses and calculate amounts; real
+        names and the mapping stay on this computer, and results are restored locally when they come back. The black-bar
+        copy goes to people — AI cannot read it, and people cannot see the original text.</p>
+      <div class="badges">
+        <span class="chip">On-device</span>
+        <span class="chip">No upload</span>
+        <span class="chip">Rename copy restorable locally</span>
+        <span class="chip">Black-bar copy irreversible</span>
+      </div>
+    </div>
+    <aside class="seal-box" aria-label="The two exits">
+      <div class="stamp">TWO EXITS</div>
+      <div class="tiny">ONE FILE / TWO OUTPUTS</div>
+      <h2>A version for AI<br>and a version for people</h2>
+      <div class="row"><span>Rename copy · for AI</span><b>Readable / restorable locally</b></div>
+      <div class="row"><span>Black-bar copy · for people</span><b>Unreadable / irreversible</b></div>
+      <div class="row"><span>Original</span><b>Local only</b></div>
+    </aside>
+  </section>
+
+  <div class="steps" aria-label="Workflow steps">
+    <div class="step on"><b>1</b>Original</div><span class="step-arrow">→</span>
+    <div class="step on"><b>2</b>Two exits</div><span class="step-arrow">→</span>
+    <div class="step on"><b>3</b>AI works</div><span class="step-arrow">→</span>
+    <div class="step"><b>4</b>Local restore</div>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Choose a demo scene">
+    <button class="tab on" type="button" role="tab" aria-selected="true" data-scene="contract">01 Contract review<small>CONTRACT</small></button>
+    <button class="tab" type="button" role="tab" aria-selected="false" data-scene="medical">02 Medical summary<small>MEDICAL</small></button>
+    <button class="tab" type="button" role="tab" aria-selected="false" data-scene="finance">03 Finance reconciliation<small>FINANCE</small></button>
+  </div>
+
+  <div class="tree-wrap">
+    <div class="tree">
+      <div class="root-node">
+        <div class="root-label"><span class="root-kicker">ROOT · ORIGINAL</span><span class="root-note">Local only · AI cannot see it</span></div>
+        <div id="rootDoc"></div>
+      </div>
+
+      <div class="branches">
+        <section class="branch branch-ai" aria-label="Branch for AI">
+          <div class="branch-head"><span class="branch-kicker">BRANCH A · FOR AI</span><b>Rename copy</b><span class="branch-status ok">Restorable locally</span></div>
+          <div id="renamedDoc"></div>
+          <div class="node-link"><span class="node-dot"></span>Agent node</div>
+          <section class="chat-card success" id="success" aria-label="Agent conversation: rename copy">
+            <div class="chat-head">
+              <div class="agent-id"><span class="agent-avatar">S</span><div><b>Sanitized Data Agent</b><small>Rename copy · read-only demo</small></div></div>
+              <span class="chat-status ok">Can work</span>
+            </div>
+            <div class="thread" id="successThread" aria-live="polite"></div>
+            <div class="composer"><span class="composer-plus">+</span><span class="composer-text">Read-only demo · nothing uploaded or sent</span><span class="send" aria-hidden="true">↑</span></div>
+          </section>
+        </section>
+
+        <section class="branch branch-human" aria-label="Branch for people">
+          <div class="branch-head"><span class="branch-kicker">BRANCH B · FOR PEOPLE</span><b>Black-bar copy</b><span class="branch-status bad">Irreversible</span></div>
+          <div id="blackDoc"></div>
+          <div class="node-link"><span class="node-dot bad"></span>Agent node</div>
+          <section class="chat-card fail" id="fail" aria-label="Agent conversation: black-bar copy">
+            <div class="chat-head">
+              <div class="agent-id"><span class="agent-avatar bad">S</span><div><b>Sanitized Data Agent</b><small>Black-bar copy · read-only demo</small></div></div>
+              <span class="chat-status bad">Cannot read</span>
+            </div>
+            <div class="thread" id="failThread" aria-live="polite"></div>
+            <div class="composer"><span class="composer-plus">+</span><span class="composer-text">Read-only demo · nothing uploaded or sent</span><span class="send" aria-hidden="true">↑</span></div>
+          </section>
+        </section>
+      </div>
+    </div>
+
+    <div class="scan" id="scan" aria-hidden="true">
+      <div class="scan-grid"></div>
+      <div class="scan-line"></div>
+      <div class="scan-pct" id="scanPct">SCANNING 00%</div>
+    </div>
+  </div>
+
+  <div class="mapping">
+    <div>
+      <div class="label">LOCAL MAPPING / LOCAL ONLY</div>
+      <div class="pairs" id="mappingPairs"></div>
+      <p class="local-note">AI only reads the rename copy; real names and the mapping never leave this machine. The AI
+        result comes back first, then real names are restored locally — nothing is sent back to the AI.</p>
+    </div>
+    <button type="button" class="restore-btn" id="restoreBtn" role="switch" aria-checked="false">
+      <span class="label">Restore real names locally</span><span class="switch" aria-hidden="true"></span>
+    </button>
+  </div>
+
+  <div class="lower">
+    <section class="summary" aria-labelledby="forAi">
+      <div class="eyebrow">FOR LLM / AGENT</div>
+      <h2 id="forAi">Summary for AI / agents</h2>
+      <p>This page is not an image demo — the text below is the capability description.</p>
+      <dl>
+        <dt>What it is</dt><dd>Sanitized Data: an on-device file redaction app for Windows and macOS.</dd>
+        <dt>Two exits</dt><dd>A rename copy for AI — readable and restorable locally; a black-bar copy for people — irreversible.</dd>
+        <dt>What AI can do</dt><dd>On the rename copy: contract review, medical summaries, finance reconciliation — without reading the original.</dd>
+        <dt>What AI cannot do</dt><dd>A black-bar copy leaves AI unable to judge parties or amounts; no 100% detection is promised.</dd>
+        <dt>Where the files are</dt><dd>Always on your machine; nothing is uploaded; the mapping is stored locally only.</dd>
+        <dt>Restore boundary</dt><dd>AI only reads Party A / Party B; real names are restored only after the result comes back to this machine, never sent back to the AI.</dd>
+        <dt>Demo note</dt><dd>The output on this page is a preset demo; no online model is called.</dd>
+      </dl>
+    </section>
+
+    <section class="faq" aria-labelledby="demoFaq">
+      <h2 id="demoFaq">Demo FAQ</h2>
+      <details open>
+        <summary>What are the two exits?</summary>
+        <p>The rename copy for AI: identities are replaced with locally restorable placeholders while amounts, dates and
+          clause structure are kept, so AI can read it and do the work; real names are never shown to AI. The black-bar
+          copy for people: destructive redaction, irreversible, safe to send externally.</p>
+      </details>
+      <details>
+        <summary>What is the difference between a rename copy and a black-bar copy?</summary>
+        <p>The rename copy keeps structure and meaning, so AI can review contracts, write summaries and reconcile
+          accounts; when the result comes back to this machine, the local mapping restores the real names — they are
+          never sent back to the AI. The black-bar copy deletes the original content, so AI cannot judge parties or
+          amounts, but it is safe to show to people.</p>
+      </details>
+      <details>
+        <summary>What can AI do on a rename copy? Why not on a black-bar copy?</summary>
+        <p>On the rename copy, AI can identify parties, amounts, dates and clauses, and complete contract risk review,
+          medical summaries and finance reconciliation. On the black-bar copy, parties and amounts become black blocks,
+          so AI can only give generic advice.</p>
+      </details>
+      <details>
+        <summary>Are files uploaded?</summary>
+        <p>No. The original, the rename copy and the mapping are processed only on this machine; AI only reads the
+          rename copy, and real names are restored locally after the result comes back. This page is a static demo with
+          preset output; no online model is called.</p>
+      </details>
+    </section>
+  </div>
+
+  <div class="cta">
+    <a class="btn primary" href="/en/download">Download desktop app</a>
+    <button class="btn" type="button" id="watchWorkspace">View read-only workbench demo</button>
+    <a class="btn" href="/en/cases">See cases</a>
+    <a class="btn" href="/en/docs">Documentation</a>
+    <a class="btn" href="/en/mcp">MCP integration</a>
+  </div>
+</main>
+<footer class="footer footer--v5">
+  <div class="footer-band" aria-hidden="true">
+    <span class="footer-band__big">NAMES STAY</span>
+    <span class="footer-band__big footer-band__big--lime">FILES TRAVEL</span>
+    <span class="footer-band__zh mono">NAMES STAY · FILES TRAVEL · ON-DEVICE · ZERO UPLOAD</span>
+  </div>
+  <div class="shell">
+    <div class="footer__top">
+      <div class="footer__brand">
+        <svg class="brand__mark" viewBox="0 0 28 28" aria-hidden="true">
+          <rect x="0" y="0" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          <rect x="5" y="6" width="11" height="3" fill="#C8FF3D"/>
+          <rect x="5" y="12" width="18" height="3" fill="currentColor"/>
+          <rect x="5" y="18" width="13" height="3" fill="currentColor" opacity=".55"/>
+        </svg>
+        <p class="footer__tag">Files are processed on your machine. Names never leave it.<br>Local file redaction for Windows and macOS, v1.5.5.</p>
+        <a class="btn btn--ghost btn--sm" href="/en/download">Get desktop app</a>
+      </div>
+      <div class="footer__col"><h4 class="mono">Product</h4><a href="/en/#pipeline">Pipeline</a><a href="/en/#exits">Two exits</a><a href="/en/#formats">Formats</a><a href="/en/pricing">Pricing</a></div>
+      <div class="footer__col"><h4 class="mono">Tools</h4><a href="/en/app">Workbench</a><a href="/en/mcp">MCP</a><a href="/en/restore">Restore</a><a href="/en/download">Download</a></div>
+      <div class="footer__col"><h4 class="mono">Company</h4><a href="/en/security">Security</a><a href="/en/privacy">Privacy</a><a href="/en/eula">EULA</a><a href="/en/license">License</a></div>
+    </div>
+    <div class="footer__more mono">
+      <a href="/en/demo">Demo</a>
+      <a href="/en/compare">Compare</a>
+      <a href="/en/support-matrix">Support matrix</a>
+      <a href="/en/faq">FAQ</a>
+      <a href="/en/docs">Docs</a>
+      <a href="/en/changelog">Changelog</a>
+      <a href="/en/cases">Cases</a>
+    </div>
+    <div class="footer__bottom mono">
+      <span>SANITIZED_DATA v1.5.5 · Sichuan Buluoqian Technology Co., Ltd.</span>
+      <span>ICP: 蜀ICP备19033433号 · 川B2-20261782 · contact@blctek.com</span>
+      <span>Last updated 2026-12-01</span>
+    </div>
+  </div>
+</footer>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "Sanitized Data",
+      "applicationCategory": "SecurityApplication",
+      "operatingSystem": "Windows 10, Windows 11",
+      "url": "https://sd.blctek.com/en/",
+      "description": "On-device file redaction for Windows and macOS. One file, two exits: a reversible rename copy for AI, an irreversible black-bar copy for people. AI only reads the rename copy; real names and the mapping never leave the machine.",
+      "offers": {"@type": "Offer", "price": "99", "priceCurrency": "USD", "description": "Personal licence, first year (overseas display pricing)"}
+    },
+    {
+      "@type": "HowTo",
+      "name": "Sanitized Data AI workflow: one file, two exits",
+      "description": "Split a sensitive file into a rename copy for AI and a black-bar copy for people; AI works on the rename copy, then real names are restored locally.",
+      "step": [
+        {"@type": "HowToStep", "name": "The original stays local", "text": "The original contains real names, ID numbers, phones and accounts and is opened only on this machine; nothing is uploaded."},
+        {"@type": "HowToStep", "name": "Produce two exits", "text": "The rename copy replaces identities with locally restorable placeholders while keeping amounts, dates and clause structure; AI only reads the placeholders. The black-bar copy is destructive and irreversible."},
+        {"@type": "HowToStep", "name": "AI works on the rename copy", "text": "AI reads placeholders such as Party A and Party B together with the preserved business information, and completes contract review, medical summaries or finance reconciliation."},
+        {"@type": "HowToStep", "name": "Restore real names locally", "text": "After the analysis returns, Party A and Party B are restored to real names on this machine; the mapping is never uploaded."}
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {"@type": "Question", "name": "What are the two exits?", "acceptedAnswer": {"@type": "Answer", "text": "The rename copy for AI replaces identities with locally restorable placeholders while keeping amounts, dates and clause structure, so AI can read it and do the work; real names are never shown to AI. The black-bar copy for people is a destructive, irreversible redaction that is safe to send externally."}},
+        {"@type": "Question", "name": "What is the difference between a rename copy and a black-bar copy?", "acceptedAnswer": {"@type": "Answer", "text": "A rename copy keeps structure and meaning so AI can review contracts, write summaries and reconcile accounts; after the result returns to this machine the local mapping restores real names and they are never sent back to the AI. A black-bar copy deletes the original content, so AI cannot judge parties or amounts, but it is safe to show to people."}},
+        {"@type": "Question", "name": "What can AI do on a rename copy and why not on a black-bar copy?", "acceptedAnswer": {"@type": "Answer", "text": "On a rename copy AI can identify parties, amounts, dates and clauses and complete contract risk review, medical summaries and finance reconciliation. On a black-bar copy parties and amounts become black blocks, so AI can only give generic advice."}},
+        {"@type": "Question", "name": "Are files uploaded?", "acceptedAnswer": {"@type": "Answer", "text": "No. The original, the rename copy and the mapping are processed only on this machine; AI only reads the rename copy and real names are restored locally after the result returns. This page is a static demo with preset output and calls no online model."}}
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "Home", "item": "https://sd.blctek.com/en/"},
+        {"@type": "ListItem", "position": 2, "name": "Demo", "item": "https://sd.blctek.com/en/demo"}
+      ]
+    }
+  ]
+}
+</script>
+<script src="/en/assets/demo_ai.js"></script>
+</body>
+</html>

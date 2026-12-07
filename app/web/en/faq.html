@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070708">
+<link rel="preload" href="/assets/fonts/SpaceGrotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/IBMPlexMono-400.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.className += " js";</script>
+<title>FAQ · Sanitized Data</title>
+<meta name="description" content="Sanitized Data FAQ: trial, uploads, exits, formats, refunds and device transfers.">
+<link rel="canonical" href="https://sd.blctek.com/en/faq">
+<link rel="alternate" hreflang="zh-CN" href="https://sd.blctek.com/faq">
+<link rel="alternate" hreflang="en" href="https://sd.blctek.com/en/faq">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sanitized Data">
+<meta property="og:title" content="FAQ · Sanitized Data">
+<meta property="og:description" content="Sanitized Data FAQ: trial, uploads, exits, formats, refunds and device transfers.">
+<meta property="og:url" content="https://sd.blctek.com/en/faq">
+<meta property="og:image" content="https://sd.blctek.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="FAQ · Sanitized Data">
+<meta name="twitter:description" content="Sanitized Data FAQ: trial, uploads, exits, formats, refunds and device transfers.">
+<meta name="twitter:image" content="https://sd.blctek.com/og.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="/assets/app.css">
+<link rel="stylesheet" href="/assets/v5.css">
+<link rel="stylesheet" href="/assets/pages-v5.css">
+<link rel="stylesheet" href="/en/assets/en.css">
+
+</head>
+<body class="v5 en">
+<a class="skip" href="#main">Skip to content</a>
+<div class="grain" aria-hidden="true"></div>
+<header class="nav">
+  <div class="shell nav__in">
+    <a class="brand" href="/en/" aria-label="Sanitized Data home">
+      <svg class="brand__mark" viewBox="0 0 28 28" aria-hidden="true">
+        <rect x="0" y="0" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <rect x="5" y="6" width="11" height="3" fill="#C8FF3D"/>
+        <rect x="5" y="12" width="18" height="3" fill="currentColor"/>
+        <rect x="5" y="18" width="13" height="3" fill="currentColor" opacity=".55"/>
+      </svg>
+      <span class="brand__txt">
+        <span class="brand__name">Sanitized Data</span>
+        <span class="brand__en">LOCAL REDACTION</span>
+      </span>
+    </a>
+    <nav class="nav__links" aria-label="Main navigation">
+      <a href="/en/#pipeline">Product</a>
+      <a href="/en/app">Workbench</a>
+      <a href="/en/pricing">Pricing</a>
+      <a href="/en/mcp">MCP</a>
+      <a href="/en/docs">Docs</a>
+    </nav>
+    <div class="nav__right">
+      <span class="nav__status mono"><i aria-hidden="true"></i>ON-DEVICE · ZERO UPLOAD</span>
+      <a class="nav__lang mono" href="/" hreflang="zh-CN" lang="zh-CN">中文</a>
+      <a class="btn btn--signal" href="/en/download">Get desktop app</a>
+    </div>
+  </div>
+</header>
+<main id="main">
+<header class="page-hero">
+  <div class="page-hero__bg" aria-hidden="true">
+    <svg viewBox="0 0 900 900"><circle cx="450" cy="450" r="220" fill="none" stroke="currentColor"/><circle cx="450" cy="450" r="360" fill="none" stroke="currentColor"/><path d="M450 40v820M40 450h820" stroke="currentColor" stroke-dasharray="5 12"/></svg>
+  </div>
+  <div class="shell page-hero__in">
+    <p class="page-hero__k mono">FAQ / 10 QUESTIONS</p>
+    <h1 class="page-hero__title">Common questions.</h1>
+    <p class="page-hero__lead">Where files go first, then the two exits, formats and boundaries. Every answer covers <b>product behaviour only</b>; no detection-rate promises.</p>
+    <div class="page-hero__strip">
+      <div class="page-hero__cell"><div class="k mono">Questions</div><div class="v"><em>10</em> answered</div></div>
+      <div class="page-hero__cell"><div class="k mono">Rule packs</div><div class="v"><em>8</em> packs · 114 rules</div></div>
+      <div class="page-hero__cell"><div class="k mono">MCP tools</div><div class="v"><em>16</em> · local stdio</div></div>
+      <div class="page-hero__cell"><div class="k mono">Current version</div><div class="v">v1.5.5 · 2026-11-14</div></div>
+    </div>
+  </div>
+</header>
+
+<section class="psec psec--light" id="files">
+  <div class="shell">
+    <div class="psec__head">
+      <span class="psec__idx">01</span>
+      <div>
+        <h2 class="psec__title">Files and processing.</h2>
+        <p class="psec__sub">Where files go, how far detection reaches, and whether we guarantee nothing is missed. Start with this group.</p>
+      </div>
+      <div class="psec__meta">04 Q&amp;A<br>FILES / OCR / BOUNDARIES</div>
+    </div>
+    <div class="faq">
+      <details class="faq__item" open>
+        <summary><span class="mono">Q1</span>What is Sanitized Data?</summary>
+        <p>On-device file redaction software for Windows and macOS: names, ID numbers and account numbers in contracts, medical records and reports are replaced or blacked out on your machine, and the processed version is then handed to AI or to a counterparty. Files are not uploaded; a local stdio MCP with 16 tools is included.</p>
+      </details>
+      <details class="faq__item">
+        <summary><span class="mono">Q2</span>Are files uploaded to a server?</summary>
+        <p>No. The processing engine only listens on 127.0.0.1 or runs over local stdio — no outbound calls, no file uploads, no usage telemetry; temporary copies are cleaned up on exit. The processing path makes zero outbound requests. Network access only happens when checking for updates, downloading updates and on the purchase page, and never includes file content.</p>
+      </details>
+      <details class="faq__item">
+        <summary><span class="mono">Q3</span>Can text inside scans and images be recognised?</summary>
+        <p>Yes. Scans go through offline OCR first, then the text rules; images are checked for faces, 11 ID-document types, QR codes / barcodes and red seals, and EXIF / GPS is stripped. OCR takes about 2.1 seconds per page. Handwriting, low-resolution and heavily skewed scans may be missed and need human review.</p>
+      </details>
+      <details class="faq__item">
+        <summary><span class="mono">Q4</span>Can you guarantee 100% detection?</summary>
+        <p>No, and we do not make that claim. Strong profiles, handwriting, low-resolution scans, occlusion, views through windows and mirror reflections can all be missed. Low-confidence items go to “to confirm”, and every output is re-checked before export. For important files, review page by page; use manual region marking or full-image blackout for anything missed.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="psec" id="exits">
+  <div class="shell">
+    <div class="psec__head">
+      <span class="psec__idx">02</span>
+      <div>
+        <h2 class="psec__title">Two exits.</h2>
+        <p class="psec__sub">Rename copies can be restored, black-bar copies cannot; choosing wrong costs rework. Three questions cover the choice, restoring and true deletion.</p>
+      </div>
+      <div class="psec__meta">03 Q&amp;A<br>REVERSIBLE / IRREVERSIBLE</div>
+    </div>
+    <div class="faq">
+      <details class="faq__item" open>
+        <summary><span class="mono">Q5</span>What is the difference between a rename copy and a black-bar copy?</summary>
+        <p>A rename copy replaces sensitive values with reversible aliases and keeps layout and semantics, so it suits AI reading. A black-bar copy is a destructive rewrite with no text under the bars; it cannot be restored, so it suits external delivery. Both exits re-check the output before export and block it if original text remains.</p>
+      </details>
+      <details class="faq__item">
+        <summary><span class="mono">Q6</span>How is a rename copy restored?</summary>
+        <p>Import the file the AI returned on the <a href="/en/restore">restore page</a>; aliases are mapped back to real names using the mapping saved at export, with support for Word, Excel, PowerPoint, the PDF text layer and image OCR. The mapping vault is stored only on your machine. Restore reports may contain real values — do not send them back to the cloud.</p>
+      </details>
+      <details class="faq__item">
+        <summary><span class="mono">Q7</span>Can a PDF be recovered after blacking out?</summary>
+        <p>A black-bar copy is a true deletion: the text layer is removed and the page is rewritten, so copy-paste yields nothing and normal recovery is not possible. To check whether a PDF is truly blacked out, copy from the blacked-out area and see whether text comes out, then check document properties and attachments for leftovers.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="psec psec--light" id="formats">
+  <div class="shell">
+    <div class="psec__head">
+      <span class="psec__idx">03</span>
+      <div>
+        <h2 class="psec__title">Formats and boundaries.</h2>
+        <p class="psec__sub">What is supported, how hidden data is handled, and which entities can be detected; see the <a href="/en/support-matrix">support matrix</a> for a row-by-row comparison.</p>
+      </div>
+      <div class="psec__meta">03 Q&amp;A<br>SUPPORT MATRIX IS AUTHORITATIVE</div>
+    </div>
+    <div class="faq">
+      <details class="faq__item" open>
+        <summary><span class="mono">Q8</span>Which file formats are supported?</summary>
+        <p>PDF (including OCR), Word .docx, Excel .xlsx / .xlsm, images, ortho TIF, TXT / CSV / TSV. OBJ / PLY / GLB / STL get limited cleanup only: text cleanup and OBJ / PLY vertex translation, not textures or the main oblique-photography products. Legacy Office formats, whole archives and .pptx are not supported.</p>
+      </details>
+      <details class="faq__item">
+        <summary><span class="mono">Q9</span>Are PDF attachments, comments and forms processed?</summary>
+        <p>PDF attachments, comments, forms and JavaScript are stripped by default, and the output is re-checked before export; leftovers trigger a warning or a block. If you explicitly choose to keep attachments, the system writes a warning and you are responsible for what is retained.</p>
+      </details>
+      <details class="faq__item">
+        <summary><span class="mono">Q10</span>Which sensitive information is detected automatically?</summary>
+        <p>Text entities such as names, ID numbers, mobile numbers, addresses, bank account numbers, amounts, case numbers, medical record numbers, courier numbers, VIN, IMEI / SN and MAC / IP; faces, 11 ID-document types, QR codes / barcodes and red seals; plus file metadata (author, GPS, EXIF). 8 rule packs and 114 rules on your machine.</p>
+      </details>
+    </div>
+    <div class="faq-note">
+      <p><b>Pricing:</b> $99 first year / $129 per year / $399 buyout (includes one year of updates); one-time 3-day full-feature trial; no free version. Overseas display prices; the <a href="/en/pricing">pricing and licence page</a> and the purchase page show the live values, and final settlement is confirmed by sales.</p>
+      <p>No answer here? Email <a href="mailto:contact@blctek.com">contact@blctek.com</a>. To see the flow first, run through the <a href="/en/demo">static demo</a>, or read the <a href="/en/compare">local vs cloud comparison</a>.</p>
+    </div>
+    <div class="page-actions" style="border-bottom:0;padding-top:34px;">
+      <a class="btn btn--signal" href="/en/download">Get desktop app</a>
+      <a class="link-arrow" href="/en/support-matrix">Support matrix →</a>
+      <a class="link-arrow" href="/en/compare">Compare →</a>
+      <a class="link-arrow" href="/en/demo">Demo →</a>
+    </div>
+  </div>
+</section>
+
+<section class="page-cta">
+  <div class="shell page-cta__in">
+    <div>
+      <p class="page-cta__t">Still questions.</p>
+      <p class="page-cta__s">10 questions cover the common decisions; for anything else, email us — no support scripts.</p>
+    </div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;">
+      <a class="btn btn--signal btn--lg" href="mailto:contact@blctek.com">Email us <span aria-hidden="true">→</span></a>
+      <a class="btn btn--ghost btn--lg" href="/en/download">Get desktop app</a>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="footer footer--v5">
+  <div class="footer-band" aria-hidden="true">
+    <span class="footer-band__big">NAMES STAY</span>
+    <span class="footer-band__big footer-band__big--lime">FILES TRAVEL</span>
+    <span class="footer-band__zh mono">NAMES STAY · FILES TRAVEL · ON-DEVICE · ZERO UPLOAD</span>
+  </div>
+  <div class="shell">
+    <div class="footer__top">
+      <div class="footer__brand">
+        <svg class="brand__mark" viewBox="0 0 28 28" aria-hidden="true">
+          <rect x="0" y="0" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          <rect x="5" y="6" width="11" height="3" fill="#C8FF3D"/>
+          <rect x="5" y="12" width="18" height="3" fill="currentColor"/>
+          <rect x="5" y="18" width="13" height="3" fill="currentColor" opacity=".55"/>
+        </svg>
+        <p class="footer__tag">Files are processed on your machine. Names never leave it.<br>Local file redaction for Windows and macOS, v1.5.5.</p>
+        <a class="btn btn--ghost btn--sm" href="/en/download">Get desktop app</a>
+      </div>
+      <div class="footer__col"><h4 class="mono">Product</h4><a href="/en/#pipeline">Pipeline</a><a href="/en/#exits">Two exits</a><a href="/en/#formats">Formats</a><a href="/en/pricing">Pricing</a></div>
+      <div class="footer__col"><h4 class="mono">Tools</h4><a href="/en/app">Workbench</a><a href="/en/mcp">MCP</a><a href="/en/restore">Restore</a><a href="/en/download">Download</a></div>
+      <div class="footer__col"><h4 class="mono">Company</h4><a href="/en/security">Security</a><a href="/en/privacy">Privacy</a><a href="/en/eula">EULA</a><a href="/en/license">License</a></div>
+    </div>
+    <div class="footer__more mono">
+      <a href="/en/demo">Demo</a>
+      <a href="/en/compare">Compare</a>
+      <a href="/en/support-matrix">Support matrix</a>
+      <a href="/en/faq">FAQ</a>
+      <a href="/en/docs">Docs</a>
+      <a href="/en/changelog">Changelog</a>
+      <a href="/en/cases">Cases</a>
+    </div>
+    <div class="footer__bottom mono">
+      <span>SANITIZED_DATA v1.5.5 · Sichuan Buluoqian Technology Co., Ltd.</span>
+      <span>ICP: 蜀ICP备19033433号 · 川B2-20261782 · contact@blctek.com</span>
+      <span>Last updated 2026-12-01</span>
+    </div>
+  </div>
+</footer>
+<script src="/assets/app.js"></script>
+
+</body>
+</html>

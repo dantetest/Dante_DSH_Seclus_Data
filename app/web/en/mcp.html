@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070708">
+<link rel="preload" href="/assets/fonts/SpaceGrotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/IBMPlexMono-400.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.className += " js";</script>
+<title>MCP · Sanitized Data</title>
+<meta name="description" content="Sanitized Data local MCP service: 16 sanitize and restore tools. The model only receives the processed copy.">
+<link rel="canonical" href="https://sd.blctek.com/en/mcp">
+<link rel="alternate" hreflang="zh-CN" href="https://sd.blctek.com/mcp">
+<link rel="alternate" hreflang="en" href="https://sd.blctek.com/en/mcp">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sanitized Data">
+<meta property="og:title" content="MCP · Sanitized Data">
+<meta property="og:description" content="Sanitized Data local MCP service: 16 sanitize and restore tools. The model only receives the processed copy.">
+<meta property="og:url" content="https://sd.blctek.com/en/mcp">
+<meta property="og:image" content="https://sd.blctek.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="MCP · Sanitized Data">
+<meta name="twitter:description" content="Sanitized Data local MCP service: 16 sanitize and restore tools. The model only receives the processed copy.">
+<meta name="twitter:image" content="https://sd.blctek.com/og.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="/assets/app.css">
+<link rel="stylesheet" href="/assets/v5.css">
+<link rel="stylesheet" href="/assets/pages-v5.css">
+<link rel="stylesheet" href="/en/assets/en.css">
+<link rel=stylesheet href=/assets/functional/site.css>
+<link rel=stylesheet href=/assets/site-functional.css>
+</head>
+<body class="v5 en site-functional site-functional--mcp">
+<a class="skip" href="#main">Skip to content</a>
+<div class="grain" aria-hidden="true"></div>
+<header class="nav">
+  <div class="shell nav__in">
+    <a class="brand" href="/en/" aria-label="Sanitized Data home">
+      <svg class="brand__mark" viewBox="0 0 28 28" aria-hidden="true">
+        <rect x="0" y="0" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <rect x="5" y="6" width="11" height="3" fill="#C8FF3D"/>
+        <rect x="5" y="12" width="18" height="3" fill="currentColor"/>
+        <rect x="5" y="18" width="13" height="3" fill="currentColor" opacity=".55"/>
+      </svg>
+      <span class="brand__txt">
+        <span class="brand__name">Sanitized Data</span>
+        <span class="brand__en">LOCAL REDACTION</span>
+      </span>
+    </a>
+    <nav class="nav__links" aria-label="Main navigation">
+      <a href="/en/#pipeline">Product</a>
+      <a href="/en/app">Workbench</a>
+      <a href="/en/pricing">Pricing</a>
+      <a href="/en/mcp">MCP</a>
+      <a href="/en/docs">Docs</a>
+    </nav>
+    <div class="nav__right">
+      <span class="nav__status mono"><i aria-hidden="true"></i>ON-DEVICE · ZERO UPLOAD</span>
+      <a class="nav__lang mono" href="/" hreflang="zh-CN" lang="zh-CN">中文</a>
+      <a class="btn btn--signal" href="/en/download">Get desktop app</a>
+    </div>
+  </div>
+</header>
+<main id="main">
+<style>
+body.site-functional{--song:"Space Grotesk","Inter",sans-serif;--font-song:"Space Grotesk","Inter",sans-serif;--mono:"IBM Plex Mono","Consolas",monospace;--font-mono:"IBM Plex Mono","Consolas",monospace;font-family:"Space Grotesk","Inter",sans-serif;letter-spacing:0}
+body.site-functional h1,body.site-functional h2,body.site-functional h3,body.site-functional h4{font-family:"Space Grotesk","Inter",sans-serif;letter-spacing:-.02em}
+body.site-functional h1{letter-spacing:-.025em;line-height:1.12}
+body.site-functional .lead{font-size:16px;line-height:1.7}
+body.site-functional .eyebrow,body.site-functional .mono,body.site-functional code,body.site-functional pre,body.site-functional .muted{font-family:"IBM Plex Mono","Consolas",monospace;letter-spacing:0}
+/* app.css renders .steps as a 4-up marketing grid; this page needs a readable vertical checklist. */
+body.site-functional--mcp .steps{display:grid;grid-template-columns:1fr;gap:16px;margin-top:22px;border-top:0}
+body.site-functional--mcp .step{padding:0;border-right:0;border-bottom:0;grid-template-columns:34px minmax(0,1fr)}
+body.site-functional--mcp .step h3{font-size:15px;margin:0 0 6px;max-width:100%}
+body.site-functional--mcp .step p{max-width:100%}
+.codewrap{position:relative}
+.codewrap .copy{position:absolute;top:12px;right:12px;padding:7px 12px;font:400 11px/1 var(--mono);
+  background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22);color:#D8CDBA;cursor:pointer}
+.codewrap .copy:hover{background:rgba(255,255,255,.2);color:#fff}
+.codewrap .copy.done{background:var(--seal);border-color:var(--seal);color:#070708}
+.mcp-pre{position:relative}
+</style>
+<div class="wrap">
+
+  <section class="dl-hero" style="border-bottom:0;padding-bottom:0">
+    <div class="eyebrow">MCP · MODEL CONTEXT PROTOCOL</div>
+    <h1 style="font-size:clamp(26px,3.4vw,36px)">Let your agent redact automatically</h1>
+    <p class="lead" style="max-width:780px">
+      MCP is the common protocol agents use to call external tools. Once this local service is installed,
+      <b>WorkBuddy, Codex, Claude Desktop, Cursor</b> and other clients that support local MCP call the on-device
+      redaction tools before a file is handed to the model — the model always receives the processed copy.
+      <br><span class="muted">Tested 2026-10-23: WorkBuddy 5.8.4 and Codex completed the full “discover 15 tools →
+      real redaction → export” flow; restore of returned files was added on 2026-10-29, bringing the tool count to 16.</span>
+    </p>
+    <div class="chips">
+      <span class="chip">stdio local process</span>
+      <span class="chip">No network</span>
+      <span class="chip">16 tools + resources</span>
+      <span class="chip">WorkBuddy / Codex tested</span>
+      <span class="chip">No account</span>
+    </div>
+    <p class="hint" style="margin-top:10px">MCP is included in the personal licence — no separate purchase. There is no
+      free edition; it is available during the 3-day full-function trial.</p>
+    <div class="btns">
+      <a class="btn primary" href="/en/download">Download and install first →</a>
+      <a class="btn" href="#config">Go to configuration</a>
+    </div>
+  </section>
+
+  <section>
+    <h2>What it exposes</h2>
+    <p class="muted" style="margin-bottom:18px">Agents can call 16 tools (4 base + 11 review / job tools + 1 file
+      restore tool). All of them run on your machine.</p>
+    <table class="spec">
+      <tr><th>sanitize_document</th><td>Redact one local file and return the path of a releasable copy. PDF / DOCX / XLSX / images / TIF / TXT. Parameters: <code>path</code>, <code>mode</code> (<code>ai</code> or <code>human</code>), <code>strictness</code>.</td></tr>
+      <tr><th>redact_text</th><td>Replace sensitive values inside a piece of text and return the redacted text. Useful before sending logs, error messages or chat contents.</td></tr>
+      <tr><th>check_support</th><td>Check whether a file format is supported and which rule pack would process it — ask first to avoid a wasted run.</td></tr>
+      <tr><th>list_rules</th><td>List the rule packs and rule entries available on this machine (general / legal / medical / financial / geospatial).</td></tr>
+      <tr><th>sanitize_file</th><td>Create a job for a file (≤ 15 s) instead of parsing inline; returns a <code>job_id</code> for polling.</td></tr>
+      <tr><th>get_sanitize_job</th><td>Read the job snapshot: stage, progress, counts, pending items, warnings.</td></tr>
+      <tr><th>list_sanitize_jobs</th><td>List recent sanitize jobs with their origin and stage.</td></tr>
+      <tr><th>get_sanitize_entities</th><td>Read the entity list in its redacted view (no original values): type, status, lengths, spans.</td></tr>
+      <tr><th>update_sanitize_entity</th><td>Accept, reject or replace a single entity decision.</td></tr>
+      <tr><th>mark_sanitize_region</th><td>Manually mark a missed area: a rectangle on a page, or a text range / exact value.</td></tr>
+      <tr><th>accept_all_sanitize_entities</th><td>Accept every pending entity in one call, using the default policy.</td></tr>
+      <tr><th>export_sanitize_job</th><td>Export the job: <code>mode=ai</code> (reversible rename) or <code>mode=human</code> (irreversible black-bar), with warnings and seal.</td></tr>
+      <tr><th>get_sanitize_audit</th><td>Read audit records (type / count / hash only) and verify the HMAC chain.</td></tr>
+      <tr><th>rehydrate_sanitize_text</th><td>Restore fake values inside a model answer back to real values, locally only.</td></tr>
+      <tr><th>restore_sanitize_file</th><td>Restore a file returned by the model using the mapping of the same <code>job_id</code>.</td></tr>
+      <tr><th>open_sanitize_workbench</th><td>Return a deep link to the full browser workbench for the same job.</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>L2: job-based review + workbench deep link</h2>
+    <p class="muted" style="max-width:820px">
+      Besides the four base tools, L2 exposes the 11 <code>sanitize_*</code> tools and
+      <code>restore_sanitize_file</code>: create a job (no repeated parsing), then read / accept / reject / replace /
+      box entities, and finally export and read the audit. Every action shares the same <code>j_*</code> job, audit
+      chain and <code>data/out</code> outputs with the Web workbench.
+    </p>
+    <div class="grid g2">
+      <div class="card">
+        <div class="ico">JOB</div>
+        <h3>Detect → review → export</h3>
+        <pre style="margin-top:12px"><span class="c">// create a job (returns stage=ready when done)</span>
+sanitize_file { "path": "D:\\contract.pdf" }
+<span class="c">// read entities / handle pending ones</span>
+get_sanitize_entities { "job_id": "j_ab12cd34" }
+update_sanitize_entity { "job_id": "...", "entity_id": "...",
+  "action": "accept" | "reject" | "replace", "value": "..." }
+<span class="c">// export + audit</span>
+export_sanitize_job { "job_id": "...", "mode": "ai" }
+get_sanitize_audit { "job_id": "..." }</pre>
+      </div>
+      <div class="card">
+        <div class="ico">WORKBENCH</div>
+        <h3>Open the full workbench for the same job</h3>
+        <p>For detailed manual fixes (boxing a miss, blacking out a whole image, ID-document mode, time blur, strict
+          mode for minors), go back to the browser:</p>
+        <pre style="margin-top:12px">open_sanitize_workbench { "job_id": "j_ab12cd34" }
+<span class="c">// returns</span>
+{ "url": "http://127.0.0.1:8760/console?job=j_ab12cd34",
+  "workbench_available": true }</pre>
+        <p>Installer and source builds both work. If the Web service is not running it returns
+          <code>no_workbench</code> with start-up guidance instead of a broken link. MCP and Web share the same data
+          directory and audit chain.</p>
+      </div>
+      <div class="card">
+        <div class="ico">RESTORE</div>
+        <h3>Returned files: put real values back</h3>
+        <p>After the model finishes with the rename copy and returns a new file, <code>restore_sanitize_file</code>
+          replaces fake values with real ones on your machine using the mapping of the same <code>job_id</code>. By
+          default it returns only counts and local output paths — <b>never the real-value detail to the agent</b>. For
+          the fake→real table, open the <a href="/en/restore">restore</a> page.</p>
+        <pre style="margin-top:12px"><span class="c">// return copy: docx / xlsx / pptx / pdf (text layer) / images</span>
+restore_sanitize_file { "path": "D:\\returned.docx",
+  "job_id": "j_ab12cd34", "include_originals": false }
+<span class="c">// returns counts / warnings / outputs (local paths)</span></pre>
+      </div>
+    </div>
+    <div class="note" style="margin-top:20px">
+      <b>DSH / agent tool names:</b> in the client the tools appear as
+      <code>mcp__sanitized-data__sanitize_file</code> and so on; the resources
+      <code>sanitize://jobs/{id}/...</code> provide job snapshots / entities / audit / page previews.
+    </div>
+  </section>
+
+  <section>
+    <h2>Who can connect? Check your client type first</h2>
+    <p class="muted" style="max-width:860px;margin-bottom:22px">
+      The Sanitized Data MCP is a <b>local stdio service</b>: it can only connect to desktop / CLI / IDE agents that can
+      launch a local process. Web versions, mobile apps and cloud agents have no local process channel — use the
+      “manual mode” there.
+    </p>
+    <div class="grid g2">
+      <div class="card">
+        <div class="ico">AUTOMATIC</div>
+        <h3>Local agents (direct MCP)</h3>
+        <p>WorkBuddy, Codex, Claude Desktop, Claude Code, Cursor, VS Code Copilot, Kimi Code CLI, Qwen Code, TRAE,
+          Cherry Studio, Chatbox, DSH and others.</p>
+        <p class="muted">The agent calls on-device redaction before handing the file to the model; the original never
+          leaves the machine.</p>
+      </div>
+      <div class="card">
+        <div class="ico">MANUAL</div>
+        <h3>Web / mobile / cloud</h3>
+        <p>Web chat and mobile apps: redact with Sanitized Data first, then upload or send the exported rename copy.</p>
+        <p class="muted">These products do not expose a local process entry point; this is not a configuration problem.</p>
+      </div>
+    </div>
+
+    <h3 style="margin-top:30px">Compatibility overview (2026-10-23)</h3>
+    <table class="spec">
+      <tr><th>WorkBuddy 5.8.4 (Windows)</th><td><b>Tested on a real machine</b>: config in <code>~/.workbuddy-ai/mcp.json</code>; the first connection must be trusted on the MCP page; all 15 tools were discovered (16 since 2026-10-29), and <code>list_rules</code> / <code>sanitize_file</code> / <code>export_sanitize_job</code> were called successfully.</td></tr>
+      <tr><th>Codex (CLI / Desktop)</th><td><b>Tested (including model-driven calls)</b>: config in <code>~/.codex/config.toml</code>; Codex's own MCP client discovered 15 tools (16 since 2026-10-29); <code>codex exec</code> successfully called <code>list_rules</code> through the model. Default timeouts are 10 s / 60 s — raise to 120 / 600. <b>Non-interactive calls need approval</b> (otherwise “MCP tool call requires approval”).</td></tr>
+      <tr><th>Claude Desktop / Claude Code</th><td><b>Officially supports local stdio</b>: <code>claude_desktop_config.json</code> / <code>.mcp.json</code> (<code>claude mcp add</code>).</td></tr>
+      <tr><th>Cursor / Kimi Code CLI / Qwen Code / TRAE / Cherry Studio / Chatbox</th><td><b>Local stdio supported per official docs</b> (not each verified on a real machine here; version differences follow each client's documentation).</td></tr>
+      <tr><th>VS Code (GitHub Copilot Chat 1.141+)</th><td><b>Configurable (docs + local bundle evidence)</b>: Command Palette → <code>MCP: Add Server → Command (stdio)</code>, or workspace <code>.vscode/mcp.json</code> (root key is <code>servers</code>); Copilot Chat must be signed in.</td></tr>
+      <tr><th>Web chat / mobile apps</th><td><b>No user-configurable local stdio entry point today</b> (as of 2026-10-23). Use “manual mode”: redact in the workbench, export, then upload.</td></tr>
+      <tr><th>DSH (DeepSeek Harness)</th><td><b>Native integration</b>: the bundled plugin provides tool cards and real workbench deep links; measured MCP tool round-trips were <b>4–427 ms</b> (small tools 4–93 ms, list_rules 427 ms), source build cold start 1–5 s (installer exe recommended for production), tool timeout 600 s.</td></tr>
+    </table>
+    <div class="note" style="margin-top:18px">
+      <b>In one sentence:</b> if you can install a local client, choose “automatic”; if you only have a web or mobile
+      entry point, choose “manual”. If unsure, ask the client “list the tools provided by sanitized-data” — seeing 16
+      tools means the connection works.
+    </div>
+  </section>
+
+  <section id="config">
+    <h2>Configuration (copy and use)</h2>
+    <p class="muted" style="margin-bottom:8px">
+      The installer <b>does not need Python</b>: <code>command</code> points to <code>Sanitized_Data_MCP.exe</code>,
+      <code>args</code> stays empty. Merge the JSON into the client's config file, then <b>fully restart the client</b>.
+      <b style="color:var(--seal);font-weight:400">Change the path to your own absolute path (double the backslashes in JSON).</b>
+    </p>
+
+    <h3 style="margin-top:30px">WorkBuddy (Tencent) · tested on 5.8.4</h3>
+    <p class="muted" style="margin-bottom:10px">
+      Config file: <code>~/.workbuddy-ai/mcp.json</code> (Windows: <code>C:\Users\&lt;you&gt;\.workbuddy-ai\mcp.json</code>)
+    </p>
+    <div class="codewrap">
+      <pre id="cfg-workbuddy">{
+  "mcpServers": {
+    "sanitized-data": {
+      "type": "stdio",
+      "command": "C:\\Users\\&lt;you&gt;\\AppData\\Local\\Programs\\Sanitized_Data\\Sanitized_Data_MCP.exe",
+      "args": [],
+      "timeout": 60000
+    }
+  }
+}</pre>
+      <button class="btn copy" data-target="cfg-workbuddy" type="button">Copy</button>
+    </div>
+    <div class="note" style="margin-top:16px">
+      <b>① Where to go (5.8.4):</b> left sidebar “Experts · Skills · Connectors” → “Connectors” → “Custom connectors”
+      (top right) → “MCP Server Management”. “+ Add MCP” opens exactly
+      <code>C:\Users\&lt;you&gt;\.workbuddy-ai\mcp.json</code> (the page shows the path); paste the JSON and save.
+      <br><b>② How to tell it worked:</b> <code>sanitized-data</code> shows a <b>green dot + 16/16 tools enabled + switch
+      on</b>. No green dot means it did not start — check the exe path and permissions (the first connection must be
+      trusted/enabled; WorkBuddy silently skips untrusted servers).
+      <br><b>③ Path note:</b> 5.8.4 reads <code>~/.workbuddy-ai/mcp.json</code>; the older
+      <code>~/.workbuddy/mcp.json</code> from old docs does not take effect in this version.
+    </div>
+
+    <h3 style="margin-top:30px">Codex (OpenAI) · tested</h3>
+    <p class="muted" style="margin-bottom:10px">
+      Config file: <code>~/.codex/config.toml</code> (append; on Windows use TOML single quotes so backslashes need no escaping)
+    </p>
+    <div class="codewrap">
+      <pre id="cfg-codex">[mcp_servers.sanitized-data]
+command = 'C:\Users\&lt;you&gt;\AppData\Local\Programs\Sanitized_Data\Sanitized_Data_MCP.exe'
+args = []
+startup_timeout_sec = 120
+tool_timeout_sec = 600
+required = true</pre>
+      <button class="btn copy" data-target="cfg-codex" type="button">Copy</button>
+    </div>
+    <div class="note" style="margin-top:16px">
+      Codex defaults to <code>startup_timeout_sec=10</code> and <code>tool_timeout_sec=60</code>; large files can exceed
+      60 s, so raise them to 120 / 600 as above. Codex treats MCP as a tool set: <b>prompts have no product entry and
+      image previews are not guaranteed</b>; the authoritative redaction result is the text JSON.
+      <br><b>Non-interactive calls:</b> in <code>codex exec</code> / automation, MCP tool calls are blocked by the
+      approval policy (“MCP tool call requires approval”); explicitly allow approval or use an allowed mode. Interactive
+      clients prompt for approval on the first call.
+    </div>
+
+    <h3 style="margin-top:30px">Claude Desktop / Claude Code</h3>
+    <p class="muted" style="margin-bottom:10px">
+      Claude Desktop: <code>%APPDATA%\Claude\claude_desktop_config.json</code>
+      · macOS: <code>~/Library/Application Support/Claude/claude_desktop_config.json</code>
+      · Claude Code: <code>claude mcp add --transport stdio sanitized-data -- "C:\...\Sanitized_Data_MCP.exe"</code>
+    </p>
+    <div class="codewrap">
+      <pre id="cfg-claude">{
+  "mcpServers": {
+    "sanitized-data": {
+      "command": "C:\\Users\\&lt;you&gt;\\AppData\\Local\\Programs\\Sanitized_Data\\Sanitized_Data_MCP.exe",
+      "args": []
+    }
+  }
+}</pre>
+      <button class="btn copy" data-target="cfg-claude" type="button">Copy</button>
+    </div>
+
+    <h3 style="margin-top:30px">Cursor</h3>
+    <p class="muted" style="margin-bottom:10px">
+      Config file: <code>~/.cursor/mcp.json</code> (or the project's <code>.cursor/mcp.json</code>)
+    </p>
+    <div class="codewrap">
+      <pre id="cfg-cursor">{
+  "mcpServers": {
+    "sanitized-data": {
+      "type": "stdio",
+      "command": "C:\\Users\\&lt;you&gt;\\AppData\\Local\\Programs\\Sanitized_Data\\Sanitized_Data_MCP.exe",
+      "args": []
+    }
+  }
+}</pre>
+      <button class="btn copy" data-target="cfg-cursor" type="button">Copy</button>
+    </div>
+
+    <h3 style="margin-top:30px">VS Code (GitHub Copilot Chat 1.141+)</h3>
+    <p class="muted" style="margin-bottom:10px">
+      Workspace <code>.vscode/mcp.json</code>: note the root key is <code>servers</code> (not <code>mcpServers</code>);
+      or run <code>MCP: Add Server → Command (stdio)</code> from the Command Palette. Copilot Chat must be installed and signed in.
+    </p>
+    <div class="codewrap">
+      <pre id="cfg-vscode">{
+  "servers": {
+    "sanitized-data": {
+      "type": "stdio",
+      "command": "C:\\Users\\&lt;you&gt;\\AppData\\Local\\Programs\\Sanitized_Data\\Sanitized_Data_MCP.exe",
+      "args": []
+    }
+  }
+}</pre>
+      <button class="btn copy" data-target="cfg-vscode" type="button">Copy</button>
+    </div>
+
+    <h3 style="margin-top:30px">Kimi Code CLI</h3>
+    <p class="muted" style="margin-bottom:10px">
+      Config file: <code>~/.kimi-code/mcp.json</code> (Kimi web/App does not support local stdio; only Kimi Code CLI can connect)
+    </p>
+    <div class="codewrap">
+      <pre id="cfg-kimi">{
+  "mcpServers": {
+    "sanitized-data": {
+      "command": "C:\\Users\\&lt;you&gt;\\AppData\\Local\\Programs\\Sanitized_Data\\Sanitized_Data_MCP.exe",
+      "args": [],
+      "startupTimeoutMs": 30000,
+      "toolTimeoutMs": 600000
+    }
+  }
+}</pre>
+      <button class="btn copy" data-target="cfg-kimi" type="button">Copy</button>
+    </div>
+
+    <h3 style="margin-top:30px">Running from source (developers)</h3>
+    <div class="codewrap">
+      <pre id="cfg-source"><span class="c"># requires Python 3.10+ and pip install -r app/server/requirements.txt</span>
+python -X utf8 app\server\mcp_server.py</pre>
+      <button class="btn copy" data-target="cfg-source" type="button">Copy</button>
+    </div>
+
+    <div class="note" style="margin-top:26px">
+      <b>Large files must use job polling (measured 2026-10-24):</b>
+      a single <code>sanitize_document</code> call took <b>≈37 s for 30 pages / 1113 entities, ≈66 s for 40 pages /
+      1477, ≈113 s for 50 pages / 1840</b>. <b>Above 30 pages or 1000 items, a single call hits client timeouts</b> —
+      switch to <code>sanitize_file</code> (returns a job_id within 15 s) → poll <code>get_sanitize_job</code> every
+      2–5 s → <code>export_sanitize_job</code>.
+      <br><b>Suggested thresholds:</b> ≤ 20–25 pages / ≤ 700–800 entities can use a single call; &gt; 30 pages or
+      &gt; 1000 entities must use job polling; <b>&gt; 150 pages or &gt; 5000 entities</b> may exceed 10 minutes in the
+      current desktop build — split by chapter / every 20–30 pages, or use the local workbench.
+      <br><b>Common issues:</b> ① no reaction after saving config → check the path, WorkBuddy's “trust” and fully restart
+      the client; ② images: <code>sanitize_document</code> returns a PNG preview but WorkBuddy 5.8.4 does not display it
+      in chat and <code>export_sanitize_job</code> does not return images → open <code>out_path</code> or the local
+      workbench; ③ no logs found → stdout is JSON-RPC only, logs go to stderr and are visible in the client's MCP log.
+    </div>
+
+    <div class="note" style="margin-top:26px">
+      <b>Client differences in review capability (measured 2026-10-23):</b>
+      <br>• <b>WorkBuddy 5.8.4</b>: MCP prompts do not become slash commands; resources can be listed but reads returned
+      <code>Service error</code> in this environment; for review use the tools directly
+      (<code>get_sanitize_entities</code> → <code>update_sanitize_entity</code> → <code>export_sanitize_job</code>).
+      <br>• <b>Images / previews</b>: <code>export_sanitize_job</code> mainly returns text + file paths; view images via
+      <code>out_path</code> or the workbench opened by <code>open_sanitize_workbench</code> — do not treat “a thumbnail in
+      chat” as success.
+      <br>• <b>Human black-bar is irreversible</b>: clients do not show a confirmation dialog automatically; the server
+      returns <code>confirmation_required</code> + <code>confirm_token</code> (300 s). Review the entity list and impact,
+      confirm explicitly in the conversation, then let the agent retry with the token.
+      <br>• <b>DSH</b>: measured MCP tool round-trips 4–427 ms (small tools 4–93 ms), <code>toolCallTimeoutMs=600000</code>
+      (600 s); tool cards / plugin proxying are part of the DSH plugin layer and are counted separately from the MCP path.
+      <br>• <b>Workbench deep link prerequisites</b>: the Sanitized Data Web service must be running and MCP must share
+      the same data directory as Web (same directory in the installer; for source/dev point
+      <code>YINZHAN_DATA_DIR</code> at the Web data directory). Otherwise <code>workbench_available=false</code> with
+      start-up guidance is returned.
+    </div>
+  </section>
+
+  <section>
+    <h2>Verify the install</h2>
+    <div class="steps">
+      <div class="step">
+        <div>
+          <h3>First confirm the service starts</h3>
+          <pre><span class="c"># installer: run it directly (it waits for JSON-RPC input, Ctrl+C to quit)</span>
+"C:\Users\&lt;you&gt;\AppData\Local\Programs\Sanitized_Data\Sanitized_Data_MCP.exe"
+
+<span class="c"># source build:</span>
+python -X utf8 app/server/mcp_server.py
+<span class="c"># start-up logs mean the service is fine (logs go to stderr, not the protocol)</span></pre>
+        </div>
+      </div>
+      <div class="step">
+        <div>
+          <h3>Ask the client</h3>
+          <p class="muted" style="font-size:12.5px;line-height:1.9">
+            After restarting the client, ask the agent: <code>list all tools this sanitized-data MCP server provides</code>.
+            Expect <b>16 tools</b> (sanitize_document, redact_text, sanitize_file, export_sanitize_job and others).
+          </p>
+        </div>
+      </div>
+      <div class="step">
+        <div>
+          <h3>Run one real redaction</h3>
+          <p class="muted" style="font-size:12.5px;line-height:1.9">
+            Say: <code>use sanitize_file to redact D:\contract.pdf (mode=ai), then export_sanitize_job and tell me the
+            job_id and output path</code>. On success you get a <code>job_id</code>, output file path, entity count and
+            audit result; you can then open the same job's workbench with <code>open_sanitize_workbench</code>.
+          </p>
+        </div>
+      </div>
+      <div class="step">
+        <div>
+          <h3>Restore a returned file</h3>
+          <p class="muted" style="font-size:12.5px;line-height:1.9">
+            After the model returns a new file, say: <code>use restore_sanitize_file to restore D:\returned.docx with
+            job_id j_...</code>. By default the tool returns only counts and output paths (never real-value detail to
+            the agent); for the fake→real table and the output file, open the <a href="/en/restore">restore</a> page.
+          </p>
+        </div>
+      </div>
+      <div class="step">
+        <div>
+          <h3>Troubleshoot from the client's own entry</h3>
+          <p class="muted" style="font-size:12.5px;line-height:1.9">
+            WorkBuddy: plugins → MCP servers (status light + trust); Codex: <code>codex mcp list</code> /
+            <code>codex mcp get sanitized-data</code>; Claude Desktop: Developer → MCP logs; Cursor: Output → MCP Logs.
+            After editing the config, <b>fully restart</b> the client.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Security boundaries</h2>
+    <div class="grid g3">
+      <div class="card">
+        <div class="ico">TRANSPORT</div>
+        <h3>Never leaves the machine</h3>
+        <p>MCP uses stdio — a parent/child process pipe. No port is opened and no network traffic is generated.</p>
+      </div>
+      <div class="card">
+        <div class="ico">DATA</div>
+        <h3>Temporary copies are short-lived</h3>
+        <p>Upload copies and preview intermediates are cleared when the job ends or the app exits; only final outputs are kept.</p>
+      </div>
+      <div class="card">
+        <div class="ico">AUDIT</div>
+        <h3>Provable</h3>
+        <p>Each redaction writes one signed audit record containing types and counts only, never original values.</p>
+      </div>
+    </div>
+    <div class="note" style="margin-top:22px">
+      <b>Boundaries:</b> MCP never sends files or mappings off the machine and does not bypass licensing. The model only
+      receives the processed copy. Redaction results still require human review; no tool here promises 100% detection.
+    </div>
+  </section>
+
+  <div class="btns" style="margin-top:30px">
+    <a class="btn primary" href="/en/download">Download desktop app</a>
+    <a class="btn" href="/en/docs">Documentation</a>
+    <a class="btn" href="/en/demo">AI workflow demo</a>
+    <a class="btn" href="/en/license">Licence &amp; trial</a>
+  </div>
+
+  <p class="muted" style="margin-top:26px">
+    De-identification is not anonymisation; Sanitized Data does not issue compliance conclusions. Files are processed
+    on your machine and are not uploaded by the product.
+  </p>
+</div>
+<script>
+document.querySelectorAll('.copy').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var pre = document.getElementById(btn.dataset.target);
+    if (!pre) return;
+    var text = pre.innerText;
+    var done = function () {
+      var old = btn.textContent;
+      btn.textContent = 'Copied';
+      btn.classList.add('done');
+      setTimeout(function () { btn.textContent = old; btn.classList.remove('done'); }, 1600);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(text, done); });
+    } else {
+      fallback(text, done);
+    }
+  });
+});
+function fallback(text, done) {
+  var ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); done(); } catch (e) {}
+  document.body.removeChild(ta);
+}
+</script>
+</main>
+<footer class="footer footer--v5">
+  <div class="footer-band" aria-hidden="true">
+    <span class="footer-band__big">NAMES STAY</span>
+    <span class="footer-band__big footer-band__big--lime">FILES TRAVEL</span>
+    <span class="footer-band__zh mono">NAMES STAY · FILES TRAVEL · ON-DEVICE · ZERO UPLOAD</span>
+  </div>
+  <div class="shell">
+    <div class="footer__top">
+      <div class="footer__brand">
+        <svg class="brand__mark" viewBox="0 0 28 28" aria-hidden="true">
+          <rect x="0" y="0" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          <rect x="5" y="6" width="11" height="3" fill="#C8FF3D"/>
+          <rect x="5" y="12" width="18" height="3" fill="currentColor"/>
+          <rect x="5" y="18" width="13" height="3" fill="currentColor" opacity=".55"/>
+        </svg>
+        <p class="footer__tag">Files are processed on your machine. Names never leave it.<br>Local file redaction for Windows and macOS, v1.5.5.</p>
+        <a class="btn btn--ghost btn--sm" href="/en/download">Get desktop app</a>
+      </div>
+      <div class="footer__col"><h4 class="mono">Product</h4><a href="/en/#pipeline">Pipeline</a><a href="/en/#exits">Two exits</a><a href="/en/#formats">Formats</a><a href="/en/pricing">Pricing</a></div>
+      <div class="footer__col"><h4 class="mono">Tools</h4><a href="/en/app">Workbench</a><a href="/en/mcp">MCP</a><a href="/en/restore">Restore</a><a href="/en/download">Download</a></div>
+      <div class="footer__col"><h4 class="mono">Company</h4><a href="/en/security">Security</a><a href="/en/privacy">Privacy</a><a href="/en/eula">EULA</a><a href="/en/license">License</a></div>
+    </div>
+    <div class="footer__more mono">
+      <a href="/en/demo">Demo</a>
+      <a href="/en/compare">Compare</a>
+      <a href="/en/support-matrix">Support matrix</a>
+      <a href="/en/faq">FAQ</a>
+      <a href="/en/docs">Docs</a>
+      <a href="/en/changelog">Changelog</a>
+      <a href="/en/cases">Cases</a>
+    </div>
+    <div class="footer__bottom mono">
+      <span>SANITIZED_DATA v1.5.5 · Sichuan Buluoqian Technology Co., Ltd.</span>
+      <span>ICP: 蜀ICP备19033433号 · 川B2-20261782 · contact@blctek.com</span>
+      <span>Last updated 2026-12-01</span>
+    </div>
+  </div>
+</footer>
+<script src="/assets/app.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070708">
+<link rel="preload" href="/assets/fonts/SpaceGrotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/IBMPlexMono-400.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.className += " js";</script>
+<title>Medical record redaction · Sanitized Data</title>
+<meta name="description" content="Rename patient identity before AI summarisation; keep symptoms, diagnosis and medication; restore the result locally.">
+<link rel="canonical" href="https://sd.blctek.com/en/for/medical">
+<link rel="alternate" hreflang="zh-CN" href="https://sd.blctek.com/for/medical">
+<link rel="alternate" hreflang="en" href="https://sd.blctek.com/en/for/medical">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sanitized Data">
+<meta property="og:title" content="Medical record redaction · Sanitized Data">
+<meta property="og:description" content="Rename patient identity before AI summarisation; keep symptoms, diagnosis and medication; restore the result locally.">
+<meta property="og:url" content="https://sd.blctek.com/en/for/medical">
+<meta property="og:image" content="https://sd.blctek.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Medical record redaction · Sanitized Data">
+<meta name="twitter:description" content="Rename patient identity before AI summarisation; keep symptoms, diagnosis and medication; restore the result locally.">
+<meta name="twitter:image" content="https://sd.blctek.com/og.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="/assets/app.css">
+<link rel="stylesheet" href="/assets/v5.css">
+<link rel="stylesheet" href="/assets/pages-v5.css">
+<link rel="stylesheet" href="/en/assets/en.css">
+
+</head>
+<body class="v5 en">
+<a class="skip" href="#main">Skip to content</a>
+<div class="grain" aria-hidden="true"></div>
+<header class="nav">
+  <div class="shell nav__in">
+    <a class="brand" href="/en/" aria-label="Sanitized Data home">
+      <svg class="brand__mark" viewBox="0 0 28 28" aria-hidden="true">
+        <rect x="0" y="0" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <rect x="5" y="6" width="11" height="3" fill="#C8FF3D"/>
+        <rect x="5" y="12" width="18" height="3" fill="currentColor"/>
+        <rect x="5" y="18" width="13" height="3" fill="currentColor" opacity=".55"/>
+      </svg>
+      <span class="brand__txt">
+        <span class="brand__name">Sanitized Data</span>
+        <span class="brand__en">LOCAL REDACTION</span>
+      </span>
+    </a>
+    <nav class="nav__links" aria-label="Main navigation">
+      <a href="/en/#pipeline">Product</a>
+      <a href="/en/app">Workbench</a>
+      <a href="/en/pricing">Pricing</a>
+      <a href="/en/mcp">MCP</a>
+      <a href="/en/docs">Docs</a>
+    </nav>
+    <div class="nav__right">
+      <span class="nav__status mono"><i aria-hidden="true"></i>ON-DEVICE · ZERO UPLOAD</span>
+      <a class="nav__lang mono" href="/" hreflang="zh-CN" lang="zh-CN">中文</a>
+      <a class="btn btn--signal" href="/en/download">Get desktop app</a>
+    </div>
+  </div>
+</header>
+<main id="main">
+<header class="page-hero">
+  <div class="page-hero__bg" aria-hidden="true">
+    <svg viewBox="0 0 900 900"><circle cx="450" cy="450" r="200" fill="none" stroke="currentColor"/><circle cx="450" cy="450" r="335" fill="none" stroke="currentColor"/><path d="M450 40v820M40 450h820" stroke="currentColor" stroke-dasharray="5 12"/></svg>
+  </div>
+  <div class="shell page-hero__in">
+    <p class="page-hero__k mono">FOR MEDICAL / CLINICAL RECORDS</p>
+    <h1 class="page-hero__title">Rename the record,<br><span class="dim">then let AI summarise.</span></h1>
+    <p class="page-hero__lead">Medical records, test reports and medication logs benefit from AI summarisation and conflict checks, but patient names, record numbers and visit details should not go directly into an online model. This tool is not a medical device, gives no diagnostic advice and makes no compliance promise; clinical judgement must be made by a doctor.</p>
+    <div class="page-hero__strip">
+      <div class="page-hero__cell"><div class="k mono">Input</div><div class="v">PDF · images · Word</div></div>
+      <div class="page-hero__cell"><div class="k mono">OCR</div><div class="v">Offline, on device · manual review</div></div>
+      <div class="page-hero__cell"><div class="k mono">For AI</div><div class="v">Rename copy · restorable</div></div>
+      <div class="page-hero__cell"><div class="k mono">Boundary</div><div class="v">No diagnostic advice</div></div>
+    </div>
+  </div>
+</header>
+
+<div class="shell"><div class="page-actions">
+  <a class="btn btn--signal" href="/en/download">Download desktop app</a>
+  <a class="link-arrow" href="#path">Processing route →</a>
+  <a class="link-arrow" href="#boundary">Boundary →</a>
+  <a class="link-arrow" href="#faq">FAQ →</a>
+  <a class="link-arrow" href="/en/demo">Medical record demo →</a>
+</div></div>
+
+<section class="psec psec--light" id="path">
+  <div class="shell">
+    <div class="psec__head">
+      <span class="psec__idx">01</span>
+      <div>
+        <h2 class="psec__title">A suitable processing route.</h2>
+        <p class="psec__sub">Import the record locally, run offline OCR, rename identity before AI summarisation, restore the result on the local machine.</p>
+      </div>
+      <div class="psec__meta">04 STEPS<br>LOCAL · AI · LOCAL</div>
+    </div>
+    <div class="plist">
+      <div class="plist__row">
+        <span class="plist__no">01</span>
+        <span class="plist__t">Import locally</span>
+        <p class="plist__d">PDF / image / Word records open on your machine and are read by offline OCR.</p>
+        <span class="plist__m">OFFLINE, ON DEVICE<br>NO UPLOAD</span>
+      </div>
+      <div class="plist__row">
+        <span class="plist__no">02</span>
+        <span class="plist__t">Rename</span>
+        <p class="plist__d">Patient name, record number and contact details become Patient A / Record No. A; chief complaint, diagnosis and medication stay.</p>
+        <span class="plist__m">IDENTITY REPLACED<br>CLINICAL CONTENT KEPT</span>
+      </div>
+      <div class="plist__row">
+        <span class="plist__no">03</span>
+        <span class="plist__t">AI summary</span>
+        <p class="plist__d">AI produces a summary of chief complaint, diagnosis and medication plus conflict reminders; no real identity appears.</p>
+        <span class="plist__m">AI SEES CODES ONLY</span>
+      </div>
+      <div class="plist__row">
+        <span class="plist__no">04</span>
+        <span class="plist__t">Restore locally</span>
+        <p class="plist__d">When the result comes back, restore the patient identity on your machine for the medical record or a follow-up visit.</p>
+        <span class="plist__m">RESTORE LOCALLY</span>
+      </div>
+    </div>
+    <div class="callout callout--dark">
+      <span class="callout__k mono">BOUNDARY / NOT A MEDICAL DEVICE</span>
+      <p class="callout__v">This tool is not a medical device, gives no diagnostic advice and makes no compliance promise; clinical judgement must be made by a doctor.</p>
+    </div>
+  </div>
+</section>
+
+<section class="psec" id="boundary">
+  <div class="shell">
+    <div class="psec__head">
+      <span class="psec__idx">02</span>
+      <div>
+        <h2 class="psec__title">Boundary.</h2>
+        <p class="psec__sub">Four things stated clearly: it cannot replace a doctor, it cannot guarantee that everything is detected, a black-bar copy cannot be summarised, and the mapping is handled as medical data.</p>
+      </div>
+      <div class="psec__meta">04 LIMITS<br>MEDICAL WORK</div>
+    </div>
+    <div class="plist">
+      <div class="plist__row">
+        <span class="plist__no">01</span>
+        <span class="plist__t">Cannot replace a doctor's judgement</span>
+        <p class="plist__d">It cannot replace a doctor's judgement, diagnosis or prescription review; the tool only redacts and processes text.</p>
+        <span class="plist__m">NOT A DIAGNOSTIC TOOL</span>
+      </div>
+      <div class="plist__row">
+        <span class="plist__no">02</span>
+        <span class="plist__t">No 100% detection promise</span>
+        <p class="plist__d">Does not guarantee that every piece of patient information is detected; low-confidence items need manual review, especially handwriting and low-quality scans.</p>
+        <span class="plist__m">MANUAL REVIEW</span>
+      </div>
+      <div class="plist__row">
+        <span class="plist__no">03</span>
+        <span class="plist__t">A black-bar copy cannot be summarised</span>
+        <p class="plist__d">A black-bar copy is suitable for external release, but the context is cut, so AI cannot produce a patient-level summary.</p>
+        <span class="plist__m">DIFFERENT EXIT</span>
+      </div>
+      <div class="plist__row">
+        <span class="plist__no">04</span>
+        <span class="plist__t">Mapping handled as medical data</span>
+        <p class="plist__d">The mapping store and restore report are handled as medical data; do not send them back to the cloud.</p>
+        <span class="plist__m">MAPPING STAYS LOCAL<br>REPORT NOT UPLOADED</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="psec psec--light" id="faq">
+  <div class="shell">
+    <div class="psec__head">
+      <span class="psec__idx">03</span>
+      <div>
+        <h2 class="psec__title">Medical FAQ.</h2>
+        <p class="psec__sub">Three questions: can a record be uploaded directly, can it be used for diagnosis, and what about scans.</p>
+      </div>
+      <div class="psec__meta">03 Q&amp;A<br>MEDICAL WORK</div>
+    </div>
+    <table class="ptable">
+      <thead><tr><th>Question</th><th>Answer</th></tr></thead>
+      <tbody>
+        <tr><td>Can a medical record be uploaded to AI directly?</td><td data-th="Answer">Direct upload is not recommended. Rename it locally first, so AI only reads Patient A / Record No. A, then restore on your machine.</td></tr>
+        <tr><td>Can it be used for diagnosis?</td><td data-th="Answer">No. The tool only redacts and processes text; diagnosis, prescriptions and clinical decisions must be made by a doctor.</td></tr>
+        <tr><td>Can scans be processed?</td><td data-th="Answer">Offline OCR on your machine is supported; the result needs manual review, especially for handwriting and low-quality scans.</td></tr>
+      </tbody>
+    </table>
+    <div class="page-actions" style="border-bottom:0;padding-top:34px;">
+      <a class="btn btn--signal" href="/en/download">Download desktop app</a>
+      <a class="link-arrow" href="/en/for/lawyers">Law firms →</a>
+      <a class="link-arrow" href="/en/for/geo">Surveying →</a>
+      <a class="link-arrow" href="/en/cases">Worked examples →</a>
+      <a class="link-arrow" href="/en/docs">Documentation →</a>
+      <span class="mono">v1.5.5 · 2026-11-14</span>
+    </div>
+  </div>
+</section>
+
+<section class="page-cta">
+  <div class="shell page-cta__in">
+    <div>
+      <p class="page-cta__t">Rename first, summarise second.</p>
+      <p class="page-cta__s">3-day full-feature trial, no account needed; personal licence $99 first year, $129/year renewal, $399 buyout (one year of updates included).<br>Overseas display pricing; final settlement is confirmed by the sales team.</p>
+    </div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;">
+      <a class="btn btn--signal btn--lg" href="/en/download">Download desktop app <span aria-hidden="true">→</span></a>
+      <a class="btn btn--ghost btn--lg" href="/en/demo">Medical record demo</a>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="footer footer--v5">
+  <div class="footer-band" aria-hidden="true">
+    <span class="footer-band__big">NAMES STAY</span>
+    <span class="footer-band__big footer-band__big--lime">FILES TRAVEL</span>
+    <span class="footer-band__zh mono">NAMES STAY · FILES TRAVEL · ON-DEVICE · ZERO UPLOAD</span>
+  </div>
+  <div class="shell">
+    <div class="footer__top">
+      <div class="footer__brand">
+        <svg class="brand__mark" viewBox="0 0 28 28" aria-hidden="true">
+          <rect x="0" y="0" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          <rect x="5" y="6" width="11" height="3" fill="#C8FF3D"/>
+          <rect x="5" y="12" width="18" height="3" fill="currentColor"/>
+          <rect x="5" y="18" width="13" height="3" fill="currentColor" opacity=".55"/>
+        </svg>
+        <p class="footer__tag">Files are processed on your machine. Names never leave it.<br>Local file redaction for Windows and macOS, v1.5.5.</p>
+        <a class="btn btn--ghost btn--sm" href="/en/download">Get desktop app</a>
+      </div>
+      <div class="footer__col"><h4 class="mono">Product</h4><a href="/en/#pipeline">Pipeline</a><a href="/en/#exits">Two exits</a><a href="/en/#formats">Formats</a><a href="/en/pricing">Pricing</a></div>
+      <div class="footer__col"><h4 class="mono">Tools</h4><a href="/en/app">Workbench</a><a href="/en/mcp">MCP</a><a href="/en/restore">Restore</a><a href="/en/download">Download</a></div>
+      <div class="footer__col"><h4 class="mono">Company</h4><a href="/en/security">Security</a><a href="/en/privacy">Privacy</a><a href="/en/eula">EULA</a><a href="/en/license">License</a></div>
+    </div>
+    <div class="footer__more mono">
+      <a href="/en/demo">Demo</a>
+      <a href="/en/compare">Compare</a>
+      <a href="/en/support-matrix">Support matrix</a>
+      <a href="/en/faq">FAQ</a>
+      <a href="/en/docs">Docs</a>
+      <a href="/en/changelog">Changelog</a>
+      <a href="/en/cases">Cases</a>
+    </div>
+    <div class="footer__bottom mono">
+      <span>SANITIZED_DATA v1.5.5 · Sichuan Buluoqian Technology Co., Ltd.</span>
+      <span>ICP: 蜀ICP备19033433号 · 川B2-20261782 · contact@blctek.com</span>
+      <span>Last updated 2026-12-01</span>
+    </div>
+  </div>
+</footer>
+<script src="/assets/app.js"></script>
+
+</body>
+</html>

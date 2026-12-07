@@ -1,0 +1,182 @@
+# ZY V3 规则包：通用/国际格式实体（语言无关优先）
+# 字段语义见 docs/CONTRACT.md §3；regex 一律单引号，避免 YAML 转义。
+pack: common-intl
+version: 0.1.0
+locale: [en-US, en-GB]
+include: []
+
+rules:
+  # ───────────────────────────── 邮箱 / URL / IP ─────────────────────────────
+  - id: common.email
+    etype: EMAIL
+    label: Email
+    tier: high
+    priority: 30
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}'
+      confidence: 0.95
+    replace: {strategy: black}
+
+  - id: common.url
+    etype: URL
+    label: URL
+    tier: general
+    priority: 10
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      # 末尾字符限定为字母数字/路径符号，避免把句末标点吃进 value
+      pattern: '\bhttps?://[^\s<>"'']*[A-Za-z0-9/_#=%-]'
+      confidence: 0.85
+    replace: {strategy: black}
+
+  - id: common.ipv4
+    etype: IPV4
+    label: IPv4 address
+    tier: general
+    priority: 10
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?![\d.])'
+      confidence: 0.85
+    replace: {strategy: black}
+
+  # ───────────────────────────── 电话 ─────────────────────────────
+  # + 国家码的分隔格式（+1 (555) 123-4567 / +86 138 1234 5678）
+  - id: common.phone.intl
+    etype: PHONE
+    label: International phone
+    tier: high
+    priority: 40
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '(?<!\d)\+\d{1,3}[\s.\-]?(?:\(\d{1,4}\)[\s.\-]?)?(?:\d{2,4}[\s.\-]){1,4}\d{2,4}(?!\d)'
+      confidence: 0.9
+    replace: {strategy: black}
+
+  # E.164 紧凑格式（+8613812345678）
+  - id: common.phone.e164
+    etype: PHONE
+    label: E.164 phone
+    tier: high
+    priority: 40
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '(?<![\d+])\+\d{8,15}(?!\d)'
+      confidence: 0.9
+    replace: {strategy: black}
+
+  # 美国本地格式（(555) 123-4567 / 555-123-4567），需电话类上下文
+  - id: common.phone.us
+    etype: PHONE
+    label: US phone
+    tier: general
+    priority: 30
+    locale: [en-US]
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '(?<![\d-])\(?\d{3}\)?[\s.\-]\d{3}[\s.\-]\d{4}(?![\d-])'
+      near: [phone, tel, mobile, cell, call, fax, telephone]
+      near_before: 24
+      near_after: 12
+      confidence: 0.85
+    replace: {strategy: black}
+
+  # 英国本地格式（020 7946 0958），需电话类上下文
+  - id: common.phone.uk
+    etype: PHONE
+    label: UK phone
+    tier: general
+    priority: 30
+    locale: [en-GB]
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '(?<![\d-])0\d{2,4}[\s.\-]?\d{3,4}[\s.\-]?\d{3,4}(?![\d-])'
+      near: [phone, tel, mobile, call, telephone, fax]
+      near_before: 24
+      near_after: 12
+      confidence: 0.85
+    replace: {strategy: black}
+
+  # ───────────────────────────── 卡号 / IBAN ─────────────────────────────
+  - id: common.card
+    etype: CARD
+    label: Payment card
+    tier: high
+    priority: 20
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '(?<![+\d-])\d(?:[ -]?\d){12,18}(?![\d-])'
+      validate: luhn
+      confidence: 0.95
+    replace: {strategy: black}
+
+  - id: common.iban
+    etype: IBAN
+    label: IBAN
+    tier: high
+    priority: 35
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      # 允许 4 位分组空格：GB82 WEST 1234 5698 7654 32
+      pattern: '(?<![A-Za-z0-9])[A-Za-z]{2}\d{2}(?:[ -]?[A-Za-z0-9]{4}){2,7}(?:[ -]?[A-Za-z0-9]{1,4})?(?![A-Za-z0-9])'
+      validate: iban_mod97
+      confidence: 0.95
+    replace: {strategy: black}
+
+  # ───────────────────────────── 日期（locale 开关） ─────────────────────────────
+  - id: common.date.iso
+    etype: DATE
+    label: ISO date
+    tier: general
+    priority: 15
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '(?<!\d)(?:19|20)\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])(?!\d)'
+      near: [dob, date, birth, born, expires, expiry, issued, valid]
+      near_before: 30
+      near_after: 10
+      confidence: 0.85
+    replace: {strategy: black}
+
+  - id: common.date.us
+    etype: DATE
+    label: US date (MM/DD/YYYY)
+    tier: general
+    priority: 15
+    locale: [en-US]
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '(?<!\d)(?:0?[1-9]|1[0-2])/(?:0?[1-9]|[12]\d|3[01])/(?:19|20)\d{2}(?!\d)'
+      near: [dob, date, birth, born, expires, expiry, issued, valid]
+      near_before: 30
+      near_after: 10
+      confidence: 0.8
+    replace: {strategy: black}
+
+  - id: common.date.uk
+    etype: DATE
+    label: UK date (DD/MM/YYYY)
+    tier: general
+    priority: 15
+    locale: [en-GB]
+    profiles: [baseline, hipaa, gdpr, legal]
+    detect:
+      type: regex
+      pattern: '(?<!\d)(?:0?[1-9]|[12]\d|3[01])/(?:0?[1-9]|1[0-2])/(?:19|20)\d{2}(?!\d)'
+      near: [dob, date, birth, born, expires, expiry, issued, valid]
+      near_before: 30
+      near_after: 10
+      confidence: 0.8
+    replace: {strategy: black}

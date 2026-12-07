@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070708">
+<link rel="preload" href="/assets/fonts/SpaceGrotesk-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/IBMPlexMono-400.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.className += " js";</script>
+<title>Changelog · Sanitized Data</title>
+<meta name="description" content="Sanitized Data changelog: current v1.5.5, Windows and macOS, 16 MCP tools, two exits, ortho TIF and photo metadata handling.">
+<link rel="canonical" href="https://sd.blctek.com/en/changelog">
+<link rel="alternate" hreflang="zh-CN" href="https://sd.blctek.com/changelog">
+<link rel="alternate" hreflang="en" href="https://sd.blctek.com/en/changelog">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sanitized Data">
+<meta property="og:title" content="Changelog · Sanitized Data">
+<meta property="og:description" content="Sanitized Data changelog: current v1.5.5, Windows and macOS, 16 MCP tools, two exits, ortho TIF and photo metadata handling.">
+<meta property="og:url" content="https://sd.blctek.com/en/changelog">
+<meta property="og:image" content="https://sd.blctek.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Changelog · Sanitized Data">
+<meta name="twitter:description" content="Sanitized Data changelog: current v1.5.5, Windows and macOS, 16 MCP tools, two exits, ortho TIF and photo metadata handling.">
+<meta name="twitter:image" content="https://sd.blctek.com/og.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="/assets/app.css">
+<link rel="stylesheet" href="/assets/v5.css">
+<link rel="stylesheet" href="/assets/pages-v5.css">
+<link rel="stylesheet" href="/en/assets/en.css">
+
+</head>
+<body class="v5 en">
+<a class="skip" href="#main">Skip to content</a>
+<div class="grain" aria-hidden="true"></div>
+<header class="nav">
+  <div class="shell nav__in">
+    <a class="brand" href="/en/" aria-label="Sanitized Data home">
+      <svg class="brand__mark" viewBox="0 0 28 28" aria-hidden="true">
+        <rect x="0" y="0" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4"/>
+        <rect x="5" y="6" width="11" height="3" fill="#C8FF3D"/>
+        <rect x="5" y="12" width="18" height="3" fill="currentColor"/>
+        <rect x="5" y="18" width="13" height="3" fill="currentColor" opacity=".55"/>
+      </svg>
+      <span class="brand__txt">
+        <span class="brand__name">Sanitized Data</span>
+        <span class="brand__en">LOCAL REDACTION</span>
+      </span>
+    </a>
+    <nav class="nav__links" aria-label="Main navigation">
+      <a href="/en/#pipeline">Product</a>
+      <a href="/en/app">Workbench</a>
+      <a href="/en/pricing">Pricing</a>
+      <a href="/en/mcp">MCP</a>
+      <a href="/en/docs">Docs</a>
+    </nav>
+    <div class="nav__right">
+      <span class="nav__status mono"><i aria-hidden="true"></i>ON-DEVICE · ZERO UPLOAD</span>
+      <a class="nav__lang mono" href="/" hreflang="zh-CN" lang="zh-CN">中文</a>
+      <a class="btn btn--signal" href="/en/download">Get desktop app</a>
+    </div>
+  </div>
+</header>
+<main id="main">
+<header class="page-hero">
+  <div class="page-hero__bg" aria-hidden="true">
+    <svg viewBox="0 0 900 900"><circle cx="450" cy="450" r="200" fill="none" stroke="currentColor"/><circle cx="450" cy="450" r="330" fill="none" stroke="currentColor"/><path d="M450 40v820M40 450h820" stroke="currentColor" stroke-dasharray="5 12"/></svg>
+  </div>
+  <div class="shell page-hero__in">
+    <p class="page-hero__k mono">CHANGELOG / RELEASE NOTES</p>
+    <h1 class="page-hero__title">Changelog.</h1>
+    <p class="page-hero__lead">Only externally visible changes are listed here. Earlier releases are documented in the release notes bundled with each installer; this page covers the current version, v1.5.5 (2026-11-14).</p>
+    <div class="page-hero__strip">
+      <div class="page-hero__cell"><div class="k mono">Current version</div><div class="v">v1.5.5 · 2026-11-14</div></div>
+      <div class="page-hero__cell"><div class="k mono">Platforms</div><div class="v">Windows 10 / 11 · macOS 11+</div></div>
+      <div class="page-hero__cell"><div class="k mono">MCP tools</div><div class="v"><em>16</em> · local stdio</div></div>
+      <div class="page-hero__cell"><div class="k mono">Scope</div><div class="v">Externally visible changes</div></div>
+    </div>
+  </div>
+</header>
+
+<div class="shell"><div class="page-actions">
+  <a class="btn btn--signal" href="/en/download">Download the latest build</a>
+  <a class="link-arrow" href="#history">Version history →</a>
+  <a class="link-arrow" href="/en/faq">FAQ →</a>
+  <a class="link-arrow" href="/en/docs">Documentation →</a>
+  <span class="mono">05 RELEASES · 2026-11</span>
+</div></div>
+
+<section class="psec psec--light" id="current">
+  <div class="shell">
+    <div class="psec__head">
+      <span class="psec__idx">01</span>
+      <div>
+        <h2 class="psec__title">Current version.</h2>
+        <p class="psec__sub">External changes in v1.5.5: licence machine code v2, existing licences still accepted, offline device transfer and re-binding.</p>
+      </div>
+      <div class="psec__meta">v1.5.5<br>2026-11-14 · CURRENT</div>
+    </div>
+    <div class="plist">
+      <div class="plist__row">
+        <span class="plist__no">01</span>
+        <span class="plist__t">Licence machine code v2</span>
+        <p class="plist__d">Now uses the SMBIOS UUID / mainboard serial number / CPU model (macOS: IOPlatformUUID and hardware serial number) instead of MachineGuid and the C: volume serial number; reinstalling the OS or rebuilding a virtual machine no longer reports license_machine_mismatch because the machine code changed.</p>
+        <span class="plist__m">LICENCE<br>MACHINE CODE V2</span>
+      </div>
+      <div class="plist__row">
+        <span class="plist__no">02</span>
+        <span class="plist__t">Existing licences still accepted</span>
+        <p class="plist__d">Validation recognises both v2 and v1 machine codes; already-activated users do not need to reactivate after upgrading.</p>
+        <span class="plist__m">COMPATIBILITY<br>NO REACTIVATION</span>
+      </div>
+      <div class="plist__row">
+        <span class="plist__no">03</span>
+        <span class="plist__t">Offline transfer / re-bind</span>
+        <p class="plist__d">Users moving to a new machine or reinstalling the OS can re-sign the licence locally with deploy/license_transfer.py; the whole process stays offline.</p>
+        <span class="plist__m">OFFLINE<br>TRANSFER</span>
+      </div>
+    </div>
+    <div class="kv">
+      <div class="kv__row"><span class="kv__k">Version</span><div class="kv__v"><b>v1.5.5</b></div></div>
+      <div class="kv__row"><span class="kv__k">Released</span><div class="kv__v">2026-11-14</div></div>
+      <div class="kv__row"><span class="kv__k">Platforms</span><div class="kv__v">Windows 10 / 11 · macOS 11+</div></div>
+      <div class="kv__row"><span class="kv__k">MCP tools</span><div class="kv__v">16 · local stdio</div></div>
+      <div class="kv__row"><span class="kv__k">Licence machine code</span><div class="kv__v">v2; validation also recognises v1, so existing licences are unaffected</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="psec" id="history">
+  <div class="shell">
+    <div class="psec__head">
+      <span class="psec__idx">02</span>
+      <div>
+        <h2 class="psec__title">Version history.</h2>
+        <p class="psec__sub">From v1.5.2 to v1.5.4, plus a summary of changes in 2026-10 and earlier.</p>
+      </div>
+      <div class="psec__meta">04 ROWS<br>VERSION HISTORY</div>
+    </div>
+    <table class="ptable">
+      <thead><tr><th>Version</th><th>Date</th><th>External changes</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>v1.5.4</td>
+          <td data-th="Date" style="white-space:nowrap">2026-11-13</td>
+          <td data-th="External changes">Fixed a leftover :8443 on the commercial service address that stopped the desktop purchase page from loading the catalogue / generating QR codes; Windows and macOS now ship the same default commercial.json pointing at https://buysd.blctek.com; buy.html / order.html on buysd now link back to https://sd.blctek.com/.</td>
+        </tr>
+        <tr>
+          <td>v1.5.3</td>
+          <td data-th="Date" style="white-space:nowrap">2026-11-11</td>
+          <td data-th="External changes">Platform isolation: the Windows client only fetches the Windows installer / portable build, and the macOS client only fetches the DMG built for its architecture, so "macOS downloads a Windows package" no longer happens; the macOS update check now offers "download the DMG and install manually" with a prompt to drag it into Applications to overwrite the installed copy; both-architecture macOS DMGs ship with each release from this version; Windows one-click update still self-replaces the portable build and falls back to a manual-install entry when only an installer is available.</td>
+        </tr>
+        <tr>
+          <td>v1.5.2</td>
+          <td data-th="Date" style="white-space:nowrap">2026-11-06</td>
+          <td data-th="External changes">Windows desktop app: on-device processing, two exits, output re-check; 16 MCP tools (create a job, inspect entities, mark a miss, export, audit, restore AI output); orthophoto TIF geotag stripping and coordinate neutralisation; photo EXIF / GPS cleanup; support for contracts / medical records / reports / photos / orthophotos, plus a macOS universal DMG test build.</td>
+        </tr>
+        <tr>
+          <td>v1.3.5</td>
+          <td data-th="Date">2026-10 and earlier</td>
+          <td data-th="External changes">MCP tool expansion and restore of AI output; licence / trial flow refinements; limited cleanup for 3D OBJ / PLY / GLB / STL; orthophoto TIF capability strengthened; earlier changes are documented in the release notes bundled with each installer.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="psec psec--light" id="notes">
+  <div class="shell">
+    <div class="psec__head">
+      <span class="psec__idx">03</span>
+      <div>
+        <h2 class="psec__title">How to read this page.</h2>
+        <p class="psec__sub">What is recorded here, and what is authoritative, before you read on.</p>
+      </div>
+      <div class="psec__meta">04 RULES<br>SCOPE NOTES</div>
+    </div>
+    <div class="kv">
+      <div class="kv__row"><span class="kv__k">Scope</span><div class="kv__v">Only externally visible changes; internal builds and unreleased changes are not listed.</div></div>
+      <div class="kv__row"><span class="kv__k">Earlier releases</span><div class="kv__v">The release notes bundled with each installer are authoritative; this page is a summary.</div></div>
+      <div class="kv__row"><span class="kv__k">Release contents</span><div class="kv__v">An update may contain feature changes, fixes or security patches; the notes for that specific version are authoritative.</div></div>
+      <div class="kv__row"><span class="kv__k">Applies to</span><div class="kv__v">This page covers v1.5.5 (2026-11-14); the download page and the installer itself state the current version.</div></div>
+    </div>
+    <div class="page-actions" style="border-bottom:0;padding-top:34px;">
+      <a class="btn btn--signal" href="/en/download">Download the latest build</a>
+      <a class="link-arrow" href="/en/docs">Documentation →</a>
+      <a class="link-arrow" href="/en/support-matrix">Support matrix →</a>
+      <a class="link-arrow" href="/en/faq">FAQ →</a>
+      <span class="mono">v1.5.5 · 2026-11-14</span>
+    </div>
+  </div>
+</section>
+
+<section class="page-cta">
+  <div class="shell page-cta__in">
+    <div>
+      <p class="page-cta__t">Update first, then process.</p>
+      <p class="page-cta__s">Current version v1.5.5; earlier releases are documented in the release notes bundled with each installer.</p>
+    </div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;">
+      <a class="btn btn--signal btn--lg" href="/en/download">Download the latest build <span aria-hidden="true">→</span></a>
+      <a class="btn btn--ghost btn--lg" href="/en/faq">See the FAQ</a>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="footer footer--v5">
+  <div class="footer-band" aria-hidden="true">
+    <span class="footer-band__big">NAMES STAY</span>
+    <span class="footer-band__big footer-band__big--lime">FILES TRAVEL</span>
+    <span class="footer-band__zh mono">NAMES STAY · FILES TRAVEL · ON-DEVICE · ZERO UPLOAD</span>
+  </div>
+  <div class="shell">
+    <div class="footer__top">
+      <div class="footer__brand">
+        <svg class="brand__mark" viewBox="0 0 28 28" aria-hidden="true">
+          <rect x="0" y="0" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          <rect x="5" y="6" width="11" height="3" fill="#C8FF3D"/>
+          <rect x="5" y="12" width="18" height="3" fill="currentColor"/>
+          <rect x="5" y="18" width="13" height="3" fill="currentColor" opacity=".55"/>
+        </svg>
+        <p class="footer__tag">Files are processed on your machine. Names never leave it.<br>Local file redaction for Windows and macOS, v1.5.5.</p>
+        <a class="btn btn--ghost btn--sm" href="/en/download">Get desktop app</a>
+      </div>
+      <div class="footer__col"><h4 class="mono">Product</h4><a href="/en/#pipeline">Pipeline</a><a href="/en/#exits">Two exits</a><a href="/en/#formats">Formats</a><a href="/en/pricing">Pricing</a></div>
+      <div class="footer__col"><h4 class="mono">Tools</h4><a href="/en/app">Workbench</a><a href="/en/mcp">MCP</a><a href="/en/restore">Restore</a><a href="/en/download">Download</a></div>
+      <div class="footer__col"><h4 class="mono">Company</h4><a href="/en/security">Security</a><a href="/en/privacy">Privacy</a><a href="/en/eula">EULA</a><a href="/en/license">License</a></div>
+    </div>
+    <div class="footer__more mono">
+      <a href="/en/demo">Demo</a>
+      <a href="/en/compare">Compare</a>
+      <a href="/en/support-matrix">Support matrix</a>
+      <a href="/en/faq">FAQ</a>
+      <a href="/en/docs">Docs</a>
+      <a href="/en/changelog">Changelog</a>
+      <a href="/en/cases">Cases</a>
+    </div>
+    <div class="footer__bottom mono">
+      <span>SANITIZED_DATA v1.5.5 · Sichuan Buluoqian Technology Co., Ltd.</span>
+      <span>ICP: 蜀ICP备19033433号 · 川B2-20261782 · contact@blctek.com</span>
+      <span>Last updated 2026-12-01</span>
+    </div>
+  </div>
+</footer>
+<script src="/assets/app.js"></script>
+
+</body>
+</html>

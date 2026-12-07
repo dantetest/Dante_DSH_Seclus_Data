@@ -1,0 +1,98 @@
+pack: en-ner
+version: 0.1.0
+locale: [en-US, en-GB]
+include: [common-intl]
+# v3.1 规则型英文 NER：只做"可解释、低误报"的锚定形态。
+# 自由文本里的无标签人名（如正文 "John Smith said..."）不在本包范围，留给 v3.2 模型。
+rules:
+  - id: en.person.labeled
+    etype: PERSON
+    label: Person name after a label
+    tier: general
+    priority: 60
+    profiles: [baseline, hipaa, gdpr, legal]
+    locale: [en-US, en-GB]
+    cross_locale: true
+    detect:
+      type: regex
+      pattern: '(?i:Name|Client|Patient|Applicant|Employee|Contact|Attention|Attn|Signatory|Prepared\s+by|Reviewed\s+by|Referred\s+by)\s*[:\-]\s*([A-Z][a-z]+(?:[ \t]+[A-Z][a-z]+){1,2})'
+      group: 1
+      near: [name, client, patient, applicant, employee, contact, attention, attn, signatory, prepared by, reviewed by, referred by]
+      near_before: 32
+      near_after: 8
+      confidence: 0.9
+    replace: {strategy: surrogate}
+
+  - id: en.person.free_context
+    etype: PERSON
+    label: Person name before a speech/action verb (free text)
+    tier: general
+    priority: 50
+    profiles: [baseline, hipaa, gdpr, legal]
+    locale: [en-US, en-GB]
+    cross_locale: true
+    detect:
+      type: regex
+      pattern: '\b([A-Z][a-z]+(?:[ \t]+[A-Z][a-z]+){1,2})\s+(?=(?:called|said|works[ \t]+for|asked|reported|wrote|emailed|requested|spoke|mentioned|confirmed|noted|replied|signed|attended)\b)'
+      group: 1
+      confidence: 0.78
+    replace: {strategy: surrogate}
+
+  - id: en.person.honorific
+    etype: PERSON
+    label: Person name after honorific
+    tier: general
+    priority: 58
+    profiles: [baseline, hipaa, gdpr, legal]
+    locale: [en-US, en-GB]
+    cross_locale: true
+    detect:
+      type: regex
+      pattern: '(?i:Mr|Mrs|Ms|Dr|Prof)\.?\s+([A-Z][a-z]+(?:[ \t]+[A-Z][a-z]+){0,2})'
+      group: 1
+      near: [mr, mrs, ms, dr, prof]
+      near_before: 12
+      near_after: 4
+      confidence: 0.88
+    replace: {strategy: surrogate}
+
+  - id: en.org.suffix
+    etype: ORG
+    label: Organization with legal suffix
+    tier: general
+    priority: 45
+    profiles: [baseline, hipaa, gdpr, legal]
+    locale: [en-US, en-GB]
+    cross_locale: true
+    detect:
+      type: regex
+      pattern: '\b([A-Z][A-Za-z&.''\-]+(?:[ \t]+[A-Z][A-Za-z&.''\-]+){0,5}[ \t]+(?:Inc|Ltd|LLC|LLP|Corp|Corporation|Company|GmbH|B\.V\.|S\.A\.|Pty\s+Ltd|Partners|Associates)\.?)'
+      group: 1
+      confidence: 0.85
+    replace: {strategy: surrogate}
+
+  - id: en.address.us
+    etype: ADDRESS
+    label: US street address
+    tier: general
+    priority: 40
+    profiles: [baseline, hipaa, gdpr, legal]
+    locale: [en-US]
+    detect:
+      type: regex
+      pattern: '\b\d{1,6}\s+[A-Z][A-Za-z0-9.''\-]*(?:[ \t]+[A-Z][A-Za-z0-9.''\-]*){0,4}[ \t]+(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Court|Ct|Way|Place|Pl)\.?(?:,?[ \t]*(?:Apt|Suite|Unit|#)[ \t]*[A-Za-z0-9\-]+)?(?:,[ \t]*[A-Z][A-Za-z .''-]+,[ \t]*[A-Z]{2}[ \t]+\d{5}(?:-\d{4})?)?'
+      confidence: 0.8
+    replace: {strategy: surrogate}
+
+  - id: en.address.uk
+    etype: ADDRESS
+    label: UK street address
+    tier: general
+    priority: 40
+    profiles: [baseline, hipaa, gdpr, legal]
+    locale: [en-GB]
+    detect:
+      type: regex
+      pattern: '\b\d{1,4}[A-Za-z]?[ \t]+[A-Z][A-Za-z''\-]+(?:[ \t]+[A-Z][A-Za-z''\-]+){0,3}[ \t]+(?:Street|St|Road|Rd|Lane|Ln|Avenue|Ave|Close|Drive|Way)\.?(?:,[ \t]*[A-Z][A-Za-z]+)?'
+      confidence: 0.78
+    replace: {strategy: surrogate}

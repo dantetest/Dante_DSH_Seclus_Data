@@ -1,0 +1,47 @@
+# Runtime / private data: never commit
+data/
+out/
+logs/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+*.log
+*.tmp
+
+# Private signing material
+license/issuer_private.pem
+license/*private*
+*.key
+*.pfx
+*.p12
+
+# Build/release artifacts (upload to Gitea Releases, not Git)
+packaging/dist/
+packaging/build/
+*.zip
+*.tar.gz
+*.exe
+*.msi
+
+# Production release downloads copied into the UI (not V3 source)
+app/web/downloads/
+
+# Test/debug artifacts at the repository root
+/m01_test.obj
+/test_mesh*
+/test_pptx*
+/ui_*.png
+/screenshots/
+
+# External production corpus references (local-only eval)
+eval/prod_corpus_manifest.jsonl
+eval/prod_corpus_results.jsonl
+
+# Local editor/tool state
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+app/web/_backup_*/
+update_manifest.json
+app/web/BingSiteAuth.xml
