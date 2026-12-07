@@ -67,6 +67,14 @@ ALLOWED = {".pdf", ".docx", ".xlsx", ".pptx", ".obj", ".ply", ".stl", ".glb", ".
            ".png", ".jpg", ".jpeg", ".webp", ".bmp", ".md", ".markdown",
            ".eml", ".msg"}
 
+PAYWALL_ENABLED = os.environ.get("V3_PAYWALL", "1").strip().lower() not in (
+    "0", "false", "no", "off")
+COMMERCIAL_URL = os.environ.get("V3_COMMERCIAL_URL", "").strip().rstrip("/")
+PURCHASE_URL = (os.environ.get("V3_PURCHASE_URL", "").strip()
+                or COMMERCIAL_URL)
+MACHINE_FILE = DATA / "machine.json"
+_MACHINE_CACHE: str | None = None
+
 TYPE_CN = {
     "PERSON": "人名", "ORG": "机构名称", "ADDRESS": "地址", "PHONE": "手机号",
     "CN_PHONE": "手机号", "CN_TEL": "固定电话", "EMAIL": "邮箱",
@@ -902,26 +910,127 @@ def _verify_update_manifest() -> dict:
         return {"ok": False, "reason": f"verify_failed: {exc}"}
 
 
-def _license_state() -> dict:
-    import datetime as _dt
-    state = {"state": "trial", "plan": "trial", "expires": "",
-             "quota": {"enforced": False}}
+def _machine_code() -> str:
+    """Stable local machine fingerprint; only a salted hash is stored/sent."""
+    global _MACHINE_CACHE
+    if _MACHINE_CACHE:
+        return _MACHINE_CACHE
     try:
-        if LICENSE_FILE.is_file():
-            state.update(json.loads(LICENSE_FILE.read_text(encoding="utf-8")))
+        data = json.loads(MACHINE_FILE.read_text(encoding="utf-8"))
+        code = str(data.get("machine_code") or "").strip()
+        if code:
+            _MACHINE_CACHE = code
+            return code
     except Exception:
         pass
-    if state.get("expires"):
+    raw = ""
+    try:
+        import winreg  # type: ignore
+        key = winreg.OpenKey(
+            winreg.HKEY_LOCAL_MACHINE,
+            r"SOFTWARE\Microsoft\Cryptography",
+        )
         try:
-            exp = _dt.datetime.fromisoformat(state["expires"])
-            if exp < _dt.datetime.now():
-                state["state"] = "expired"
+            raw = str(winreg.QueryValueEx(key, "MachineGuid")[0])
+        finally:
+            winreg.CloseKey(key)
+    except Exception:
+        raw = ""
+    if not raw:
+        import platform
+        import uuid
+        raw = f"{platform.node()}|{uuid.getnode()}"
+    digest = hashlib.sha256(("V3_APP|" + raw).encode("utf-8")).hexdigest().upper()
+    code = "V3-" + "-".join(digest[i:i + 4] for i in range(0, 16, 4))
+    try:
+        DATA.mkdir(parents=True, exist_ok=True)
+        MACHINE_FILE.write_text(json.dumps({
+            "machine_code": code,
+            "created": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "source": "machine-guid-or-host-hash",
+        }, ensure_ascii=False, indent=2), encoding="utf-8")
+    except Exception:
+        pass
+    _MACHINE_CACHE = code
+    return code
+
+
+def _license_doc() -> dict:
+    try:
+        if LICENSE_FILE.is_file():
+            data = json.loads(LICENSE_FILE.read_text(encoding="utf-8"))
+            return data if isinstance(data, dict) else {}
+    except Exception:
+        pass
+    return {}
+
+
+def _license_doc_write(data: dict) -> None:
+    DATA.mkdir(parents=True, exist_ok=True)
+    LICENSE_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2),
+                            encoding="utf-8")
+
+
+def _license_state() -> dict:
+    import datetime as _dt
+    doc = _license_doc()
+    machine = _machine_code()
+    trial_used = bool(doc.get("trial_used")
+                      or (doc.get("trial") or {}).get("used"))
+    trial = doc.get("trial") if isinstance(doc.get("trial"), dict) else {}
+    trial = dict(trial)
+    trial["used"] = trial_used
+    state = str(doc.get("state") or "free")
+    if state == "licensed":
+        state = "paid"
+    expires = str(doc.get("expires") or (doc.get("license") or {}).get("expires_at") or "")
+    expired = False
+    if expires:
+        try:
+            expired = _dt.datetime.fromisoformat(expires) < _dt.datetime.now()
         except Exception:
-            pass
-    return state
+            expired = False
+    if expires and expired:
+        if state in ("trial", "paid", "licensed"):
+            state = "free"
+    if state not in ("free", "trial", "paid", "grace"):
+        state = "free"
+    license_data = doc.get("license") if isinstance(doc.get("license"), dict) else {}
+    license_data = dict(license_data)
+    license_data.setdefault("expires_at", expires)
+    license_data.setdefault("machine", doc.get("machine") or "")
+    license_data.setdefault("term", "" if expires else "perpetual")
+    return {
+        "state": state,
+        "plan": doc.get("plan") or ("trial" if state == "trial" else "none"),
+        "edition": doc.get("edition") or doc.get("plan") or "",
+        "expires": expires,
+        "license": license_data,
+        "trial": trial,
+        "machine_code": machine,
+        "machine_display": machine,
+        "purchase_url": PURCHASE_URL,
+        "commercial_url": COMMERCIAL_URL,
+        "paywall_enabled": PAYWALL_ENABLED,
+        "quota": {"enforced": PAYWALL_ENABLED, "unlimited": True},
+        "clock_suspect": False,
+    }
 
 
-def _verify_license_key(key: str) -> dict:
+def _license_gate() -> tuple[bool, str, str]:
+    if not PAYWALL_ENABLED:
+        return True, "", ""
+    state = _license_state()
+    if state["state"] in ("trial", "paid", "grace") and not state.get("expires"):
+        return True, "", ""
+    if state["state"] in ("trial", "paid", "grace"):
+        return True, "", ""
+    if state.get("trial", {}).get("used"):
+        return False, "license_required", "3 天试用已结束，请购买授权后继续。"
+    return False, "license_required", "请先开始 3 天试用或导入授权。"
+
+
+def _verify_license_key(key: str, machine: str | None = None) -> dict:
     from cryptography.hazmat.primitives import serialization
     parts = str(key or "").strip().split(".")
     if len(parts) != 3 or parts[0] != "V3":
@@ -943,15 +1052,19 @@ def _verify_license_key(key: str) -> dict:
     if payload.get("expires"):
         if _dt.datetime.fromisoformat(payload["expires"]) < _dt.datetime.now():
             raise ValueError("license_expired")
+    want = str(machine or _machine_code()).strip()
+    bound = str(payload.get("machine") or "").strip()
+    if bound and want and bound != want:
+        raise ValueError("license_wrong_machine")
     return payload
 
 
 def _license_write(**changes) -> dict:
-    state = _license_state()
-    state.update(changes)
-    LICENSE_FILE.write_text(json.dumps(state, ensure_ascii=False, indent=2),
-                            encoding="utf-8")
-    return state
+    """Compatibility helper: merge changes into the persisted license doc."""
+    doc = _license_doc()
+    doc.update(changes)
+    _license_doc_write(doc)
+    return _license_state()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -1040,7 +1153,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/license/status":
             return self._send_json(_license_state())
         if path == "/api/license/machine-code":
-            return self._send_json({"machine_code": "V3-" + secrets.token_hex(8).upper()})
+            code = _machine_code()
+            return self._send_json({"machine_code": code,
+                                    "machine_display": code})
         if path == "/api/quota/status":
             return self._send_json(_license_state().get("quota", {"enforced": False}))
         if path == "/api/update/status":
@@ -1205,22 +1320,48 @@ class Handler(BaseHTTPRequestHandler):
             return self._send_json(_audit_verify())
         if path == "/api/trial/start":
             import datetime as _dt
-            exp = (_dt.datetime.now() + _dt.timedelta(days=3)).isoformat(timespec="seconds")
-            return self._send_json(_license_write(state="trial", plan="trial", expires=exp))
+            state = _license_state()
+            if state["state"] == "paid":
+                return self._err("already_licensed", "already_licensed", 409)
+            if state["trial"]["used"] or state["state"] == "trial":
+                return self._err("trial_already_used", "trial_already_used", 409)
+            now = _dt.datetime.now()
+            exp = (now + _dt.timedelta(days=3)).isoformat(timespec="seconds")
+            _license_doc_write({
+                "state": "trial", "plan": "trial", "expires": exp,
+                "trial_used": True,
+                "trial": {"used": True, "started_at": now.isoformat(timespec="seconds"),
+                          "expires": exp},
+                "machine": _machine_code(),
+            })
+            return self._send_json(_license_state())
         if path == "/api/license/import":
             data = self._json()
-            key = str(data.get("key") or data.get("license") or "").strip()
+            key = str(data.get("key") or data.get("license") or data.get("content") or "").strip()
             if not key:
                 return self._err("license_key_required", "license_required")
             try:
                 payload = _verify_license_key(key)
             except Exception as exc:  # noqa: BLE001
                 return self._err(f"license_invalid: {exc}", "license_invalid", 400)
-            return self._send_json(_license_write(
-                state="licensed", plan=payload.get("plan", "pro"),
-                expires=payload.get("expires", ""),
-                machine=payload.get("machine", ""),
-                license_seal=hashlib.sha256(key.encode()).hexdigest()[:16]))
+            machine = _machine_code()
+            exp = payload.get("expires", "")
+            _license_doc_write({
+                "state": "paid",
+                "plan": payload.get("plan", "pro"),
+                "edition": payload.get("edition") or payload.get("plan", "pro"),
+                "expires": exp,
+                "machine": machine,
+                "license": {
+                    "expires_at": exp,
+                    "term": payload.get("term") or ("perpetual" if not exp else "subscription"),
+                    "machine": machine,
+                    "updates_until": payload.get("updates_until", ""),
+                },
+                "trial_used": bool(_license_doc().get("trial_used")),
+                "license_seal": hashlib.sha256(key.encode()).hexdigest()[:16],
+            })
+            return self._send_json(_license_state())
         if path == "/api/update/check":
             data = _verify_update_manifest()
             current = "3.0.0"
@@ -1342,6 +1483,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send_json({"upload_id": uid, "name": name,
                                     "size": len(body)})
         if path == "/api/jobs":
+            allowed, gate_code, gate_msg = _license_gate()
+            if not allowed:
+                return self._err(gate_msg, gate_code, 402)
             data = self._json()
             up = UPLOADED.get(str(data.get("upload_id") or ""))
             if not up:
