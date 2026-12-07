@@ -13,6 +13,7 @@ _LABELS = {
     "销售方名称": "ORG", "地址": "ADDRESS", "住址": "ADDRESS", "住所": "ADDRESS",
     "电话": "PHONE", "手机号": "PHONE", "联系电话": "PHONE", "联系方式": "PHONE",
     "身份证号": "CN_ID", "身份证号码": "CN_ID", "证件号码": "ID_NUMBER",
+    "身份证": "CN_ID", "手机": "PHONE", "单位": "ORG",
     "统一社会信用代码": "USCC", "纳税人识别号": "USCC",
     "银行账号": "CN_BANK_CARD", "开户行": "ORG", "开户银行": "ORG",
     "车牌号": "PLATE", "号牌号码": "PLATE",

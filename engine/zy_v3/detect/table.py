@@ -19,7 +19,7 @@ from ..contracts import Block, Document, Entity, Span
 # order matters: more specific first
 _HEADER_MAP: tuple[tuple[tuple[str, ...], str], ...] = (
     (("身份证", "证件号", "准考证号"), "ID_NUMBER"),
-    (("银行卡号", "银行账号", "卡号"), "CARD"),
+    (("银行卡号", "银行账号", "银行卡", "卡号"), "CARD"),
     (("手机号", "手机", "电话", "联系方式"), "PHONE"),
     (("邮箱", "e-mail", "email"), "EMAIL"),
     (("出生日期", "出生年月", "生日"), "DATE"),
@@ -131,9 +131,24 @@ def _xlsx_tables(doc: Document) -> list[Entity]:
                 if block is None:
                     continue
                 value = block.text.strip()
-                if value:
+                if value and _etype_for_header(value) is None:
                     out.append(_entity(block, etype, value, 0, len(block.text),
                                        "table.header"))
+        # label cell -> right-side value cell (手机 | 139..., 银行卡 | 622...)
+        for (_s, row, col), block in sheet_cells.items():
+            etype = _etype_for_header(block.text)
+            if etype is None:
+                continue
+            for next_col in range(col + 1, col + 4):
+                vb = sheet_cells.get((_s, row, next_col))
+                if vb is None or not vb.text.strip():
+                    continue
+                val = vb.text.strip()
+                if _etype_for_header(val) is not None:
+                    continue
+                out.append(_entity(vb, etype, val, 0, len(vb.text),
+                                   "table.header"))
+                break
     return out
 
 
