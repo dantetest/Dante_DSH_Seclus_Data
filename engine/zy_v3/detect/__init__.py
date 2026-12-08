@@ -271,7 +271,72 @@ def detect_with_warnings(doc: Document, *, pack_ids: list[str] | None = None,
         entities.append(Entity(etype="GPS", value=str(geo["value"]),
                                tier="structured", confidence=0.95,
                                origin="geo", status="pending", spans=[]))
+
+    entities = _dedupe_entities(entities)
+    for idx, entity in enumerate(entities):
+        entity.id = f"e{idx:04d}"
     return entities, warnings
+
+
+def _dedupe_entities(entities: list[Entity]) -> list[Entity]:
+    """Merge exact duplicates and short/full personal names.
+
+    Exact duplicates keep all spans so every occurrence remains redactable.
+    ``David Ho`` is dropped when ``David Ho Hing`` exists on the same page;
+    otherwise two names that merely share a prefix could be different people.
+    """
+    def norm(value: str) -> str:
+        return " ".join(str(value or "").split()).casefold()
+
+    def page(e: Entity) -> int:
+        return int(e.spans[0].page) if e.spans and e.spans[0].page is not None else -1
+
+    # 1) Merge exact (etype, normalized value) duplicates.
+    merged: list[Entity] = []
+    index: dict[tuple[str, str], Entity] = {}
+    for e in entities:
+        key = (str(e.etype), norm(e.value))
+        if not key[1]:
+            merged.append(e)
+            continue
+        old = index.get(key)
+        if old is None:
+            index[key] = e
+            merged.append(e)
+            continue
+        views = {(s.block_id, s.page, s.start, s.end) for s in (old.spans or [])}
+        for s in (e.spans or []):
+            view = (s.block_id, s.page, s.start, s.end)
+            if view not in views:
+                old.spans.append(s)
+                views.add(view)
+
+    # 2) Drop a shorter PERSON value when it is a word-prefix of a longer
+    #    PERSON value on the same page.
+    out: list[Entity] = []
+    for e in merged:
+        if str(e.etype) != "PERSON":
+            out.append(e)
+            continue
+        words = norm(e.value).split()
+        if len(words) < 1:
+            out.append(e)
+            continue
+        covered = False
+        for other in merged:
+            if other is e or str(other.etype) != "PERSON":
+                continue
+            other_words = norm(other.value).split()
+            if len(other_words) <= len(words):
+                continue
+            if page(e) != page(other) or page(e) < 0:
+                continue
+            if other_words[:len(words)] == words:
+                covered = True
+                break
+        if not covered:
+            out.append(e)
+    return out
 
 
 def detect(doc: Document, *, pack_ids: list[str] | None = None,
