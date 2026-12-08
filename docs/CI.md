@@ -65,3 +65,21 @@ cd D:\DSH_DESKTOP_WORKSPACE\V3_APP
 powershell -NoProfile -ExecutionPolicy Bypass -File packaging\build.ps1
 python license\issue_update.py packaging\dist\V3_APP.zip <version>
 ```
+
+## 一键 CI
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ci_corpus.ps1
+```
+
+脚本依次执行：
+
+- V3_APP 单测；
+- ZY_V3 单测；
+- 英文 corpus gate；
+- intl corpus detection；
+- gold eval（没有人工金标时失败，作为放行门禁）；
+- 构建。
+
+该脚本可被 Gitea Actions / Windows 任务计划 / 公司 CI runner 定时调用；
+仓库本身不伪造 CI runner 配置。
