@@ -1,33 +1,38 @@
-# 公网部署：只上线首页，不暴露在线工作台
+# 公网部署（seclus.blctek.com）
 
 ## 入口
 
 ```text
-/            首页（home.html）
-/en/         English landing page
-/app         仅本机 localhost 可用；公网返回 404
-/console     仅本机 localhost 可用；公网返回 404
-/en/app/     仅本机 localhost 可用；公网返回 404
+/                  -> Seclus Data English 首页（/en/index.html）
+/en/               -> Seclus Data English 首页
+/zh/               -> 中文入口（当前为 home.html）
+/demo              -> English demo
+/demo/workspace    -> English read-only workbench demo
+/en/demo           -> English demo
+/en/demo/workspace -> English read-only workbench demo
+/zh/demo           -> 中文 demo
+/zh/demo/workspace -> 中文只读 workbench demo
+/app               -> 仅本机 localhost；公网 404
+/console           -> 仅本机 localhost；公网 404
+/en/app/           -> 仅本机 localhost；公网 404
 ```
 
-首页不再包含“工作台 / Workbench / 打开工作台”链接。
+公网首页不包含真实工作台链接；demo workspace 是静态只读演示，不调用上传/处理 API。
 
-## 公网启动
-
-推荐使用：
+## 启动
 
 ```text
 start-public.bat
 ```
 
-它设置：
+设置：
 
 ```text
 V3_APP_HOST=0.0.0.0
 V3_PUBLIC_SITE=1
 ```
 
-也可以手动：
+手动：
 
 ```powershell
 $env:V3_APP_HOST="0.0.0.0"
@@ -35,14 +40,23 @@ $env:V3_PUBLIC_SITE="1"
 python app\server.py
 ```
 
-默认规则：
+## 重要：整包更新并重启
 
-- `V3_APP_HOST` 是 `127.0.0.1` / `localhost` / `::1` 时，允许本机工作台；
-- 绑定到其他地址时自动视为公网站点；
-- 显式 `V3_PUBLIC_SITE=1` 强制公网站点；
-- 显式 `V3_PUBLIC_SITE=0` 强制本机模式。
+`/`、`/zh/`、`/demo/workspace` 这些路径由 `app/server.py` 路由决定，不是纯静态文件。
 
-## 公网会拒绝的接口
+部署必须：
+
+1. 更新整个 `V3_APP` 包；
+2. 重启 V3 server；
+3. 再验证 `/` 是否已是 Seclus English 首页。
+
+如果只同步 `app/web` 下的 pricing 静态文件，`/en/pricing` 可能更新，但：
+
+- `/` 仍是旧首页；
+- `/zh/` 仍是 404；
+- `/demo/workspace` 仍是 404。
+
+## 公网拒绝的接口
 
 ```text
 /api/upload
@@ -61,26 +75,22 @@ python app\server.py
 /api/update...
 ```
 
-因此公网只能看首页、下载、价格、授权页，不能上传文件或创建任务。
-
 ## 反向代理
 
-如果 Nginx 把公网请求转发到本机 `127.0.0.1:8771`，必须在服务进程设置：
+如果 Nginx 把公网请求转到本机 `127.0.0.1:8771`，必须设置：
 
 ```text
 V3_PUBLIC_SITE=1
 ```
 
-否则服务端会按本机模式继续暴露 `/app`。
+否则服务端仍按本机模式暴露 `/app`。
 
-Nginx 仍建议只把 `/`、`/api/license/*`、`/api/health` 等公开路径转发出去，不要把整个 `/app` 暴露。
+Nginx 只应转发 `/`、`/api/license/*`、`/api/health`、`/api/update*` 等公开路径，不要把整个 `/app` 暴露出去。
 
 ## 本机工作台
-
-本机开发/使用仍用：
 
 ```text
 http://127.0.0.1:8771/app
 ```
 
-或 `start.bat`。
+或使用 `start.bat`。
