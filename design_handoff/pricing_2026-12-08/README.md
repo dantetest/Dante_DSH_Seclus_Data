@@ -1,68 +1,66 @@
 # Pricing Page Redesign — Handoff
 
 Prepared: 2026-12-08  
+Updated: 2026-12-08 — **final price decision**  
 For: designer session  
 Product: V3 / Sanitized Data overseas site  
 Primary page: `/en/pricing`
 
+## Final decision
+
+Only two paid offers remain:
+
+```text
+Personal Annual    $149 / year
+Personal Buyout    $499 / one-time
+```
+
+There is **no** Pro, Team, Enterprise, Agency, Founding, or Pilot offer on this page.
+Do not add a third paid card, a “contact sales for more tiers” row, or a hidden
+higher tier.
+
 ## TL;DR
 
-The current overseas pricing page still shows the **old display prices**:
+The current overseas page still shows:
 
 ```text
 $99 first year / $129 renewal / $399 buyout
 ```
 
-The overseas pricing target from the internal product-selection report is:
+Replace it with a short, two-offer page:
 
 ```text
-Founding 100     $99 / year   (optional limited campaign)
-Personal         $149 / year  (1 device)
-Pro              $249 / year  (professional use)
-Team             $799 / year  (5 seats)
-Enterprise       from $8,000 / year
-Buyout           $499 one-time
+$149 / year       or       $499 once
 ```
 
 Primary job:
 
-> Update the overseas pricing page to the new USD prices and simplify the page.  
-> Keep the domestic Chinese CNY page out of scope unless explicitly asked.
+> Update `/en/pricing` to the final two prices and simplify the page.  
+> Keep the domestic Chinese CNY page out of scope.
 
 ## What is in this package
 
 | File | Purpose |
 |---|---|
 | `BRIEF.md` | Scope, business rules, non-goals |
-| `PRICING_SPEC.md` | Final price table, tier logic, CTA rules |
-| `CURRENT_AUDIT.md` | What is wrong today, all old-price locations |
-| `COPY.md` | Ready-to-use EN/CN copy, max lengths |
-| `DESIGN_DIRECTION.md` | Layout, hierarchy, visual direction, wireframe |
-| `ACCEPTANCE.md` | QA checklist before handoff/merge |
-| `sources.md` | Internal pricing source and competitor anchors |
-| `pricing.spec.json` | Machine-readable prices |
-| `screens/` | Current desktop/mobile screenshots + extracted page text |
-
-## Important boundary
-
-This is a **design + copy handoff**, not a payment integration.
-
-- Do not invent new product capabilities.
-- Do not wire new payment SKUs.
-- Keep existing `data-sku` and `/purchase` hooks unless engineering confirms.
-- Pro / Team / Enterprise are **contact sales** until the commercial flow is actually enabled.
-- English page is **USD display pricing**; final tax/settlement still confirmed by sales.
+| `PRICING_SPEC.md` | Final two-price model and CTA rules |
+| `CURRENT_AUDIT.md` | What is wrong today and where old prices live |
+| `COPY.md` | Ready-to-use EN/CN copy |
+| `DESIGN_DIRECTION.md` | Two-card layout, hierarchy, wireframe |
+| `ACCEPTANCE.md` | QA checklist before merge |
+| `sources.md` | Business decision + reference rationale |
+| `pricing.spec.json` | Machine-readable final prices |
+| `screens/` | Current desktop/mobile screenshots and text |
 
 ## Definition of done
 
 ```text
-[ ] /en/pricing shows $149 Personal, not $99 first year
-[ ] Three primary cards only: Personal / Pro / Team
-[ ] Enterprise is a compact contact strip, not a fourth full card
-[ ] Buyout is one short line/link, not a full section
-[ ] Old $99 / $129 / $399 overseas copy removed
-[ ] Domestic CNY pricing untouched
-[ ] EN body copy reduced from ~4.6k chars to target <2k chars
+[ ] /en/pricing shows exactly two paid offers: $149/year and $499 one-time
+[ ] No Pro / Team / Enterprise / Agency / Founding / Pilot copy
+[ ] No old $99 / $129 / $399 overseas prices
+[ ] Annual card is primary; Buyout is a clear secondary card
+[ ] Three-day trial remains visible
+[ ] English body copy target < 1,200 extracted characters
 [ ] Desktop + 390px mobile verified
-[ ] No broken /purchase, /license, /download links
+[ ] Domestic CNY pricing untouched
 ```

@@ -4,20 +4,22 @@
 
 Redesign the overseas pricing page so it:
 
-1. Shows the **new overseas USD prices**;
-2. Is **simpler and shorter**, not a wall of feature text;
-3. Keeps the existing brand and trust signals;
-4. Does not overpromise capabilities that are not shipped;
-5. Preserves the existing purchase/licence/trial links.
+1. Shows the **final overseas prices**:
+   - **$149/year**
+   - **$499 one-time**
+2. Removes all other tiers and “contact sales for more plans” clutter;
+3. Is much shorter than the current page;
+4. Keeps the existing brand, local-processing proof, and 3-day trial;
+5. Does not overpromise or invent payment flows.
 
 ## Audience
 
 - Small law firms / legal ops
 - Translation and localisation companies handling Chinese documents
 - Finance / compliance teams
-- Small teams that need offline document redaction before using AI
+- Individual professionals who need offline redaction before using AI
 
-They are evaluating trust and clarity, not reading a full feature manual.
+They need one clear choice, not a tier matrix.
 
 ## Page scope
 
@@ -28,7 +30,7 @@ app/web/en/pricing.html
 app/web/assets/functional/pricing.css
 ```
 
-Secondary copy cleanup (old overseas prices only):
+Secondary copy cleanup for old overseas prices:
 
 ```text
 app/web/en/index.html
@@ -46,18 +48,18 @@ Do **not** change:
 - domestic CNY prices on `app/web/pricing.html` unless separately approved;
 - payment/backend logic;
 - `/purchase`, `/license`, `/download` routes;
-- public homepage layout beyond the small pricing section.
+- the public homepage layout beyond the small pricing section.
 
-## Business rules
+## Final business rules
 
-- USD only on the English overseas page.
+- Only two paid offers.
+- **$149/year** is the primary offer.
+- **$499 one-time** is the secondary offer.
+- No Pro, Team, Enterprise, Agency, Founding, or Pilot offer.
 - No free tier; 3-day full trial.
-- Personal $149/year; Pro $249/year; Team $799/year for 5 seats.
-- Enterprise from $8,000/year; buyout $499 one-time.
-- Founding $99/year is optional and limited; use a banner, not a main card.
-- Pro/Team/Enterprise can be “contact sales” until commerce is ready.
+- USD only on the English overseas page.
+- Pro/team capabilities or “contact sales” tiers must not appear.
 - Do not claim HIPAA/GDPR certification or 100% anonymisation.
-- Keep the “files stay on your machine” proof.
 
 ## Non-goals
 
@@ -65,4 +67,4 @@ Do **not** change:
 - New billing logic.
 - Redesigning the whole site.
 - Changing the domestic Chinese pricing.
-- Inventing product features for Pro/Team.
+- Inventing features or entitlements.

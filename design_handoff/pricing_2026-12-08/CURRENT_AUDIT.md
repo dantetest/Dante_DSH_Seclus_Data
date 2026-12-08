@@ -28,10 +28,10 @@ Problems:
 1. Old overseas prices still displayed.
 2. Personal card has 7 feature rows plus a separate 6-row benefit list.
 3. Separate buyout section, separate pro/team section, separate 3-step section, 6 FAQ items.
-4. “MCP access” is in the Personal card but the current comparison implies it is an add-on elsewhere.
+4. “MCP access” is in the Personal card while other sections imply separate tiers.
 5. CTA says “Buy / contact sales” while the page also says display pricing only — unclear.
 6. Desktop is acceptable visually, but mobile is very long.
-7. Some capability copy is ahead of actual product readiness (batch/team still planned).
+7. The page suggests multiple paid tiers that no longer exist.
 
 ## Current domestic page
 
@@ -80,18 +80,16 @@ For this handoff, only the English/overseas price copy is in scope. The
 Chinese page can use the new simplified layout later, but must keep CNY values
 unless a separate business decision is made.
 
-## Page sections to remove/merge
-
-Recommended:
+## Final page target
 
 ```text
 Keep:    Hero
-Keep:    3 tier cards
-Keep:    “All plans include” strip
-Keep:    Enterprise + buyout compact strips
+Keep:    Two cards: Annual $149/year, Buyout $499 one-time
+Keep:    “Everything included” strip
 Keep:    3-question FAQ
+Keep:    Short fine print
 Remove:  long Personal benefit list
-Remove:  separate buyout card
+Remove:  Pro / Team / Enterprise / Agency / Founding / Pilot references
 Remove:  3-step “Download / Buy / Import” section
 Remove:  long legal paragraph
 Remove:  6 FAQ items; keep 3

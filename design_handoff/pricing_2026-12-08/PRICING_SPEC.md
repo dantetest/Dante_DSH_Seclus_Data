@@ -1,63 +1,69 @@
-# Pricing Spec — Overseas
+# Pricing Spec — Final
 
-Source: internal product-selection report
-`D:\DSH_Oversea\output\线上产品选型_数据隐站出海版与V3国际版.md` §6.2.
-
-Treat values as **approved target display prices** for the overseas page. If
-business has changed them, update `pricing.spec.json` and tell the designer;
-do not silently mix old and new values.
+Business decision: **only two paid offers**.
 
 ## Currency and billing
 
 - Currency: **USD**
-- Billing: annual unless stated
 - Trial: **3 days, full feature, once**
 - No free tier
-- Tax / settlement currency: confirmed by sales
+- Annual: $149/year
+- Buyout: $499 one-time
+- Tax / final settlement confirmed by sales
 - Domestic CNY pricing is separate and out of scope
 
-## Tiers
+## Offers
 
-| Tier | Price | Seats | CTA | Notes |
-|---|---:|---:|---|---|
-| Founding 100 | **$99/year** | 1 | Start trial / buy | Optional limited campaign; max 100; do not make it a permanent card |
-| Personal | **$149/year** | 1 | Start 3-day trial / buy | Main entry tier |
-| Pro | **$249/year** | 1 | Start trial / contact sales | Professional use; highlight as “Most popular” only if product can support the claims |
-| Team | **$799/year** | 5 | Contact sales | $160/seat equivalent; extra seat **$149/year** |
-| Enterprise / on-prem | **from $8,000/year** | Custom | Contact sales | Do not put a fake fixed price in the main cards |
-| Buyout | **$499 one-time** | 1 | Contact sales | Includes 1 year of updates; not unconditional lifetime upgrades |
-| Agency / white-label | **$1,999/year** | Custom | Contact sales | Can be one line in Enterprise strip; optional |
-| Pilot | free / $99 credit | 5–10 docs / 14 days | Apply for pilot | Do not show as a main tier |
+| Offer | Price | Billing | CTA | Notes |
+|---|---:|---|---|---|
+| Personal Annual | **$149** | per year | Start 3-day trial / Buy annual | Primary offer |
+| Personal Buyout | **$499** | one-time | Buy lifetime / contact sales | Secondary offer |
 
-## Recommended page model
+Both offers include the same product capability:
 
-Only **three primary cards**:
+- 1 device
+- All redaction features
+- Local-only processing
+- Offline licence
+- MCP access
+- 3-day full trial
+- Update entitlement follows the existing licence policy; do not invent a new policy on the page
 
-```text
-PERSONAL          PRO                 TEAM
-$149 / year       $249 / year         $799 / year
-1 device          professional        5 seats
-Start trial       Start trial         Contact sales
-```
+## Remove from the page
 
-Then two compact strips:
+Do not show any of these as a paid tier or a “contact sales” row:
 
-```text
-Enterprise / on-prem: from $8,000/year · Talk to sales
-Buyout: $499 one-time · Contact sales
-```
-
-Founding $99 is an **optional top banner**, not a fourth card.
+- Pro
+- Team
+- Enterprise / on-prem
+- Agency / white-label
+- Founding 100
+- Pilot
+- 5-seat / extra-seat pricing
 
 ## CTA mapping
 
-| Tier | Primary | Secondary |
-|---|---|---|
-| Personal | Start 3-day trial | Buy Personal / contact sales |
-| Pro | Start 3-day trial | Buy Pro / contact sales |
-| Team | Contact sales | Book demo |
-| Enterprise | Contact sales | Book demo |
-| Buyout | Contact sales | — |
+Brand and layout can change; hooks should not be invented.
 
-Current payment / sales readiness is not assumed. Use `/purchase` and
-`mailto:contact@blctek.com`; keep existing hooks in HTML/JS.
+| Offer | Primary CTA | Secondary CTA |
+|---|---|---|
+| Annual | Start 3-day trial | Buy annual |
+| Buyout | Buy lifetime | Contact sales |
+
+Use existing `/download`, `/purchase`, `/license`, and
+`mailto:contact@blctek.com` routes only after confirming each target in the
+implemented app. Do not create a new checkout SKU.
+
+## Page rule
+
+Two cards, one decision:
+
+```text
+ANNUAL                       BUYOUT
+$149 / year                  $499 once
+Full features                Full features
+1 device                     1 device
+Start 3-day trial            Buy lifetime
+```
+
+No comparison table. No “which plan is right for me?”. No “more plans” link.

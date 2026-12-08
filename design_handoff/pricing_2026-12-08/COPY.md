@@ -1,7 +1,7 @@
 # Copy Deck
 
-Keep this page under ~1,800 extracted characters on desktop.
-Use sentence case in English; avoid all-caps paragraphs.
+Target: under ~1,200 extracted characters in English.
+Only two offers; no tier matrix.
 
 ## English — Hero
 
@@ -14,80 +14,43 @@ PRICING · OVERSEAS
 H1:
 
 ```text
-Simple pricing for serious document work
+One product. Two ways to own it.
 ```
 
 Sub:
 
 ```text
-Full redaction, offline. Start with a 3-day full trial. No account, no upload.
+$149 per year, or $499 once. Full features, local-only, 3-day trial.
 ```
 
-Optional Founding banner:
+## English — Two cards
+
+### Annual card
 
 ```text
-Founding 100 · $99 first year · limited to the first 100 licences
-```
-
-## English — Tier cards
-
-### Personal
-
-```text
-PERSONAL
+ANNUAL
 $149 / year
-1 device
-For individual professionals.
-
+Full features · 1 device
 Start 3-day trial
-Buy Personal
+Buy annual
 ```
 
-### Pro
+### Buyout card
 
 ```text
-PRO
-$249 / year
-1 device
-For professionals who redact every week.
-
-Start 3-day trial
-Buy Pro / contact sales
-```
-
-### Team
-
-```text
-TEAM
-$799 / year
-5 seats
-For small teams that need shared coverage.
-
+BUYOUT
+$499 / once
+Full features · 1 device
+Buy lifetime
 Contact sales
-Book demo
 ```
 
-> Do not add “Most popular” unless business confirms the Pro SKU and the
-> supporting capabilities are actually available.
-
-## English — All plans include
+## English — Included in both
 
 ```text
-Included in every plan
+Everything included
 Local-only processing · True content deletion · Reversible AI copy
 Windows 10–11 · Offline licence · 3-day full trial
-```
-
-## English — Enterprise / Buyout strips
-
-```text
-Enterprise / on-prem
-From $8,000 / year · custom deployment and support · Contact sales
-```
-
-```text
-One-time buyout
-$499 · includes one year of updates · Contact sales
 ```
 
 ## English — FAQ (only 3)
@@ -96,11 +59,11 @@ $499 · includes one year of updates · Contact sales
 Is there a free version?
 No. Every licence starts with one 3-day full-feature trial.
 
-Do files leave my computer?
-No. Files are processed locally; only licence and order metadata are involved in purchase.
+What is the difference?
+Annual renews at $149/year. Buyout is a one-time $499 licence.
 
-What happens when the trial ends?
-The app asks for a licence. Files already exported are unaffected.
+Do files leave my computer?
+No. Files are processed locally; purchase involves only order and licence metadata.
 ```
 
 ## English — Fine print
@@ -117,40 +80,38 @@ De-identification is not anonymisation; Sanitized Data does not issue compliance
 ### H1
 
 ```text
-简单定价，专注处理
+一个产品，两种购买方式
 ```
 
 ### 副标题
 
 ```text
-全功能离线脱敏，先试用 3 天。无需账号，文件不上传。
+¥99 首年 / ¥129 续费，或 ¥399 一次性买断。全功能，本机处理，先试用 3 天。
 ```
 
-### 三档
+### 两张卡
 
 ```text
-个人版
-¥99 首年 / ¥129 续费 / ¥399 买断
-1 台设备
-```
-
-```text
-专业版
-按需报价
-面向高频处理文档的专业用户
+年度版
+¥99 首年 / ¥129 续费
+全功能 · 1 台设备
+开始 3 天试用
+购买年度版
 ```
 
 ```text
-团队版
-¥1,999 / 5 席
-面向小团队
+买断版
+¥399 一次性
+全功能 · 1 台设备
+购买买断版
+联系商务
 ```
 
-### 统一卖点
+### 共同包含
 
 ```text
 所有版本均包含
-本机处理 · 真删除 · 可还原 AI 副本 · Windows 10–11 · 离线授权
+本机处理 · 真删除 · 可还原 AI 副本 · Windows 10–11 · 离线授权 · 3 天试用
 ```
 
-> 中文页面的价格与英文海外页面不共用同一套数值；不要因为英文页改价而把人民币价格改成美元。
+> 中文页面保留人民币价格；不要把英文海外页的 USD 价格套到中文页上。
