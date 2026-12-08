@@ -1122,7 +1122,13 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(404)
             return
         if path in ("", "/", "/index.html", "/home", "/home/"):
+            path = "/en/index.html"
+        elif path in ("/zh", "/zh/", "/zh/index.html"):
             path = "/home.html"
+        elif path in ("/zh/demo", "/zh/demo/"):
+            path = "/demo.html"
+        elif path in ("/zh/demo/workspace", "/zh/demo/workspace/"):
+            path = "/demo_workspace.html"
         elif path in ("/app", "/app/", "/console", "/console/"):
             path = "/index.html"
         elif path in ("/demo", "/demo/"):
