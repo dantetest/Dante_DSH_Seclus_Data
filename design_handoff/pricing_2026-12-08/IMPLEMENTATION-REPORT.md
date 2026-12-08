@@ -109,3 +109,23 @@ Changed: 67 existing HTML/JS/SVG/TXT files + `en/purchase.html`, `en/pricing.htm
 Added: `app/web/assets/functional/pricing-2026.css`.
 Backup: move before commit; see local backup directory `D:\DSH_DESKTOP_WORKSPACE\V3_APP_BACKUP_20261208_pricing_brand` (outside the repo).
 
+
+## 7. Post-implementation decisions (2026-12-08)
+
+### Brand
+
+- **Seclus Data is confirmed** as the overseas V3 brand.
+- Domestic China remains **数据隐站 / Sanitized_Data** and is operated separately.
+- Brand rules are documented in `docs/BRAND_OVERSEAS.md`.
+
+### macOS
+
+- macOS installer debugging is **not finished**.
+- macOS is **not advertised as supported** and **not offered for download**.
+- Pricing page now says Windows 10–11 only.
+- Download page now only offers Windows installer / portable; macOS is marked
+  “in preparation” without a download link.
+- Support matrix marks macOS as “in preparation”.
+- Removed macOS claims from English marketing pages and FAQ.
+- Historical changelog entries may still mention old macOS builds; they are
+  release history, not current support claims.
