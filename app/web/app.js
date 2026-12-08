@@ -828,14 +828,29 @@ function ensureSafetyBanners() {
   ui.riskAct.addEventListener('click', onCombinationWholePage);
   risk.appendChild(ui.riskAct);
 
+  const review = mk('div', 'alertbar risk');
+  review.id = 'reviewBanner';
+  review.hidden = true;
+  ui.reviewText = mk('span', 'ab-text', '');
+  review.appendChild(ui.reviewText);
+  ui.reviewAct = mk('button', 'ab-btn ghosty', '查看提示');
+  ui.reviewAct.type = 'button';
+  ui.reviewAct.addEventListener('click', () => {
+    const warnings = (state.job && state.job.warnings) || [];
+    toast(warnings.length ? warnings.slice(0, 3).join('；') : '此任务需要人工复核。', null, 8000);
+  });
+  review.appendChild(ui.reviewAct);
+
   wrap.appendChild(minor);
   wrap.appendChild(risk);
+  wrap.appendChild(review);
   const head = screen.querySelector('.console-head');
   if (head && head.parentNode === screen) head.insertAdjacentElement('afterend', wrap);
   else screen.insertBefore(wrap, screen.firstChild);
   ui.safetyBanners = wrap;
   ui.minorBanner = minor;
   ui.riskBanner = risk;
+  ui.reviewBanner = review;
   renderSafetyBanners();
   return wrap;
 }
@@ -844,7 +859,7 @@ function riskCategoryLabel(value) {
   return TYPE_CN[key] || key;
 }
 function renderSafetyBanners() {
-  if (!ui.safetyBanners || !ui.minorBanner || !ui.riskBanner) return;
+  if (!ui.safetyBanners || !ui.minorBanner || !ui.riskBanner || !ui.reviewBanner) return;
   const job = state.job;
   // 未成年人提示（未启用 + 未被本次会话收起）
   const minorFlag = !!(state.jobId && job && job.minor_detected);
@@ -870,6 +885,26 @@ function renderSafetyBanners() {
   if (showRisk) {
     ui.riskText.textContent = '本媒体同时包含 ' + cats.join(' / ') +
       ' 类准标识符，存在组合识别风险。';
+  }
+  const isEn = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
+  const showReview = !!(state.jobId && job &&
+    (job.delivery_status === 'review_required' || job.verification_sampled ||
+     job.ocr_used || job.review_required));
+  ui.reviewBanner.hidden = !showReview;
+  if (showReview) {
+    if (isEn) {
+      ui.reviewText.textContent = job.verification_sampled
+        ? 'Large file: sampled verification. Manual review is required before delivery.'
+        : (job.ocr_used || job.delivery_status === 'review_required'
+           ? 'OCR/visual result requires manual review before delivery.'
+           : 'This job is marked for manual review.');
+    } else {
+      ui.reviewText.textContent = job.verification_sampled
+        ? '大文件已采样验证，交付前必须人工复核。'
+        : (job.ocr_used || job.delivery_status === 'review_required'
+           ? 'OCR/视觉识别结果需人工复核后再交付。'
+           : '此任务被标记为需人工复核，请确认后再交付。');
+    }
   }
 }
 async function enableMinorStrict() {

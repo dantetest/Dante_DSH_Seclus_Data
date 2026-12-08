@@ -154,7 +154,8 @@ def _save_job(job: dict) -> None:
                 ("id", "name", "source", "fmt", "stage", "progress",
                  "note", "pages", "created", "output", "review_required",
                  "warnings", "error", "page_meta", "blocks", "visual",
-                 "locale")}
+                 "locale", "delivery_status", "verification_sampled",
+                 "ocr_used")}
         data["rejected"] = sorted(job.get("rejected") or [])
         data["visual_resolved"] = sorted(job.get("visual_resolved") or [])
         data["marks"] = job.get("marks") or []
@@ -447,6 +448,9 @@ def _snapshot(job: dict) -> dict:
                    "pending": visual_pending, "rejected": rejected_n},
         "types": types, "found": types,
         "review_required": bool(job.get("review_required")),
+        "delivery_status": job.get("delivery_status") or "",
+        "verification_sampled": bool(job.get("verification_sampled")),
+        "ocr_used": bool(job.get("ocr_used")),
         "locale": job.get("locale") or "zh-Hans",
         "template_fields": job.get("template_fields") or [],
         "warnings": job.get("warnings", [])[:20],
@@ -564,6 +568,9 @@ def _run_job(job: dict) -> None:
         job["template_fields"] = meta.get("template_fields") or []
         job["visual"] = meta.get("visual_findings") or {}
         job["review_required"] = bool(meta.get("review_required"))
+        job["delivery_status"] = str(meta.get("delivery_status") or "")
+        job["verification_sampled"] = bool(meta.get("verification_sampled"))
+        job["ocr_used"] = bool(meta.get("ocr_used"))
         job["warnings"] = list(payload.get("warnings") or [])
         job["result"] = payload
         job["pages"] = max(1, len(job.get("page_meta") or []))

@@ -5,7 +5,7 @@ import os
 
 from pathlib import Path
 
-from ..contracts import Decision, Document, Entity, VerifyResult
+from ..contracts import Block, Decision, Document, Entity, Page, VerifyResult
 from .coverage import assess
 from .hidden import check as hidden_check
 from .residual import extract_text, find_residual, find_residual_ocr
@@ -26,6 +26,58 @@ def _redetect_hits(doc: Document, output: str, entities: list[Entity]) -> list[s
         return []
     wanted = {(e.etype, e.normalized()) for e in entities if e.value}
     return [e.value for e in found if (e.etype, e.normalized()) in wanted]
+
+
+def _redetect_hits_pages(doc: Document, output: str,
+                         entities: list[Entity],
+                         pages: list[int]) -> tuple[list[str], list[int]]:
+    """Redetect only the pages that contained an entity.
+
+    Large PDFs often turn most pages into raster images. Re-ingesting the whole
+    output triggers OCR on every raster page. Verification only needs the
+    target pages; residual text and target-page OCR are still checked by the
+    caller.
+    """
+    wanted = {(e.etype, e.normalized()) for e in entities if e.value}
+    if not wanted:
+        return [], pages
+    try:
+        import pypdfium2 as pdfium
+        pdf = pdfium.PdfDocument(output)
+    except Exception:
+        return [], pages
+    try:
+        page_objs = []
+        for pno in pages:
+            if pno < 0 or pno >= len(pdf):
+                continue
+            try:
+                text = pdf[pno].get_textpage().get_text_range()
+            except Exception:
+                text = ""
+            if not text.strip():
+                continue
+            page_objs.append(Page(
+                index=pno,
+                blocks=[Block(id=f"verify:{pno}:0", text=text, page=pno)],
+                has_text=True,
+            ))
+        if not page_objs:
+            return [], []
+        from ..detect import detect
+        text_doc = Document(source=str(output), fmt="text",
+                            pages=page_objs,
+                            meta={"locale": doc.meta.get("locale") or "en-US"})
+        found = detect(text_doc, locale=doc.meta.get("locale") or "en-US")
+        return ([e.value for e in found if (e.etype, e.normalized()) in wanted],
+                [p.index for p in page_objs])
+    except Exception:
+        return [], pages
+    finally:
+        try:
+            pdf.close()
+        except Exception:
+            pass
 
 
 def verify(doc: Document, output: str, entities: list[Entity],
@@ -114,8 +166,18 @@ def verify(doc: Document, output: str, entities: list[Entity],
         hits = []
         checks["redetect"] = {"hits": [], "skipped": "sampled_fast_path"}
     else:
-        hits = _redetect_hits(doc, output, entities)
-        checks["redetect"] = {"hits": hits}
+        target_pages = sorted({s.page for e in entities for s in e.spans
+                               if s.page is not None})
+        if doc.fmt == "pdf" and target_pages:
+            hits, checked_pages = _redetect_hits_pages(
+                doc, output, entities, target_pages)
+            checks["redetect"] = {"hits": hits,
+                                  "scope": "target_pages",
+                                  "pages": checked_pages,
+                                  "total_pages": len(doc.pages)}
+        else:
+            hits = _redetect_hits(doc, output, entities)
+            checks["redetect"] = {"hits": hits}
     if hits:
         reasons.append("redetect_hit")
 

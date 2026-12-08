@@ -464,6 +464,7 @@ _ORG_STOP = {
     "clearing", "bond", "connect", "licensed", "joint", "co", "parent",
     "subsidiary", "related", "operating", "listed", "public", "private",
     "local", "annual", "general", "special", "trust", "fund",
+    "limited", "liability",
 }
 
 
