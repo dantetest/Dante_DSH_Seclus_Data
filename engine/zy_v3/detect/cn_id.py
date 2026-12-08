@@ -55,6 +55,10 @@ def detect_cn_id(doc: Document) -> list[Entity]:
     fmt = (doc.fmt or "").lower()
     if fmt not in ("image", "tiff", "pdf"):
         return []
+    # This is a credential-card template, not a general Chinese NER pass.
+    # Long PDFs (tax guides, contracts) contain 姓名/地址/公司 words in prose.
+    if len(getattr(doc, "pages", []) or []) > 2:
+        return []
     blocks = [b for b in doc.blocks() if b.text.strip()]
     labels = sum(1 for b in blocks if _etype(b.text))
     if labels < 3:

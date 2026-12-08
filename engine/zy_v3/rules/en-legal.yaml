@@ -1,0 +1,21 @@
+pack: en-legal
+version: 0.1.0
+locale: [en-US, en-GB, en-SG, en-HK, en-MY]
+include: [common-intl, en-ner]
+
+rules:
+  - id: en.legal.case_no
+    etype: CASE_NO
+    label: English-law case number
+    tier: high
+    priority: 88
+    profiles: [baseline, legal]
+    locale: [en-US, en-GB, en-SG, en-HK, en-MY]
+    detect:
+      type: regex
+      # SG: [2025] SGHCF 60 / [2025] SGCA 45
+      # HK: [2025] HKCFI 3190 / [2025] HCMA 473/2023
+      # MY: [2025] MLJU 2371 / [2025] 6 MLRH 469
+      pattern: '(?i)\[\d{4}\]\s+(?:(?:SG|HK)[A-Z]{2,5}\s+\d+(?:\s*/\s*\d{4})?|(?:MLJ|MLJU|MLRH|MLRA|MLRC)\s+\d+|(?:\d+)\s+(?:MLJ|MLJU|MLRH|MLRA|MLRC)\s+\d+)'
+      confidence: 0.95
+    replace: {strategy: black}

@@ -24,7 +24,9 @@ _DELIM = b"()<>[]{}/%"
 _RE_TF = re.compile(rb"^[A-Za-z]+$")
 
 #: 匹配不到 Contents 的页最多栅格化几页（防止真实论文全量栅格化）
-MAX_FALLBACK_PAGES = 2
+MAX_FALLBACK_PAGES = 4
+#: 高等级实体（证件号/案号等）的残留必须清掉，允许更大的栅格化预算。
+MAX_FALLBACK_PAGES_HIGH = 16
 
 
 @dataclass
@@ -433,6 +435,8 @@ def write(doc: Document, value_map: dict[str, Decision], output: str, mode: str)
                 # 单元测试/外部调用可能只给 Document(source, fmt, pages)；
                 # 没有 Block 时退回全局 targets，保持 v0.3 行为。
                 page_targets = list(targets)
+            if not page_targets:
+                continue
             page_entities = [e for e in doc.meta.get("_pdf_entities", [])
                              if any(s.page == pno for s in e.spans)]
             for ent in page_entities:
@@ -479,6 +483,10 @@ def write(doc: Document, value_map: dict[str, Decision], output: str, mode: str)
             else:
                 streams = list(contents)
             found_targets: set[str] = set()
+            expected_occurrences = sum(
+                (block.text or "").count(t)
+                for block in page_blocks for t in page_targets)
+            page_hits = 0
             for stream in streams:
                 try:
                     data = stream.read_bytes()
@@ -490,12 +498,26 @@ def write(doc: Document, value_map: dict[str, Decision], output: str, mode: str)
                 if hits:
                     stream.write(new)
                     total_hits += hits
+                    page_hits += hits
                 if complex_used:
                     warnings.append(f"page {pno}: complex font string skipped")
             missing = [t for t in page_targets if t not in found_targets]
+            # High-tier values (CASE_NO/ID/passport) must not survive in the
+            # text layer just because the generic fallback page budget is small.
+            high_missing = any(
+                str(getattr(ent, "tier", "")) == "high"
+                and any(s.page == pno for s in (getattr(ent, "spans", []) or []))
+                and any(str(getattr(ent, "value", "")) == t or
+                        str(getattr(ent, "value", "")) in t for t in missing)
+                for ent in page_entities
+            )
+            fallback_budget = (MAX_FALLBACK_PAGES_HIGH if high_missing
+                               else MAX_FALLBACK_PAGES)
             # 兜底预算：真实论文里 URL/邮箱常跨 run 拼接，若每页都栅格化会
             # 把 48 页论文拖到 2 分钟。只允许少量页兜底；超预算仍 fail-closed。
-            if (missing and rects and fallback_pages < MAX_FALLBACK_PAGES
+            partial_missing = page_hits < expected_occurrences
+            if ((missing or partial_missing) and rects
+                    and fallback_pages < fallback_budget
                     and _rasterize_page(pdf, page, rects, dpi=raster_dpi, mode=mode, replacements=page_replacements)):
                 # 目标文字不在页面 Contents（表单/跨 run 拼接）：
                 # 整页栅格化兜底，宁可丢文本层也不漏。

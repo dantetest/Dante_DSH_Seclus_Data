@@ -1,6 +1,6 @@
 pack: en-ner
 version: 0.1.0
-locale: [en-US, en-GB]
+locale: [en-US, en-GB, en-SG, en-HK, en-MY]
 include: [common-intl]
 # v3.1 规则型英文 NER：只做"可解释、低误报"的锚定形态。
 # 自由文本里的无标签人名（如正文 "John Smith said..."）不在本包范围，留给 v3.2 模型。
@@ -11,7 +11,7 @@ rules:
     tier: general
     priority: 60
     profiles: [baseline, hipaa, gdpr, legal]
-    locale: [en-US, en-GB]
+    locale: [en-US, en-GB, en-SG, en-HK, en-MY]
     cross_locale: true
     detect:
       type: regex
@@ -20,6 +20,7 @@ rules:
       near: [name, client, patient, applicant, employee, contact, attention, attn, signatory, prepared by, reviewed by, referred by]
       near_before: 32
       near_after: 8
+      validate: person_name
       confidence: 0.9
     replace: {strategy: surrogate}
 
@@ -29,12 +30,13 @@ rules:
     tier: general
     priority: 50
     profiles: [baseline, hipaa, gdpr, legal]
-    locale: [en-US, en-GB]
+    locale: [en-US, en-GB, en-SG, en-HK, en-MY]
     cross_locale: true
     detect:
       type: regex
       pattern: '\b([A-Z][a-z]+(?:[ \t]+[A-Z][a-z]+){1,2})\s+(?=(?:called|said|works[ \t]+for|asked|reported|wrote|emailed|requested|spoke|mentioned|confirmed|noted|replied|signed|attended)\b)'
       group: 1
+      validate: person_name
       confidence: 0.78
     replace: {strategy: surrogate}
 
@@ -44,15 +46,16 @@ rules:
     tier: general
     priority: 58
     profiles: [baseline, hipaa, gdpr, legal]
-    locale: [en-US, en-GB]
+    locale: [en-US, en-GB, en-SG, en-HK, en-MY]
     cross_locale: true
     detect:
       type: regex
-      pattern: '(?i:Mr|Mrs|Ms|Dr|Prof)\.?\s+([A-Z][a-z]+(?:[ \t]+[A-Z][a-z]+){0,2})'
+      pattern: '(?i:\bMr|\bMrs|\bMs|\bDr|\bProf)\.?\s+([A-Z][a-z]+(?:[ \t]+[A-Z][a-z]+){0,2})'
       group: 1
       near: [mr, mrs, ms, dr, prof]
       near_before: 12
       near_after: 4
+      validate: person_name
       confidence: 0.88
     replace: {strategy: surrogate}
 
@@ -62,12 +65,13 @@ rules:
     tier: general
     priority: 45
     profiles: [baseline, hipaa, gdpr, legal]
-    locale: [en-US, en-GB]
+    locale: [en-US, en-GB, en-SG, en-HK, en-MY]
     cross_locale: true
     detect:
       type: regex
-      pattern: '\b([A-Z][A-Za-z&.''\-]+(?:[ \t]+[A-Z][A-Za-z&.''\-]+){0,5}[ \t]+(?:Inc|Ltd|LLC|LLP|Corp|Corporation|Company|GmbH|B\.V\.|S\.A\.|Pty\s+Ltd|Partners|Associates)\.?)'
+      pattern: '\b([A-Z][A-Za-z&.''\-]+(?:[ \t]+[A-Z][A-Za-z&.''\-]+){0,5}[ \t]+(?:Inc\.|Ltd\.|Corp\.|LLC|LLP|GmbH|B\.V\.|S\.A\.|Pty\.?\s+Ltd\.?|Company\s+Limited|Company))'
       group: 1
+      validate: org_name
       confidence: 0.85
     replace: {strategy: surrogate}
 
@@ -80,8 +84,8 @@ rules:
     locale: [en-US]
     detect:
       type: regex
-      pattern: '\b\d{1,6}\s+[A-Z][A-Za-z0-9.''\-]*(?:[ \t]+[A-Z][A-Za-z0-9.''\-]*){0,4}[ \t]+(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Court|Ct|Way|Place|Pl)\.?(?:,?[ \t]*(?:Apt|Suite|Unit|#)[ \t]*[A-Za-z0-9\-]+)?(?:,[ \t]*[A-Z][A-Za-z .''-]+,[ \t]*[A-Z]{2}[ \t]+\d{5}(?:-\d{4})?)?'
-      confidence: 0.8
+      pattern: '\b\d{1,6}\s+[A-Z][A-Za-z0-9.''\-]*(?:[ \t]+[A-Z][A-Za-z0-9.''\-]*){0,4}[ \t]+(?:Street|St|Avenue|Ave|Road|Rd|Boulevard|Blvd|Lane|Ln|Drive|Dr|Court|Ct|Way|Place|Pl)\.?(?:,?[ \t]*(?:Apt|Suite|Unit|#)[ \t]*[A-Za-z0-9\-]+)?,[ \t]*[A-Z][A-Za-z .''-]+,[ \t]*[A-Z]{2}[ \t]+\d{5}(?:-\d{4})?'
+      confidence: 0.85
     replace: {strategy: surrogate}
 
   - id: en.address.uk

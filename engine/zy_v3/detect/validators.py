@@ -303,3 +303,204 @@ def tw_id(raw: str) -> bool:
     letter = _TW_LETTER[s[0]]
     digits = [letter // 10, letter % 10] + [int(ch) for ch in s[1:]]
     return sum(d * w for d, w in zip(digits, _TW_WEIGHTS)) % 10 == 0
+
+
+# ────────────────────────────── SG / HK / MY ──────────────────────────────
+
+_SG_NRIC_RE = re.compile(r"^([STFGM])(\d{7})([A-Z])$")
+_SG_NRIC_WEIGHTS = (2, 7, 6, 5, 4, 3, 2)
+_SG_NRIC_MAP_ST = "JZIHGFEDCBA"
+_SG_NRIC_MAP_FG = "XWUTRQPNMLK"
+
+
+@validator("sg_nric")
+def sg_nric(raw: str) -> bool:
+    """Singapore NRIC/FIN check letter.
+
+    S/F offset 0; T/G offset 4; M offset 3 (M-series unofficial but widely used).
+    S/T map JZIHGFEDCBA; F/G/M map XWUTRQPNMLK.
+    """
+    s = re.sub(r"[\s-]+", "", str(raw)).upper()
+    m = _SG_NRIC_RE.match(s)
+    if not m:
+        return False
+    prefix, digits, check = m.group(1), m.group(2), m.group(3)
+    total = sum(int(d) * w for d, w in zip(digits, _SG_NRIC_WEIGHTS))
+    offset = {"S": 0, "T": 4, "F": 0, "G": 4, "M": 3}[prefix]
+    idx = (total + offset) % 11
+    mapping = _SG_NRIC_MAP_ST if prefix in ("S", "T") else _SG_NRIC_MAP_FG
+    return mapping[idx] == check
+
+
+_HK_ID_RE = re.compile(r"^([A-Z]{1,2})(\d{6})([0-9A])$")
+_HK_WEIGHTS = (9, 8, 7, 6, 5, 4, 3, 2)
+
+
+@validator("hk_id")
+def hk_id(raw: str) -> bool:
+    """Hong Kong Identity Card check digit (1-2 letters + 6 digits + check)."""
+    s = re.sub(r"[\s()\-]+", "", str(raw)).upper()
+    m = _HK_ID_RE.match(s)
+    if not m:
+        return False
+    letters, digits, check = m.group(1), m.group(2), m.group(3)
+    if len(letters) == 1:
+        body = " " + letters + digits
+    else:
+        body = letters + digits
+    total = 0
+    for ch, w in zip(body, _HK_WEIGHTS):
+        if ch == " ":
+            val = 36
+        elif ch.isalpha():
+            val = ord(ch) - ord("A") + 10
+        else:
+            val = int(ch)
+        total += val * w
+    rem = total % 11
+    expected = 11 - rem
+    if expected == 10:
+        expected_ch = "A"
+    elif expected == 11:
+        expected_ch = "0"
+    else:
+        expected_ch = str(expected)
+    return expected_ch == check
+
+
+_MY_IC_RE = re.compile(r"^(\d{6})[- ]?(\d{2})[- ]?(\d{4})$")
+_MY_STATE_CODES = {f"{i:02d}" for i in range(1, 17)} | {"21", "22", "23", "24"}
+
+
+@validator("my_ic")
+def my_ic(raw: str) -> bool:
+    """Malaysia MyKad: YYMMDD-PB-###G; validate date and state code."""
+    s = str(raw).strip()
+    m = _MY_IC_RE.match(s)
+    if not m:
+        return False
+    date_part, state, _serial = m.groups()
+    yy, mm, dd = int(date_part[0:2]), int(date_part[2:4]), int(date_part[4:6])
+    # 00 dd/mm is used for some foreigner/refugee documents; accept 00 month/day
+    if not (1 <= mm <= 12):
+        return False
+    if dd != 0 and not (1 <= dd <= 31):
+        return False
+    if state not in _MY_STATE_CODES:
+        return False
+    return True
+
+
+_SG_UEN_RE = re.compile(
+    r"^(?:(?:19|20)\d{7}[A-Z]|\d{8}[A-Z]|[TSR]\d{2}[A-Z]{2}\d{4}[A-Z])$")
+
+
+@validator("sg_uen")
+def sg_uen(raw: str) -> bool:
+    """Singapore UEN format (8/9-digit + letter, or T/S/R 10-char)."""
+    s = re.sub(r"\s+", "", str(raw)).upper()
+    return bool(_SG_UEN_RE.match(s))
+
+
+_HK_BRN_RE = re.compile(r"^\d{8}(?:-\d{3})?$")
+
+
+@validator("hk_brn")
+def hk_brn(raw: str) -> bool:
+    """Hong Kong Business Registration Number (8 digits, optional branch)."""
+    return bool(_HK_BRN_RE.match(re.sub(r"\s+", "", str(raw))))
+
+
+_MY_SSM_RE = re.compile(r"^(?:(?:19|20)\d{10}|\d{6,7}-[A-Z])$")
+
+
+@validator("my_ssm")
+def my_ssm(raw: str) -> bool:
+    """Malaysia SSM company number (12-digit new / old 6-7 digit + letter)."""
+    return bool(_MY_SSM_RE.match(re.sub(r"\s+", "", str(raw)).upper()))
+
+
+_MY_TIN_RE = re.compile(r"^[A-Z]{1,2}\d{9,11}$")
+
+
+@validator("my_tin")
+def my_tin(raw: str) -> bool:
+    """Malaysia Tax Identification Number (format check only)."""
+    return bool(_MY_TIN_RE.match(re.sub(r"[\s-]+", "", str(raw)).upper()))
+
+
+# ────────────────────────────── English name/org filters ──────────────────────────────
+
+_NAME_STOP = {
+    "the", "this", "that", "these", "those", "if", "in", "on", "at", "by",
+    "for", "and", "or", "of", "to", "from", "with", "as", "is", "are",
+    "was", "were", "be", "been", "being", "a", "an", "it", "its", "our",
+    "your", "their", "his", "her", "we", "you", "they", "i", "he", "she",
+}
+
+
+@validator("person_name")
+def person_name(raw: str) -> bool:
+    """Reject sentence fragments / stop words from English person rules."""
+    words = [w.strip(".,;:()[]") for w in str(raw).split() if w.strip(".,;:()[]")]
+    # A bare surname is usually a caption fragment ("Carlson", "Chan") in
+    # annual reports. Require a given name + family name for precision.
+    if not (2 <= len(words) <= 4):
+        return False
+    if any(w.casefold() in _NAME_STOP for w in words):
+        return False
+    if any(any(ch.isdigit() for ch in w) for w in words):
+        return False
+    if any(w.islower() for w in words):
+        return False
+    return True
+
+
+_ORG_STOP = {
+    "the", "this", "that", "these", "those", "corporate", "chargeable",
+    "foreign-sourced", "foreign", "philanthropy", "claimant", "prospectus",
+    "consolidated", "notes", "company", "group", "section", "part",
+    "transferor", "transferee", "revenue", "another", "ultimate", "holding",
+    "clearing", "bond", "connect", "licensed", "joint", "co", "parent",
+    "subsidiary", "related", "operating", "listed", "public", "private",
+    "local", "annual", "general", "special", "trust", "fund",
+}
+
+
+@validator("org_name")
+def org_name(raw: str) -> bool:
+    """Reject generic tax/legal phrases that end with Inc/Ltd/Company."""
+    words = [w.strip(".,;:()[]") for w in str(raw).split() if w.strip(".,;:()[]")]
+    if len(words) < 2:
+        return False
+    significant = [w for w in words[:-1]
+                   if w.casefold() not in _ORG_STOP]
+    # "Transferor Company", "Clearing Company", "Co. Ltd." are section
+    # headings, not organizations. A real org has at least one distinctive
+    # word before its legal suffix.
+    if not significant:
+        return False
+    return True
+
+
+_ZH_ORG_BAD_PREFIX = (
+    "透過", "经过", "經過", "如果", "將", "将", "由", "但", "是", "的",
+    "該", "该", "其", "此", "這些", "这些", "帳戶", "账户", "客戶",
+    "客户", "委任", "所", "及", "或", "與", "与", "在", "為", "为",
+    "了", "並", "并", "就", "也", "未", "已", "可", "本", "上述",
+)
+
+
+@validator("org_name_zh")
+def org_name_zh(raw: str) -> bool:
+    """Reject sentence fragments picked up by broad Chinese ``公司`` rules."""
+    s = str(raw or "").strip()
+    if len(s) < 2:
+        return False
+    if any(s.startswith(prefix) for prefix in _ZH_ORG_BAD_PREFIX):
+        return False
+    if s.endswith(("。", "，", "；", "：", "、", ":", ",", ";")):
+        return False
+    if any(ch in s for ch in "\r\n"):
+        return False
+    return True

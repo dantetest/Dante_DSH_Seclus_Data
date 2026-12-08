@@ -103,7 +103,7 @@ def _valid_value(value: str) -> bool:
     compact = "".join(v.split())
     if any(noise in compact for noise in _TABLE_NOISE):
         return False
-    if v.endswith("：") or v.endswith(":") or v.count("。") >= 2:
+    if v.endswith(("：", ":", "。", "！", "？", "；", "，")) or v.count("。") >= 2:
         return False
     return True
 

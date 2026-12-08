@@ -114,7 +114,12 @@ rules:
     profiles: [baseline, hipaa, gdpr, legal]
     detect:
       type: regex
-      pattern: '(?<![+\d-])\d(?:[ -]?\d){12,18}(?![\d-])'
+      # 16-digit PAN with separators; require payment context to avoid
+      # matching annual-report number columns (2025 2024 ...).
+      pattern: '(?<![+\d-])\d(?:[ -]?\d){15}(?![\d-])'
+      near: [card, credit, debit, visa, mastercard, amex, payment, pan]
+      near_before: 40
+      near_after: 20
       validate: luhn
       confidence: 0.95
     replace: {strategy: black}

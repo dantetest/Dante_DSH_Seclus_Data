@@ -1,0 +1,93 @@
+pack: my-identity
+version: 0.1.0
+locale: [en-MY]
+include: [common-intl, en-ner]
+
+rules:
+  - id: my.ic.labeled
+    etype: MY_IC
+    label: Malaysia MyKad / NRIC
+    tier: high
+    priority: 90
+    profiles: [baseline, legal, gdpr]
+    locale: [en-MY]
+    detect:
+      type: regex
+      pattern: '(?i)(?:NRIC|IC\s*No\.?|Identity\s+Card|MyKad)\s*[:#]?\s*(\d{6}[- ]?\d{2}[- ]?\d{4})'
+      group: 1
+      validate: my_ic
+      confidence: 0.95
+    replace: {strategy: black}
+
+  - id: my.ssm.labeled
+    etype: MY_SSM
+    label: Malaysia SSM company number
+    tier: high
+    priority: 85
+    profiles: [baseline, legal, gdpr]
+    locale: [en-MY]
+    detect:
+      type: regex
+      pattern: '(?i)(?:Company\s+No\.?|Registration\s+No\.?|SSM\s+(?:PC\s+)?No\.?|No\.?\s+Pendaftaran)\s*[:#]?\s*((?:19|20)\d{10}|\d{6,7}-[A-Z])'
+      group: 1
+      validate: my_ssm
+      confidence: 0.93
+    replace: {strategy: black}
+
+  - id: my.ssm.pattern
+    etype: MY_SSM
+    label: Malaysia company number with old-number suffix
+    tier: high
+    priority: 84
+    profiles: [baseline, legal, gdpr]
+    locale: [en-MY]
+    detect:
+      type: regex
+      pattern: '\b((?:19|20)\d{10})\s*\(\s*\d{4,7}\s*[- ]?[A-Z]\s*\)'
+      group: 1
+      validate: my_ssm
+      confidence: 0.92
+    replace: {strategy: black}
+
+  - id: my.tin.labeled
+    etype: MY_TIN
+    label: Malaysia Tax Identification Number
+    tier: high
+    priority: 80
+    profiles: [baseline, legal, gdpr]
+    locale: [en-MY]
+    detect:
+      type: regex
+      pattern: '(?i)(?:TIN|Tax\s+Identification\s+No\.?|No\.?\s+Cukai)\s*[:#]?\s*([A-Z]{1,2}\d{9,11})'
+      group: 1
+      validate: my_tin
+      confidence: 0.9
+    replace: {strategy: black}
+
+  - id: my.phone.local
+    etype: PHONE
+    label: Malaysia phone
+    tier: general
+    priority: 35
+    profiles: [baseline, legal, gdpr]
+    locale: [en-MY]
+    detect:
+      type: regex
+      pattern: '(?:\+60|\(60\)|60[\s-])\s?1\d{2}[\s-]?\d{3,4}[\s-]?\d{4}(?!\d)'
+      confidence: 0.85
+    replace: {strategy: surrogate}
+
+  - id: my.postcode.labeled
+    etype: MY_POSTCODE
+    label: Malaysia postcode
+    tier: general
+    priority: 30
+    profiles: [baseline, legal, gdpr]
+    locale: [en-MY]
+    detect:
+      type: regex
+      pattern: '(?i)(?:Postcode|Poskod|Postal\s+Code)\s*[:#]?\s*(\d{5})(?!\d)'
+      group: 1
+      confidence: 0.85
+    replace: {strategy: surrogate}
+

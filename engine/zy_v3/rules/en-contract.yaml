@@ -1,0 +1,33 @@
+pack: en-contract
+version: 0.1.0
+locale: [en-US, en-GB, en-SG, en-HK, en-MY]
+include: [common-intl, en-ner]
+
+rules:
+  - id: en.contract.reg_no
+    etype: REG_NO
+    label: Company / business registration number in a contract
+    tier: high
+    priority: 75
+    profiles: [baseline, legal, gdpr]
+    locale: [en-US, en-GB, en-SG, en-HK, en-MY]
+    detect:
+      type: regex
+      pattern: '(?i)(?:Company|Business|Registration|CR|UEN|GST|Tax)\s*(?:No\.?|Number|Reg\.?\s*No\.?)\s*[:#]?\s*([A-Z0-9][A-Z0-9()\-/]{4,30})'
+      group: 1
+      confidence: 0.9
+    replace: {strategy: black}
+
+  - id: en.contract.party
+    etype: ORG
+    label: Contract party after a role label
+    tier: general
+    priority: 50
+    profiles: [baseline, legal]
+    locale: [en-US, en-GB, en-SG, en-HK, en-MY]
+    detect:
+      type: regex
+      pattern: '(?i)(?:Employer|Contractor|Client|Party|Guarantor|Assignor|Assignee)\s*[:\-]\s*((?-i:[A-Z])[A-Za-z0-9&.,''’\- ]{2,80})'
+      group: 1
+      confidence: 0.78
+    replace: {strategy: surrogate}

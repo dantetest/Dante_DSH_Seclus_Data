@@ -382,7 +382,20 @@ def detect_form(doc: Document) -> tuple[list[Entity], list[dict], int, bool, lis
     text = "\n".join(texts)
     labels = {label for _s, _e, label, _et, _rid in _label_hits(text)}
     marker = bool(_MARKERS.search(text))
-    form_like = len(labels) >= 5 or (marker and len(labels) >= 2)
+    # Annual reports / financial statements / contracts contain many generic
+    # label words ("name", "country", "email", "company") in prose. Treating
+    # those as form fields produces large numbers of sentence-fragment
+    # "addresses"/"orgs". Only treat a document as form-like when we have a
+    # strong form marker, or a short document with a real label density.
+    page_count = len(getattr(doc, "pages", []) or [])
+    prose_markers = bool(re.search(
+        r"(?i)\b(annual\s+report|financial\s+statements?|directors'?\s+(?:report|statement)|"
+        r"independent\s+auditor|notes\s+to\s+the\s+financial|prospectus|"
+        r"conditions\s+of\s+contract|agreement)\b", text[:12000]))
+    short_doc = page_count == 0 or page_count <= 20
+    label_density = len(labels) / max(1, len(texts))
+    form_like = marker or (short_doc and not prose_markers
+                           and len(labels) >= 5 and label_density >= 0.02)
     if not form_like:
         return [], [], 0, False, []
 

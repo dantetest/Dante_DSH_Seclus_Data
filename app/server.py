@@ -55,6 +55,7 @@ LOCALE_ALIASES = {
     "zh": "zh-Hans", "zh-hant": "zh-Hant", "zh-tw": "zh-Hant",
     "zh-hk": "zh-Hant", "zh-mo": "zh-Hant", "en": "en-US",
     "en-us": "en-US", "en-gb": "en-US",
+    "en-sg": "en-SG", "en-hk": "en-HK", "en-my": "en-MY",
 }
 
 

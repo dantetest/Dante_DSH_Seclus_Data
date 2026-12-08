@@ -129,10 +129,16 @@ const LOCALE_OPTIONS = [
   { value: 'zh-Hans', zh: '简体中文', en: 'Simplified Chinese' },
   { value: 'zh-Hant', zh: '繁體中文', en: 'Traditional Chinese' },
   { value: 'en-US', zh: 'English', en: 'English' },
+  { value: 'en-SG', zh: 'English (Singapore)', en: 'English (Singapore)' },
+  { value: 'en-HK', zh: 'English (Hong Kong)', en: 'English (Hong Kong)' },
+  { value: 'en-MY', zh: 'English (Malaysia)', en: 'English (Malaysia)' },
 ];
 function normalizeLocale(value) {
   const raw = String(value || '').trim().toLowerCase().replace('_', '-');
   if (raw === 'zh-hant' || raw === 'zh-tw' || raw === 'zh-hk' || raw === 'zh-mo') return 'zh-Hant';
+  if (raw === 'en-sg') return 'en-SG';
+  if (raw === 'en-hk') return 'en-HK';
+  if (raw === 'en-my') return 'en-MY';
   if (raw === 'en' || raw === 'en-us' || raw === 'en-gb') return 'en-US';
   return 'zh-Hans';
 }

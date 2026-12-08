@@ -1,0 +1,63 @@
+﻿pack: hk-identity
+version: 0.1.0
+locale: [en-HK]
+include: [common-intl, en-ner]
+
+rules:
+  - id: hk.id.labeled
+    etype: HK_ID
+    label: Hong Kong Identity Card number
+    tier: high
+    priority: 90
+    profiles: [baseline, legal, gdpr]
+    locale: [en-HK]
+    detect:
+      type: regex
+      pattern: '(?i)(?:HKID|Hong\s+Kong\s+Identity\s+Card|Identity\s+Card)\s*(?:No\.?|Number)?\s*[:#]?\s*([A-Z]{1,2}\d{6}\(?[0-9A]\)?)'
+      group: 1
+      validate: hk_id
+      confidence: 0.96
+    replace: {strategy: black}
+
+  - id: hk.brn.labeled
+    etype: HK_BRN
+    label: Hong Kong Business Registration Number
+    tier: high
+    priority: 85
+    profiles: [baseline, legal, gdpr]
+    locale: [en-HK]
+    detect:
+      type: regex
+      pattern: '(?i)(?:Business\s+Registration\s+No\.?|BRN|Registration\s+No\.?)\s*[:#]?\s*(\d{8}(?:-\d{3})?)(?![\dA-Z])'
+      group: 1
+      validate: hk_brn
+      confidence: 0.93
+    replace: {strategy: black}
+
+  - id: hk.company_no.labeled
+    etype: HK_COMPANY_NO
+    label: Hong Kong company number
+    tier: high
+    priority: 80
+    profiles: [baseline, legal, gdpr]
+    locale: [en-HK]
+    detect:
+      type: regex
+      pattern: '(?i)(?:Company\s+No\.?|CR\s+No\.?|Company\s+Number)\s*[:#]?\s*(\d{7,8})(?![\dA-Z])'
+      group: 1
+      confidence: 0.9
+    replace: {strategy: black}
+
+  - id: hk.phone.local
+    etype: PHONE
+    label: Hong Kong phone
+    tier: general
+    priority: 35
+    profiles: [baseline, legal, gdpr]
+    locale: [en-HK]
+    detect:
+      type: regex
+      pattern: '(?:\+852|\(852\)|852[\s-])\s?[2-9]\d{3}[\s-]?\d{4}(?!\d)'
+      confidence: 0.85
+    replace: {strategy: surrogate}
+
