@@ -128,6 +128,7 @@ function normalizeIdCardMode(value) {
 const LOCALE_OPTIONS = [
   { value: 'zh-Hans', zh: '简体中文', en: 'Simplified Chinese' },
   { value: 'zh-Hant', zh: '繁體中文', en: 'Traditional Chinese' },
+  { value: 'zh-HK', zh: '繁體中文（香港）', en: 'Traditional Chinese (Hong Kong)' },
   { value: 'en-US', zh: 'English', en: 'English' },
   { value: 'en-SG', zh: 'English (Singapore)', en: 'English (Singapore)' },
   { value: 'en-HK', zh: 'English (Hong Kong)', en: 'English (Hong Kong)' },
@@ -135,7 +136,8 @@ const LOCALE_OPTIONS = [
 ];
 function normalizeLocale(value) {
   const raw = String(value || '').trim().toLowerCase().replace('_', '-');
-  if (raw === 'zh-hant' || raw === 'zh-tw' || raw === 'zh-hk' || raw === 'zh-mo') return 'zh-Hant';
+  if (raw === 'zh-hk') return 'zh-HK';
+  if (raw === 'zh-hant' || raw === 'zh-tw' || raw === 'zh-mo') return 'zh-Hant';
   if (raw === 'en-sg') return 'en-SG';
   if (raw === 'en-hk') return 'en-HK';
   if (raw === 'en-my') return 'en-MY';
@@ -148,7 +150,8 @@ function detectLocale() {
     if (saved) return normalizeLocale(saved);
   } catch (err) {}
   const nav = String(navigator.language || '').toLowerCase();
-  if (nav.indexOf('zh-tw') === 0 || nav.indexOf('zh-hk') === 0 || nav.indexOf('zh-hant') >= 0) return 'zh-Hant';
+  if (nav.indexOf('zh-hk') === 0 || nav.indexOf('zh-hant') >= 0) return 'zh-HK';
+  if (nav.indexOf('zh-tw') === 0) return 'zh-Hant';
   if (nav.indexOf('en') === 0) return 'en-US';
   return 'zh-Hans';
 }

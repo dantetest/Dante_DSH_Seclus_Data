@@ -174,7 +174,8 @@ def detect_with_warnings(doc: Document, *, pack_ids: list[str] | None = None,
         if review_required(route):
             doc.meta["review_required"] = True
         anchor_entities = (detect_anchors(doc)
-                           if not str(locale).lower().startswith("en") else [])
+                           if not str(locale).lower().startswith("en")
+                           and str(locale).lower() != "zh-hk" else [])
         existing_values = {"".join(str(e.value or "").split()).casefold()
                            for e in entities if e.value}
         for entity in anchor_entities:

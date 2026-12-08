@@ -66,10 +66,30 @@ def _handle(req: dict) -> dict:
         ext = Path(str(src)).suffix.lower()
         verification = "sampled" if ext in (".docx", ".xlsx", ".pptx",
                                                ".txt", ".csv", ".md") else "full"
+        large_pdf_sampled = False
+        if ext == ".pdf":
+            try:
+                import pypdfium2 as pdfium
+                probe = pdfium.PdfDocument(str(src))
+                try:
+                    page_count = len(probe)
+                finally:
+                    probe.close()
+                if page_count > 40:
+                    # Large PDFs: residual text is still checked; expensive
+                    # redetect is sampled. Never claim full verified delivery.
+                    verification = "sampled"
+                    large_pdf_sampled = True
+            except Exception:
+                large_pdf_sampled = False
         res = process(str(src), str(out), mode=mode, locale=locale,
                       exclude_values=excludes, allow_empty=allow_empty,
                       verification=verification,
                       allow_review=bool(req.get("allow_review")))
+        if large_pdf_sampled:
+            res.metadata["verification_sampled"] = True
+            res.metadata["review_required"] = True
+            res.warnings.append("large PDF: sampled verification; manual review required")
         result.update({
             "ok": bool(res.ok), "fmt": res.fmt,
             "entities": [_entity(e) for e in res.entities or []],
