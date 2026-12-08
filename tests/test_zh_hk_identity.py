@@ -31,3 +31,18 @@ def test_zh_hk_does_not_apply_taiwan_id_rule(tmp_path: Path) -> None:
     p.write_text("身分證字號：A123456789\n", encoding="utf-8")
     entities = detect(ingest(str(p), locale="zh-HK"), locale="zh-HK")
     assert all(e.etype != "TW_ID" for e in entities)
+
+
+def test_hk_traditional_address_and_tax_labels(tmp_path: Path) -> None:
+    p = tmp_path / "hk3.txt"
+    p.write_text(
+        "地址：香港中環皇后大道中99號中環中心12樓\n"
+        "商業登記號碼：12345678-000\n"
+        "稅務檔案號碼：91/123456\n",
+        encoding="utf-8",
+    )
+    entities = detect(ingest(str(p), locale="zh-HK"), locale="zh-HK")
+    values = {(e.etype, e.value) for e in entities}
+    assert any(e.etype == "ADDRESS" for e in entities)
+    assert ("HK_BRN", "12345678-000") in values
+    assert any(e.etype == "HK_TAX_FILE" for e in entities)

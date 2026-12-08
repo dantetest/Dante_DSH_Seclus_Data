@@ -267,6 +267,19 @@ def detect_with_warnings(doc: Document, *, pack_ids: list[str] | None = None,
     except Exception as exc:  # noqa: BLE001
         warnings.append(f"public address pass skipped: {exc}")
 
+    # Curated organization dictionary (exact names, not suffix regexes).
+    try:
+        from .dictionary import detect_dictionary_orgs
+        existing_values = {"".join(str(e.value or "").split()).casefold()
+                           for e in entities if e.value}
+        for entity in detect_dictionary_orgs(doc):
+            norm = "".join(entity.value.split()).casefold()
+            if norm and norm not in existing_values:
+                entities.append(entity)
+                existing_values.add(norm)
+    except Exception as exc:  # noqa: BLE001
+        warnings.append(f"org dictionary pass skipped: {exc}")
+
     geo = (doc.meta or {}).get("geo") or {}
     if geo.get("value") and not any(e.etype == "GPS" for e in entities):
         entities.append(Entity(etype="GPS", value=str(geo["value"]),

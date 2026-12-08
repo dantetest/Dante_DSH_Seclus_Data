@@ -1,10 +1,11 @@
 pack: zh-hk-core
-version: 0.1.0
+version: 0.2.0
 locale: [zh-HK]
 include: [common-intl]
 
 # Hong Kong Traditional Chinese documents. Deliberately separate from
-# zh-hant-core (Taiwan rules): HK IDs, HK phone formats and HK company names.
+# zh-hant-core (Taiwan rules): HK IDs, HK phone formats, company names,
+# addresses and common tax-form labels.
 rules:
   - id: hk.zh.id
     etype: HK_ID
@@ -15,10 +16,39 @@ rules:
     locale: [zh-HK]
     detect:
       type: regex
-      pattern: '(?i)(?:香港身份證|身份證)(?:號碼|號碼:|號碼：)?\s*[:：]?\s*([A-Z]{1,2}\d{6}\(?[0-9A]\)?)'
+      pattern: '(?i)(?:香港身份證|身份證)(?:號碼)?\s*[:：]?\s*([A-Z]{1,2}\d{6}\(?[0-9A]\)?)'
       group: 1
       validate: hk_id
       confidence: 0.96
+    replace: {strategy: black}
+
+  - id: hk.zh.brn
+    etype: HK_BRN
+    label: 香港商業登記號碼
+    tier: high
+    priority: 88
+    profiles: [baseline, legal, gdpr]
+    locale: [zh-HK]
+    detect:
+      type: regex
+      pattern: '(?:商業登記(?:證)?號碼|商業登記號|BRN)\s*[:：]?\s*(\d{8}(?:-\d{3})?)'
+      group: 1
+      validate: hk_brn
+      confidence: 0.93
+    replace: {strategy: black}
+
+  - id: hk.zh.tax_file
+    etype: HK_TAX_FILE
+    label: 香港稅務檔案號碼
+    tier: high
+    priority: 84
+    profiles: [baseline, legal, gdpr]
+    locale: [zh-HK]
+    detect:
+      type: regex
+      pattern: '(?:稅務檔案號碼|稅務檔案編號|檔案號碼)\s*[:：]?\s*([0-9A-Z]{1,4}[/-][0-9A-Z/-]{4,20})'
+      group: 1
+      confidence: 0.9
     replace: {strategy: black}
 
   - id: hk.zh.phone
@@ -46,4 +76,17 @@ rules:
       pattern: '[\u4e00-\u9fa5A-Za-z0-9（）()]{2,30}(?:股份有限公司|有限公司|公司)'
       validate: org_name_zh
       confidence: 0.8
+    replace: {strategy: surrogate}
+
+  - id: hk.zh.address
+    etype: ADDRESS
+    label: 香港地址
+    tier: general
+    priority: 32
+    profiles: [baseline, legal, gdpr]
+    locale: [zh-HK]
+    detect:
+      type: regex
+      pattern: '(?:香港|九龍|新界)[\u4e00-\u9fa5A-Za-z0-9（）()]{1,25}(?:道|街|路|巷|里|邨|苑|大廈|中心)[^，。；\n]{0,24}\d{1,4}號(?:[^，。；\n]{0,16}(?:樓|室|座))?'
+      confidence: 0.82
     replace: {strategy: surrogate}

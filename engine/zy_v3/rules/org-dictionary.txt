@@ -1,0 +1,17 @@
+# Public organization names used by the deterministic dictionary pass.
+# One exact name per line. Keep this list curated; do not add personal data.
+Hong Kong Securities Clearing Company Limited
+Hong Kong Exchanges and Clearing Limited
+DBS Bank Ltd.
+CIMB Bank Berhad
+Malayan Banking Berhad
+United Overseas Bank Limited
+Oversea-Chinese Banking Corporation Limited
+Singapore Exchange Limited
+Singapore Telecommunications Limited
+Tenaga Nasional Berhad
+Petroliam Nasional Berhad
+PricewaterhouseCoopers LLP
+Deloitte Touche Tohmatsu
+KPMG LLP
+Ernst & Young LLP
