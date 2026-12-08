@@ -1,0 +1,126 @@
+Skip to content
+Sanitized Data
+LOCAL REDACTION
+中文
+Get desktop app
+PRICING · OVERSEAS DISPLAY
+First year $99, renewal $129, buyout $399
+
+Personal licence: $99 first year, $129 per year renewal, $399 buyout including one year of updates. One device. MCP access included. Prices shown here are overseas display pricing; final settlement is confirmed by the sales team.
+
+There is no free edition. A one-time 3-day full-function trial is available; during the trial there is no limit on files or pages. After the trial a personal licence is required.
+
+PERSONAL · ONE DEVICE
+Enough for your own work
+
+No limit on files or pages. Contracts, medical records, bank statements, ID documents and chat screenshots are processed on your machine. Files do not leave the computer; you review the result yourself.
+
+Unlimited files / pages
+Process as many files as you need, not billed per run.
+All industry rule packs
+Legal, medical, financial, personal data, spreadsheets, trade, geospatial and more.
+MCP access
+WorkBuddy, Codex, Claude Desktop, Cursor and other agents can call local redaction directly; no separate purchase.
+Scanned-document OCR
+Text inside scans, screenshots and photos is detected before processing.
+TIF / 3D formats
+Limited cleanup for orthophotos, oblique photography and similar professional formats.
+1 device · 1 year of updates
+The licence is bound to a device and imported offline; free updates for one year.
+
+No free edition. One 3-day full-function trial; after it a personal licence is required. Professional, team and institutional editions are evaluated by the sales team.
+
+PERSONAL LICENCE
+Recommended
+$99
+/ first year
+
+Renewal $129/year · buyout $399 · 1 device · MCP included
+
+Unlimited files / pages
+Scanned-document OCR, unlimited pages
+All industry rule packs
+MCP access (agent-driven redaction)
+TIF / 3D formats
+Two exits + exit self-check
+Offline licence import, no account
+Buy / contact sales
+
+Display pricing only: $99 first year, $129 per year renewal, $399 buyout. The final amount, tax and payment method are confirmed by the sales team before payment.
+
+LIFETIME · BUYOUT
+Personal buyout $399
+
+One-off buyout with permanent use; includes one year of updates. Later major-version upgrades follow the policy in force at that time — this is not an unconditional lifetime upgrade.
+
+Buyout / contact sales
+
+Overseas display pricing. Plan prices on this English page are shown in US dollars for overseas customers. Conversion, tax and the actual settlement currency are confirmed by the sales team. Domestic pricing on the Chinese site is billed in CNY.
+PRO / TEAMProfessional / team / institutional
+
+Professional, team and institutional editions are quoted case by case and are not self-service online. Contact the delivery team at contact@blctek.com and include your machine code.
+
+Team capabilities such as batch processing are still being planned; confirm the available scope with the team before purchase. MCP access is already included in the personal licence.
+
+Purchase information & sales contact
+
+01
+Download and try
+
+Install the Windows or macOS build and use the 3-day full trial to confirm the result; buying does not require a reinstall.
+
+02
+Buy a licence
+
+Contact the sales team through the purchase page. Overseas display prices are listed above; settlement is confirmed with the team.
+
+03
+Import and unlock
+
+Paste or import the licence text on the Licence page; once it shows as licensed the app is unlocked. Keep a backup of the licence.
+
+FAQPricing FAQ
+Is there a free version?
+
+No. This version only offers a 3-day full-function trial (one time only): during the trial you can evaluate unlimited files and pages, MCP, TIF/3D, OCR and audit export; after the trial a personal licence is required. Files already exported are unaffected.
+
+How does the trial start?
+Is the licence bound to a device? What if I change computers?
+Are files uploaded to your servers?
+Can I get an invoice?
+Can I get a refund?
+
+De-identification is not anonymisation; Sanitized Data does not issue compliance conclusions. This English page is informational and does not take payments; see the purchase page for the sales contact.
+
+NAMES STAY
+FILES TRAVEL
+NAMES STAY · FILES TRAVEL · ON-DEVICE · ZERO UPLOAD
+
+Files are processed on your machine. Names never leave it.
+Local file redaction for Windows and macOS, v1.5.5.
+
+Get desktop app
+PRODUCT
+Pipeline
+Two exits
+Formats
+Pricing
+TOOLS
+MCP
+Restore
+Download
+COMPANY
+Security
+Privacy
+EULA
+License
+Demo
+Compare
+Support matrix
+FAQ
+Docs
+Changelog
+Cases
+SANITIZED_DATA v1.5.5 · Sichuan Buluoqian Technology Co., Ltd.
+ICP: 蜀ICP备19033433号 · 川B2-20261782 · contact@blctek.com
+Last updated 2026-12-01

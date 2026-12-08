@@ -1,0 +1,95 @@
+{
+  "product": "V3 / Sanitized Data",
+  "market": "overseas",
+  "currency": "USD",
+  "billing": "annual",
+  "trial_days": 3,
+  "free_tier": false,
+  "updated": "2026-12-08",
+  "source": "D:\\DSH_Oversea\\output\\线上产品选型_数据隐站出海版与V3国际版.md#6.2",
+  "tiers": [
+    {
+      "id": "founding",
+      "name": "Founding 100",
+      "price": 99,
+      "period": "year",
+      "seats": 1,
+      "status": "limited_campaign",
+      "primary_cta": "Start 3-day trial",
+      "secondary_cta": "Buy Founding licence",
+      "placement": "optional top banner, not a main card"
+    },
+    {
+      "id": "personal",
+      "name": "Personal",
+      "price": 149,
+      "period": "year",
+      "seats": 1,
+      "status": "main",
+      "primary_cta": "Start 3-day trial",
+      "secondary_cta": "Buy Personal",
+      "placement": "card 1"
+    },
+    {
+      "id": "pro",
+      "name": "Pro",
+      "price": 249,
+      "period": "year",
+      "seats": 1,
+      "status": "main",
+      "primary_cta": "Start 3-day trial",
+      "secondary_cta": "Buy Pro / contact sales",
+      "placement": "card 2"
+    },
+    {
+      "id": "team",
+      "name": "Team",
+      "price": 799,
+      "period": "year",
+      "seats": 5,
+      "extra_seat_price": 149,
+      "status": "main",
+      "primary_cta": "Contact sales",
+      "secondary_cta": "Book demo",
+      "placement": "card 3"
+    },
+    {
+      "id": "enterprise",
+      "name": "Enterprise / On-prem",
+      "price_from": 8000,
+      "period": "year",
+      "seats": "custom",
+      "status": "contact",
+      "primary_cta": "Contact sales",
+      "placement": "compact strip"
+    },
+    {
+      "id": "buyout",
+      "name": "Buyout",
+      "price": 499,
+      "period": "one-time",
+      "seats": 1,
+      "status": "contact",
+      "primary_cta": "Contact sales",
+      "placement": "compact line"
+    },
+    {
+      "id": "agency",
+      "name": "Agency / White-label",
+      "price": 1999,
+      "period": "year",
+      "seats": "custom",
+      "status": "contact",
+      "primary_cta": "Contact sales",
+      "placement": "optional enterprise strip"
+    }
+  ],
+  "display_rules": {
+    "show_currency_on_cards": true,
+    "show_period_on_cards": true,
+    "show_tax_note": true,
+    "show_domestic_cny": false,
+    "highlight": "pro_only_if_capabilities_confirmed",
+    "old_prices_to_remove": [99, 129, 399]
+  }
+}
