@@ -69,7 +69,7 @@ rules:
     cross_locale: true
     detect:
       type: regex
-      pattern: '\b([A-Z][A-Za-z&.''\-]+(?:[ \t]+[A-Z][A-Za-z&.''\-]+){0,5}[ \t]+(?:Inc\.|Ltd\.|Corp\.|LLC|LLP|GmbH|B\.V\.|S\.A\.|Pty\.?\s+Ltd\.?|Company\s+Limited|Company))'
+      pattern: '\b([A-Z][A-Za-z&.''\-]+(?:[ \t]+[A-Z][A-Za-z&.''\-]+){0,5}[ \t]+(?:Inc\.?|Ltd\.?|Corp\.?|LLC|LLP|GmbH|B\.V\.|S\.A\.|Pty\.?\s+Ltd\.?|Company\s+Limited|Company|Partners|Associates))'
       group: 1
       validate: org_name
       confidence: 0.85
