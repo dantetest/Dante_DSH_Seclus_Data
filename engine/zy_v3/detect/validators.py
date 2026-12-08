@@ -369,7 +369,7 @@ def hk_id(raw: str) -> bool:
 
 
 _MY_IC_RE = re.compile(r"^(\d{6})[- ]?(\d{2})[- ]?(\d{4})$")
-_MY_STATE_CODES = {f"{i:02d}" for i in range(1, 17)} | {"21", "22", "23", "24"}
+_MY_STATE_CODES = {f"{i:02d}" for i in range(1, 100)}
 
 
 @validator("my_ic")

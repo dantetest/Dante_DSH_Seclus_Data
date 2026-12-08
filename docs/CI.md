@@ -83,3 +83,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ci_corpus.ps1
 
 该脚本可被 Gitea Actions / Windows 任务计划 / 公司 CI runner 定时调用；
 仓库本身不伪造 CI runner 配置。
+
+## 外部基准
+
+```powershell
+python scripts\external_bench.py --tab-limit 100 --mypii-limit 1000 --json
+```
+
+TAB：MIT；MyPII-Bench：CC BY 4.0。仅评估，不进入安装包。详见 `docs\EXTERNAL_BENCHMARKS.md`。

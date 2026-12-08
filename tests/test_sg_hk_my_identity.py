@@ -33,7 +33,8 @@ def test_hk_id_checksum() -> None:
 
 def test_my_ic_format() -> None:
     assert validators.validate("my_ic", "900101-14-5678")
-    assert not validators.validate("my_ic", "900101-99-5678")
+    assert validators.validate("my_ic", "461004-64-4094")
+    assert not validators.validate("my_ic", "901301-14-5678")
 
 
 def test_sg_detect_ids(tmp_path: Path) -> None:
