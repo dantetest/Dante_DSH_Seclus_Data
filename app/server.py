@@ -484,7 +484,8 @@ def _run_worker(job: dict, src: Path, out: Path, mode: str | None = None) -> dic
                "mode": str(mode or job.get("mode") or "human"),
                "excludes": sorted(job.get("rejected", set())),
                "allow_empty": job.get("fmt") == "mesh",
-               "allow_review": str(mode or job.get("mode") or "") == "ai"}
+               "allow_review": (str(mode or job.get("mode") or "") == "ai"
+                                or job.get("fmt") in ("pdf", "image", "tiff"))}
         timeout = int(os.environ.get("V3_WORKER_TIMEOUT", "600"))
         WORKER_POOL.run(req, timeout)
         if not result_json.is_file():
