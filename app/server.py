@@ -1098,7 +1098,12 @@ class Handler(BaseHTTPRequestHandler):
         return json.loads(body.decode("utf-8")) if body else {}
 
     def _static(self, path: str):
-        if path in ("", "/"):
+        # Production-compatible landing/workbench split:
+        #   /, /index.html, /home  -> marketing home
+        #   /app, /console         -> workbench
+        if path in ("", "/", "/index.html", "/home", "/home/"):
+            path = "/home.html"
+        elif path in ("/app", "/app/", "/console", "/console/"):
             path = "/index.html"
         rel = path.lstrip("/")
         if rel == "" or rel.endswith("/"):

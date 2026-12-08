@@ -140,3 +140,10 @@ http://127.0.0.1:8771/
 - 语言影响 OCR、规则和检测 locale；只影响下一次投放。
 - 默认值优先读 `localStorage.v3.docLocale`，否则按浏览器语言推断。
 - 繁体测试：同一份文本 `zh-Hans` 2 个实体，`zh-Hant` 5 个实体。
+
+## 入口路由 / Entry routes
+
+- `/`、`/index.html`、`/home` -> 首页（`home.html`，营销/下载/在线工作台入口）
+- `/app`、`/app/`、`/console`、`/console/` -> 在线工作台（`index.html`）
+- `/en/` -> English landing page
+- `/en/app/` -> English workbench
