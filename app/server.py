@@ -50,6 +50,14 @@ from zy_v3.contracts import Entity, Span  # noqa: E402
 
 PORT = int(os.environ.get("V3_APP_PORT", "8761"))
 HOST = os.environ.get("V3_APP_HOST", "127.0.0.1")
+_LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+_PUBLIC_ENV = os.environ.get("V3_PUBLIC_SITE")
+if _PUBLIC_ENV is None or str(_PUBLIC_ENV).strip() == "":
+    # Binding a server to a public interface means the marketing site, not the
+    # local desktop workbench. Keep 127.0.0.1 for the local product.
+    PUBLIC_SITE = str(HOST).strip().lower() not in _LOOPBACK_HOSTS
+else:
+    PUBLIC_SITE = str(_PUBLIC_ENV).strip().lower() not in ("0", "false", "no", "off")
 LOCALE_ALIASES = {
     "zh-hans": "zh-Hans", "zh-cn": "zh-Hans", "zh-sg": "zh-Hans",
     "zh": "zh-Hans", "zh-hant": "zh-Hant", "zh-tw": "zh-Hant",
@@ -1100,7 +1108,11 @@ class Handler(BaseHTTPRequestHandler):
     def _static(self, path: str):
         # Production-compatible landing/workbench split:
         #   /, /index.html, /home  -> marketing home
-        #   /app, /console         -> workbench
+        #   /app, /console         -> workbench (local product only)
+        if PUBLIC_SITE and (path in ("/app", "/app/", "/console", "/console/")
+                            or path == "/en/app" or path.startswith("/en/app/")):
+            self.send_error(404)
+            return
         if path in ("", "/", "/index.html", "/home", "/home/"):
             path = "/home.html"
         elif path in ("/app", "/app/", "/console", "/console/"):
@@ -1131,10 +1143,20 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    @staticmethod
+    def _public_api_blocked(path: str) -> bool:
+        if not PUBLIC_SITE:
+            return False
+        return (path == "/mcp" or path.startswith("/api/upload")
+                or path.startswith("/api/jobs") or path.startswith("/api/restore")
+                or path.startswith("/api/entities"))
+
     def do_GET(self):
         url = urlparse(self.path)
         path = url.path
         try:
+            if self._public_api_blocked(path):
+                return self._err("not_available_on_public_site", "not_found", 404)
             if path in ("/en/app", "/en/app/"):
                 path = "/en/app/index.html"
             if path.startswith("/api/"):
@@ -1146,6 +1168,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         url = urlparse(self.path)
         try:
+            if self._public_api_blocked(url.path):
+                return self._err("not_available_on_public_site", "not_found", 404)
             if url.path.startswith("/api/") or url.path == "/mcp":
                 return self._api_post(url.path, parse_qs(url.query))
             return self._err("not_found", "not_found", 404)
