@@ -1125,6 +1125,14 @@ class Handler(BaseHTTPRequestHandler):
             path = "/home.html"
         elif path in ("/app", "/app/", "/console", "/console/"):
             path = "/index.html"
+        elif path in ("/demo", "/demo/"):
+            path = "/demo.html"
+        elif path in ("/demo/workspace", "/demo/workspace/"):
+            path = "/demo_workspace.html"
+        elif path in ("/en/demo", "/en/demo/"):
+            path = "/en/demo.html"
+        elif path in ("/en/demo/workspace", "/en/demo/workspace/"):
+            path = "/en/demo_workspace.html"
         rel = path.lstrip("/")
         if rel == "" or rel.endswith("/"):
             rel = rel + "index.html"
