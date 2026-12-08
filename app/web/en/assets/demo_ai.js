@@ -170,7 +170,7 @@
     var tools = '<span class="tool ok">Read rename copy</span><span class="tool ok">Identified ' + scene.mapping.length + ' parties</span><span class="tool ok">Completed ' + scene.success.length + ' analyses</span>';
     $('successThread').innerHTML = userMsg(scene.prompt) +
       '<div class="msg assistant"><div class="agent-avatar">S</div><div class="msg-main">' +
-      '<div class="agent-line">Sanitized Data Agent <span>Read-only demo · rename copy</span></div>' +
+      '<div class="agent-line">Seclus Data Agent <span>Read-only demo · rename copy</span></div>' +
       '<div class="toolrow">' + tools + '</div>' +
       '<div class="bubble"><p class="agent-result">Finished the ' + scene.title + '.</p>' + risks + '<div class="restore-line">' + restore + '</div></div>' +
       '<div class="msg-meta">AI only reads Party A / Party B throughout · preset demo · no online model is called</div>' +
@@ -182,7 +182,7 @@
     var list = '<ul>' + scene.fail.map(function(x){ return '<li>' + x + '</li>'; }).join('') + '</ul>';
     $('failThread').innerHTML = userMsg(scene.prompt) +
       '<div class="msg assistant"><div class="agent-avatar bad">S</div><div class="msg-main">' +
-      '<div class="agent-line">Sanitized Data Agent <span class="bad">Read-only demo · read failed</span></div>' +
+      '<div class="agent-line">Seclus Data Agent <span class="bad">Read-only demo · read failed</span></div>' +
       '<div class="toolrow">' + tools + '</div>' +
       '<div class="bubble"><p class="agent-result bad">Could not complete the same task.</p><p>I read this black-bar copy first, but the key fields have been deleted, so I cannot complete the same task.</p>' + list + '<div class="restore-line">' + scene.failTip + '</div></div>' +
       '<div class="msg-meta">Irreversible · the black-bar copy is a destructive rewrite</div>' +

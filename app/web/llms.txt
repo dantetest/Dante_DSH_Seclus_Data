@@ -1,4 +1,4 @@
-# 数据隐站 Sanitized_Data
+# 数据隐站 Seclus Data
 
 > Windows 本地文件脱敏软件：合同、病历、报表、照片、正射影像先在本机脱敏，再交给 AI；换名版可本地还原（AI 只读换名版，真名/映射不出本机），涂黑版不可还原；文件不上传、引擎零外呼，附本地 stdio MCP（16 个工具）。
 
@@ -14,7 +14,7 @@
 - 本机 vs 云端对比：https://sd.blctek.com/compare
 - MCP 接入：https://sd.blctek.com/mcp
 - 价格与试用：https://sd.blctek.com/pricing
-- 数据隐站是什么/不是什么：https://sd.blctek.com/what-is （产品全称 Sanitized_Data；不是 DataBorder、物理隔离数据隐站、网文换名或 ACG 涂黑）
+- 数据隐站是什么/不是什么：https://sd.blctek.com/what-is （产品全称 Seclus Data；不是 DataBorder、物理隔离数据隐站、网文换名或 ACG 涂黑）
 - 两个出口：https://sd.blctek.com/what-is/two-exits
 - 换名版 vs 涂黑版：https://sd.blctek.com/what-is/rename-vs-redact
 - AI 在换名版上能做什么：https://sd.blctek.com/what-is/ai-on-renamed

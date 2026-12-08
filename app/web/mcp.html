@@ -50,7 +50,7 @@
       </svg>
       <span class="brand__txt">
         <span class="brand__name">数据隐站</span>
-        <span class="brand__en">SANITIZED_DATA</span>
+        <span class="brand__en">SECLUS_DATA</span>
       </span>
     </a>
     <nav class="nav__links" aria-label="主导航">
@@ -217,7 +217,7 @@ restore_sanitize_file { "path": "D:\\回件.docx",
   <section id="config">
     <h2>配置（复制即用）</h2>
     <p class="muted" style="margin-bottom:8px">
-      安装版<b>不需要 Python</b>：<code>command</code> 指向 <code>Sanitized_Data_MCP.exe</code>，<code>args</code> 留空。
+      安装版<b>不需要 Python</b>：<code>command</code> 指向 <code>Seclus_Data_MCP.exe</code>，<code>args</code> 留空。
       把 JSON 合并进对应客户端的配置文件后，<b>完全重启客户端</b>。
       <b style="color:var(--seal);font-weight:400">路径要改成你自己的绝对路径（反斜杠写两个）。</b>
     </p>
@@ -231,7 +231,7 @@ restore_sanitize_file { "path": "D:\\回件.docx",
   "mcpServers": {
     "sanitized-data": {
       "type": "stdio",
-      "command": "C:\\Users\\<你>\\AppData\\Local\\Programs\\Sanitized_Data\\Sanitized_Data_MCP.exe",
+      "command": "C:\\Users\\<你>\\AppData\\Local\\Programs\\Seclus_Data\\Seclus_Data_MCP.exe",
       "args": [],
       "timeout": 60000
     }
@@ -253,7 +253,7 @@ restore_sanitize_file { "path": "D:\\回件.docx",
     </p>
     <div class="codewrap">
       <pre id="cfg-codex">[mcp_servers.sanitized-data]
-command = 'C:\Users\<你>\AppData\Local\Programs\Sanitized_Data\Sanitized_Data_MCP.exe'
+command = 'C:\Users\<你>\AppData\Local\Programs\Seclus_Data\Seclus_Data_MCP.exe'
 args = []
 startup_timeout_sec = 120
 tool_timeout_sec = 600
@@ -270,13 +270,13 @@ required = true</pre>
     <p class="muted" style="margin-bottom:10px">
       Claude Desktop：<code>%APPDATA%\Claude\claude_desktop_config.json</code>
       · macOS：<code>~/Library/Application Support/Claude/claude_desktop_config.json</code>
-      · Claude Code：<code>claude mcp add --transport stdio sanitized-data -- "C:\...\Sanitized_Data_MCP.exe"</code>
+      · Claude Code：<code>claude mcp add --transport stdio sanitized-data -- "C:\...\Seclus_Data_MCP.exe"</code>
     </p>
     <div class="codewrap">
       <pre id="cfg-claude">{
   "mcpServers": {
     "sanitized-data": {
-      "command": "C:\\Users\\<你>\\AppData\\Local\\Programs\\Sanitized_Data\\Sanitized_Data_MCP.exe",
+      "command": "C:\\Users\\<你>\\AppData\\Local\\Programs\\Seclus_Data\\Seclus_Data_MCP.exe",
       "args": []
     }
   }
@@ -293,7 +293,7 @@ required = true</pre>
   "mcpServers": {
     "sanitized-data": {
       "type": "stdio",
-      "command": "C:\\Users\\<你>\\AppData\\Local\\Programs\\Sanitized_Data\\Sanitized_Data_MCP.exe",
+      "command": "C:\\Users\\<你>\\AppData\\Local\\Programs\\Seclus_Data\\Seclus_Data_MCP.exe",
       "args": []
     }
   }
@@ -311,7 +311,7 @@ required = true</pre>
   "servers": {
     "sanitized-data": {
       "type": "stdio",
-      "command": "C:\\Users\\<你>\\AppData\\Local\\Programs\\Sanitized_Data\\Sanitized_Data_MCP.exe",
+      "command": "C:\\Users\\<你>\\AppData\\Local\\Programs\\Seclus_Data\\Seclus_Data_MCP.exe",
       "args": []
     }
   }
@@ -327,7 +327,7 @@ required = true</pre>
       <pre id="cfg-kimi">{
   "mcpServers": {
     "sanitized-data": {
-      "command": "C:\\Users\\<你>\\AppData\\Local\\Programs\\Sanitized_Data\\Sanitized_Data_MCP.exe",
+      "command": "C:\\Users\\<你>\\AppData\\Local\\Programs\\Seclus_Data\\Seclus_Data_MCP.exe",
       "args": [],
       "startupTimeoutMs": 30000,
       "toolTimeoutMs": 600000
@@ -370,7 +370,7 @@ python -X utf8 app\server\mcp_server.py</pre>
         <div>
           <h3>先确认服务本身能启动</h3>
           <pre><span class="c"># 安装版：直接运行（会等待 JSON-RPC 输入，Ctrl+C 退出）</span>
-"C:\Users\&lt;你&gt;\AppData\Local\Programs\Sanitized_Data\Sanitized_Data_MCP.exe"
+"C:\Users\&lt;你&gt;\AppData\Local\Programs\Seclus_Data\Seclus_Data_MCP.exe"
 
 <span class="c"># 源码版：</span>
 python -X utf8 app/server/mcp_server.py
@@ -474,7 +474,7 @@ python -X utf8 app/server/mcp_server.py
       <a href="/cases">案例</a>
     </div>
     <div class="footer__bottom mono">
-      <span>SANITIZED_DATA v1.5.5 · 四川步络骞科技有限公司</span>
+      <span>SECLUS_DATA v1.5.5 · 四川步络骞科技有限公司</span>
       <span>蜀ICP备19033433号 · 川B2-20261782 · contact@blctek.com</span>
       <span>最后更新 2026-11-30</span>
     </div>

@@ -1,4 +1,4 @@
-/* console-en.js — English UI layer for the Sanitized Data workbench (/en/app).
+/* console-en.js — English UI layer for the Seclus Data workbench (/en/app).
  *
  * app.js is the production engine and is NOT modified here. This file is a
  * UI-only translation layer: it watches the DOM (MutationObserver) and
@@ -14,7 +14,7 @@
   /* ─────────────── UI copy: exact whole-string matches ─────────────── */
   const D = {
     // ── shell / topbar / footer ──
-    '数据隐站': 'Sanitized Data',
+    '数据隐站': 'Seclus Data',
     '本机': 'Local',
     '投放': 'Drop', '识别': 'Detect', '对照': 'Compare', '交付': 'Deliver',
     '回件': 'Restore', '授权': 'Licence', '专注': 'Focus',
@@ -30,7 +30,7 @@
     '本机处理 · 未确认断网': 'On-device · network not confirmed off',
     '本机服务未连接': 'Local service not connected',
     '本机处理 · 不联网 · 不留存 · 不上传': 'On-device · No network · Not retained · Never uploaded',
-    '数据隐站 · 本机服务': 'Sanitized Data · Local service',
+    '数据隐站 · 本机服务': 'Seclus Data · Local service',
     '本机处理，文件不出这台机器。': 'On-device. The file does not leave this machine.',
 
     // ── licence chip / editions ──
@@ -105,8 +105,8 @@
     '按住 300 毫秒可透视原值': 'Hold for 300 ms to peek at the original',
     '已涂黑 · 与下载成品同一套矩形': 'Blacked out · same rectangles as the downloaded copy',
     '双击不脱敏': 'double-click to keep',
-    '隐站 · 输入副本': 'SANITIZED DATA · INPUT COPY',
-    '隐站 · 输出副本': 'SANITIZED DATA · OUTPUT COPY',
+    '隐站 · 输入副本': 'SECLUS DATA · INPUT COPY',
+    '隐站 · 输出副本': 'SECLUS DATA · OUTPUT COPY',
     '内部': 'INTERNAL',
     '已 隐 去 · 可 外 发': 'REDACTED · RELEASABLE',
     '已 隐 去': 'REDACTED',
@@ -183,7 +183,7 @@
     '仍不脱敏': 'Keep visible', '仍要导出': 'Export anyway',
     '已取消导出，原件没有被改动。': 'Export cancelled; the original was not changed.',
     '这份文件里有未脱敏的内嵌图片，当前版本不会自动处理它们。仍要导出吗？': 'This file contains embedded images that are not redacted. This version does not process them automatically. Export anyway?',
-    '本机没有接受「仍要导出」的确认，请重启隐站后再试。': 'The local service did not accept “Export anyway”. Restart Sanitized Data and try again.',
+    '本机没有接受「仍要导出」的确认，请重启隐站后再试。': 'The local service did not accept “Export anyway”. Restart Seclus Data and try again.',
     '已取消，这一处仍保持脱敏。': 'Cancelled; this item stays redacted.',
     '正在生成…': 'Generating…',
     '再点一次，确认导出 →': 'Click again to confirm the export →',
@@ -205,7 +205,7 @@
     '该行业规则包需要个人版及以上；请切换通用规则，或升级后使用。': 'This industry rule pack needs a personal licence or above. Switch to general rules or upgrade.',
     '当前任务还没处理完，请等它完成后再建下一个。': 'The current job is not finished. Wait before starting another.',
     '软件组件可能损坏，请使用官方安装包重新安装': 'A component may be damaged. Reinstall from the official installer.',
-    '连不上本机的隐站服务，请确认它还在运行。': 'Cannot reach the local Sanitized Data service. Check that it is still running.',
+    '连不上本机的隐站服务，请确认它还在运行。': 'Cannot reach the local Seclus Data service. Check that it is still running.',
     '本机处理时出了点问题，原件没有被改动。': 'Something went wrong locally; the original was not changed.',
     '处理时出了点问题，原件没有被改动。': 'Something went wrong during processing; the original was not changed.',
     '升级后可以继续处理这份文件。': 'Upgrade to keep processing this file.',
@@ -351,7 +351,7 @@
     [/^试用 · 剩 (\d+) 天$/, (m, n) => 'Trial · ' + n + ' days left'],
     [/^(.+) · 永久$/, (m, ed) => tr(ed) + ' · perpetual'],
     [/^(.+) · (.+) 到期$/, (m, ed, date) => tr(ed) + ' · expires ' + date],
-    [/^数据隐站 · v([\d.]+)$/, (m, v) => 'Sanitized Data · v' + v],
+    [/^数据隐站 · v([\d.]+)$/, (m, v) => 'Seclus Data · v' + v],
     // ── mode switches / accept / reject ──
     [/^已切换为「涂黑」形态。这 (\d+) 处一旦涂黑，就再也找不回来了。$/, (m, n) => 'Switched to Black bar. These ' + n + ' redactions can never be recovered once blacked out.'],
     [/^涂黑版不可还原：这 (\d+) 处一旦涂黑，就再也找不回来了。$/, (m, n) => 'The black-bar copy is irreversible: these ' + n + ' redactions can never be recovered once blacked out.'],
@@ -521,7 +521,7 @@
     const m = /^(.*) · 数据隐站$/.exec(title);
     if (m) {
       const head = String(m[1]).trim() === '对照台' ? 'Compare view' : m[1];
-      document.title = head + ' · Sanitized Data';
+      document.title = head + ' · Seclus Data';
     }
   }
 

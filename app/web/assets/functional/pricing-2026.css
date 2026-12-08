@@ -1,0 +1,313 @@
+/* Seclus Data · overseas pricing 2026-12
+   Scoped to /en/pricing only; domestic CNY pricing is untouched. */
+body.site-functional--pricing-2026 {
+  --p26-bg: #070708;
+  --p26-panel: #101012;
+  --p26-panel-2: #0B0B0C;
+  --p26-line: #2A2A2C;
+  --p26-line-soft: #1D1D1F;
+  --p26-fg: #F2EFE6;
+  --p26-fg-2: #B9B4AA;
+  --p26-fg-3: #8A857A;
+  --p26-lime: #C8FF3D;
+  --p26-red: #FF8A76;
+}
+body.site-functional--pricing-2026 .pricing-2026 {
+  width: min(1120px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 42px 0 54px;
+}
+body.site-functional--pricing-2026 .p26-eyebrow {
+  font-family: "IBM Plex Mono", "Consolas", monospace;
+  font-size: 10px;
+  letter-spacing: .16em;
+  color: var(--p26-lime);
+  text-transform: uppercase;
+}
+body.site-functional--pricing-2026 .p26-hero {
+  border-bottom: 1px solid var(--p26-line);
+  padding-bottom: 26px;
+  margin-bottom: 26px;
+}
+body.site-functional--pricing-2026 .p26-hero h1 {
+  margin: 12px 0 12px;
+  font-size: clamp(38px, 4.6vw, 58px);
+  line-height: 1.05;
+  letter-spacing: -.035em;
+  color: var(--p26-fg);
+  max-width: 13em;
+}
+body.site-functional--pricing-2026 .p26-hero .p26-sub {
+  margin: 0;
+  max-width: 42em;
+  color: var(--p26-fg-2);
+  font-size: 16px;
+  line-height: 1.7;
+}
+body.site-functional--pricing-2026 .p26-sub b { color: var(--p26-fg); }
+
+body.site-functional--pricing-2026 .p26-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  align-items: stretch;
+}
+body.site-functional--pricing-2026 .p26-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 250px;
+  padding: 20px 22px;
+  background: var(--p26-panel);
+  border: 1px solid var(--p26-line);
+  border-radius: 3px;
+}
+body.site-functional--pricing-2026 .p26-card--annual {
+  border-color: var(--p26-lime);
+  box-shadow: inset 0 1px 0 rgba(200, 255, 61, .28);
+}
+body.site-functional--pricing-2026 .p26-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+body.site-functional--pricing-2026 .p26-kicker {
+  font-family: "IBM Plex Mono", "Consolas", monospace;
+  font-size: 10px;
+  letter-spacing: .16em;
+  color: var(--p26-fg-3);
+  text-transform: uppercase;
+}
+body.site-functional--pricing-2026 .p26-badge {
+  font-family: "IBM Plex Mono", "Consolas", monospace;
+  font-size: 9px;
+  letter-spacing: .12em;
+  color: #070708;
+  background: var(--p26-lime);
+  padding: 4px 7px;
+  border-radius: 2px;
+}
+body.site-functional--pricing-2026 .p26-price {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 18px 0 2px;
+  color: var(--p26-fg);
+}
+body.site-functional--pricing-2026 .p26-price .cur {
+  font-size: 22px;
+  color: var(--p26-fg-2);
+  align-self: flex-start;
+  margin-top: 8px;
+}
+body.site-functional--pricing-2026 .p26-price b {
+  font-size: clamp(48px, 5vw, 62px);
+  line-height: .9;
+  letter-spacing: -.05em;
+  font-weight: 600;
+}
+body.site-functional--pricing-2026 .p26-price .per {
+  font-family: "IBM Plex Mono", "Consolas", monospace;
+  font-size: 11px;
+  color: var(--p26-fg-3);
+}
+body.site-functional--pricing-2026 .p26-card-sub {
+  margin: 8px 0 18px;
+  color: var(--p26-fg-2);
+  font-size: 12px;
+  line-height: 1.6;
+}
+body.site-functional--pricing-2026 .p26-card-sub b { color: var(--p26-fg); }
+body.site-functional--pricing-2026 .p26-actions {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+body.site-functional--pricing-2026 .p26-actions .btn {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 14px;
+  border-radius: 2px;
+  font-size: 12px;
+  text-decoration: none;
+}
+body.site-functional--pricing-2026 .btn.primary,
+body.site-functional--pricing-2026 .btn--signal {
+  background: var(--p26-lime);
+  border-color: var(--p26-lime);
+  color: #070708;
+}
+body.site-functional--pricing-2026 .btn.ghost,
+body.site-functional--pricing-2026 .btn--ghost {
+  background: transparent;
+  border: 1px solid var(--p26-line);
+  color: var(--p26-fg);
+}
+body.site-functional--pricing-2026 .btn.ghost:hover,
+body.site-functional--pricing-2026 .btn--ghost:hover {
+  border-color: var(--p26-lime);
+  color: var(--p26-lime);
+}
+body.site-functional--pricing-2026 .p26-card--buyout .p26-actions .btn.primary {
+  background: transparent;
+  border: 1px solid var(--p26-fg-2);
+  color: var(--p26-fg);
+}
+body.site-functional--pricing-2026 .p26-card--buyout .p26-actions .btn.primary:hover {
+  border-color: var(--p26-lime);
+  color: var(--p26-lime);
+}
+
+body.site-functional--pricing-2026 .p26-included {
+  margin-top: 18px;
+  padding: 18px 20px;
+  background: var(--p26-panel-2);
+  border: 1px solid var(--p26-line);
+  border-radius: 3px;
+}
+body.site-functional--pricing-2026 .p26-included h2 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--p26-fg);
+  letter-spacing: .01em;
+}
+body.site-functional--pricing-2026 .p26-included ul {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  padding: 0;
+  margin: 0;
+}
+body.site-functional--pricing-2026 .p26-included li {
+  color: var(--p26-fg-2);
+  font-size: 11px;
+  line-height: 1.7;
+}
+body.site-functional--pricing-2026 .p26-included li::before {
+  content: "✓";
+  color: var(--p26-lime);
+  margin-right: 7px;
+}
+
+body.site-functional--pricing-2026 .p26-faq {
+  margin-top: 26px;
+  border-top: 1px solid var(--p26-line);
+  padding-top: 22px;
+}
+body.site-functional--pricing-2026 .p26-faq h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+  letter-spacing: -.02em;
+  color: var(--p26-fg);
+}
+body.site-functional--pricing-2026 .p26-faq details {
+  border-bottom: 1px solid var(--p26-line-soft);
+  padding: 13px 0;
+}
+body.site-functional--pricing-2026 .p26-faq summary {
+  cursor: pointer;
+  list-style: none;
+  color: var(--p26-fg);
+  font-size: 13px;
+  font-weight: 500;
+}
+body.site-functional--pricing-2026 .p26-faq summary::-webkit-details-marker { display: none; }
+body.site-functional--pricing-2026 .p26-faq summary::after {
+  content: "+";
+  float: right;
+  color: var(--p26-fg-3);
+  font-family: "IBM Plex Mono", monospace;
+}
+body.site-functional--pricing-2026 .p26-faq details[open] summary::after { content: "−"; }
+body.site-functional--pricing-2026 .p26-faq p {
+  margin: 9px 0 0;
+  max-width: 48em;
+  color: var(--p26-fg-2);
+  font-size: 12px;
+  line-height: 1.75;
+}
+body.site-functional--pricing-2026 .p26-fine {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--p26-line);
+  color: #B9B4AA;
+  font-family: "IBM Plex Mono", "Consolas", monospace;
+  font-size: 10.5px;
+  line-height: 1.9;
+}
+body.site-functional--pricing-2026 .p26-fine a { color: var(--p26-fg-2); }
+
+@media (max-width: 760px) {
+  body.site-functional--pricing-2026 .pricing-2026 {
+    width: calc(100% - 30px);
+    padding-top: 28px;
+  }
+  body.site-functional--pricing-2026 .p26-grid { grid-template-columns: 1fr; gap: 12px; }
+  body.site-functional--pricing-2026 .p26-card { min-height: 0; padding: 18px; }
+  body.site-functional--pricing-2026 .p26-hero h1 { font-size: clamp(32px, 9vw, 42px); }
+  body.site-functional--pricing-2026 .p26-sub { font-size: 14px; }
+  body.site-functional--pricing-2026 .p26-price b { font-size: 48px; }
+  body.site-functional--pricing-2026 .p26-actions .btn { flex: 1 1 auto; }
+  body.site-functional--pricing-2026 .p26-included ul { display: block; }
+  body.site-functional--pricing-2026 .p26-included li { margin: 4px 0; }
+}
+
+/* Buyout must stay quieter than the recommended annual card. */
+body.site-functional--pricing-2026 .p26-card--buyout .p26-actions .btn.primary {
+  background: transparent !important;
+  border: 1px solid var(--p26-fg-2) !important;
+  color: var(--p26-fg) !important;
+}
+body.site-functional--pricing-2026 .p26-card--buyout .p26-actions .btn.primary:hover {
+  border-color: var(--p26-lime) !important;
+  color: var(--p26-lime) !important;
+}
+/* Footer repair: license.css makes .footer a flex row and site-functional leaves
+   light text on paper. Restore the intended full-width black band + readable ink footer. */
+body.site-functional--pricing-2026 .footer--v5 {
+  display: block !important;
+  background: #F2EFE6 !important;
+  color: #17130F !important;
+  border-top: 1px solid #D8CBB2 !important;
+  padding: 0 0 24px !important;
+}
+body.site-functional--pricing-2026 .footer--v5 .shell { display: block !important; }
+body.site-functional--pricing-2026 .footer--v5 .footer-band {
+  width: 100% !important;
+  background: #070708 !important;
+  border-color: #2A2A2C !important;
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  grid-template-areas: "a b" "zh zh" !important;
+  padding: 44px var(--pad) 40px !important;
+  gap: 6px 32px !important;
+}
+body.site-functional--pricing-2026 .footer--v5 .footer-band__big { color: #F2EFE6 !important; }
+body.site-functional--pricing-2026 .footer--v5 .footer-band__big--lime { color: #C8FF3D !important; }
+body.site-functional--pricing-2026 .footer--v5 .footer-band__zh { color: #8A857A !important; }
+body.site-functional--pricing-2026 .footer--v5 .footer__top { color: #17130F !important; }
+body.site-functional--pricing-2026 .footer--v5 .footer__tag { color: #4E4638 !important; }
+body.site-functional--pricing-2026 .footer--v5 .footer__col h4 { color: #6B6355 !important; }
+body.site-functional--pricing-2026 .footer--v5 .footer__col a { color: #2F2B24 !important; }
+body.site-functional--pricing-2026 .footer--v5 .footer__col a:hover { color: #6C7F18 !important; }
+body.site-functional--pricing-2026 .footer--v5 .footer__more { border-top-color: #D8CBB2 !important; }
+body.site-functional--pricing-2026 .footer--v5 .footer__more a { color: #4E4638 !important; }
+body.site-functional--pricing-2026 .footer--v5 .footer__bottom { color: #5D5344 !important; border-top-color: #D8CBB2 !important; }
+body.site-functional--pricing-2026 .footer--v5 .btn--ghost { color: #17130F !important; border-color: #B9AC94 !important; }
+body.site-functional--pricing-2026 .footer--v5 .btn--ghost:hover { color: #6C7F18 !important; border-color: #6C7F18 !important; }
+
+@media (max-width: 760px) {
+  body.site-functional--pricing-2026 .footer--v5 .footer-band {
+    grid-template-columns: 1fr !important;
+    grid-template-areas: "a" "b" "zh" !important;
+    padding: 28px var(--pad) 24px !important;
+  }
+  body.site-functional--pricing-2026 .footer--v5 .footer-band__big { font-size: 40px !important; }
+  body.site-functional--pricing-2026 .footer--v5 .footer-band__big--lime { text-align: left !important; }
+}
+

@@ -7,20 +7,20 @@
 <link rel="preload" href="/assets/fonts/SpaceGrotesk-500.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/IBMPlexMono-400.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.className += " js";</script>
-<title>MCP · Sanitized Data</title>
-<meta name="description" content="Sanitized Data local MCP service: 16 sanitize and restore tools. The model only receives the processed copy.">
+<title>MCP · Seclus Data</title>
+<meta name="description" content="Seclus Data local MCP service: 16 sanitize and restore tools. The model only receives the processed copy.">
 <link rel="canonical" href="https://sd.blctek.com/en/mcp">
 <link rel="alternate" hreflang="zh-CN" href="https://sd.blctek.com/mcp">
 <link rel="alternate" hreflang="en" href="https://sd.blctek.com/en/mcp">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Sanitized Data">
-<meta property="og:title" content="MCP · Sanitized Data">
-<meta property="og:description" content="Sanitized Data local MCP service: 16 sanitize and restore tools. The model only receives the processed copy.">
+<meta property="og:site_name" content="Seclus Data">
+<meta property="og:title" content="MCP · Seclus Data">
+<meta property="og:description" content="Seclus Data local MCP service: 16 sanitize and restore tools. The model only receives the processed copy.">
 <meta property="og:url" content="https://sd.blctek.com/en/mcp">
 <meta property="og:image" content="https://sd.blctek.com/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="MCP · Sanitized Data">
-<meta name="twitter:description" content="Sanitized Data local MCP service: 16 sanitize and restore tools. The model only receives the processed copy.">
+<meta name="twitter:title" content="MCP · Seclus Data">
+<meta name="twitter:description" content="Seclus Data local MCP service: 16 sanitize and restore tools. The model only receives the processed copy.">
 <meta name="twitter:image" content="https://sd.blctek.com/og.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/fonts.css">
@@ -36,7 +36,7 @@
 <div class="grain" aria-hidden="true"></div>
 <header class="nav">
   <div class="shell nav__in">
-    <a class="brand" href="/en/" aria-label="Sanitized Data home">
+    <a class="brand" href="/en/" aria-label="Seclus Data home">
       <svg class="brand__mark" viewBox="0 0 28 28" aria-hidden="true">
         <rect x="0" y="0" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.4"/>
         <rect x="5" y="6" width="11" height="3" fill="#C8FF3D"/>
@@ -44,7 +44,7 @@
         <rect x="5" y="18" width="13" height="3" fill="currentColor" opacity=".55"/>
       </svg>
       <span class="brand__txt">
-        <span class="brand__name">Sanitized Data</span>
+        <span class="brand__name">Seclus Data</span>
         <span class="brand__en">LOCAL REDACTION</span>
       </span>
     </a>
@@ -190,7 +190,7 @@ restore_sanitize_file { "path": "D:\\returned.docx",
   <section>
     <h2>Who can connect? Check your client type first</h2>
     <p class="muted" style="max-width:860px;margin-bottom:22px">
-      The Sanitized Data MCP is a <b>local stdio service</b>: it can only connect to desktop / CLI / IDE agents that can
+      The Seclus Data MCP is a <b>local stdio service</b>: it can only connect to desktop / CLI / IDE agents that can
       launch a local process. Web versions, mobile apps and cloud agents have no local process channel — use the
       “manual mode” there.
     </p>
@@ -206,7 +206,7 @@ restore_sanitize_file { "path": "D:\\returned.docx",
       <div class="card">
         <div class="ico">MANUAL</div>
         <h3>Web / mobile / cloud</h3>
-        <p>Web chat and mobile apps: redact with Sanitized Data first, then upload or send the exported rename copy.</p>
+        <p>Web chat and mobile apps: redact with Seclus Data first, then upload or send the exported rename copy.</p>
         <p class="muted">These products do not expose a local process entry point; this is not a configuration problem.</p>
       </div>
     </div>
@@ -231,7 +231,7 @@ restore_sanitize_file { "path": "D:\\returned.docx",
   <section id="config">
     <h2>Configuration (copy and use)</h2>
     <p class="muted" style="margin-bottom:8px">
-      The installer <b>does not need Python</b>: <code>command</code> points to <code>Sanitized_Data_MCP.exe</code>,
+      The installer <b>does not need Python</b>: <code>command</code> points to <code>Seclus_Data_MCP.exe</code>,
       <code>args</code> stays empty. Merge the JSON into the client's config file, then <b>fully restart the client</b>.
       <b style="color:var(--seal);font-weight:400">Change the path to your own absolute path (double the backslashes in JSON).</b>
     </p>
@@ -245,7 +245,7 @@ restore_sanitize_file { "path": "D:\\returned.docx",
   "mcpServers": {
     "sanitized-data": {
       "type": "stdio",
-      "command": "C:\\Users\\&lt;you&gt;\\AppData\\Local\\Programs\\Sanitized_Data\\Sanitized_Data_MCP.exe",
+      "command": "C:\\Users\\&lt;you&gt;\\AppData\\Local\\Programs\\Seclus_Data\\Seclus_Data_MCP.exe",
       "args": [],
       "timeout": 60000
     }
@@ -270,7 +270,7 @@ restore_sanitize_file { "path": "D:\\returned.docx",
     </p>
     <div class="codewrap">
       <pre id="cfg-codex">[mcp_servers.sanitized-data]
-command = 'C:\Users\&lt;you&gt;\AppData\Local\Programs\Sanitized_Data\Sanitized_Data_MCP.exe'
+command = 'C:\Users\&lt;you&gt;\AppData\Local\Programs\Seclus_Data\Seclus_Data_MCP.exe'
 args = []
 startup_timeout_sec = 120
 tool_timeout_sec = 600
@@ -290,13 +290,13 @@ required = true</pre>
     <p class="muted" style="margin-bottom:10px">
       Claude Desktop: <code>%APPDATA%\Claude\claude_desktop_config.json</code>
       · macOS: <code>~/Library/Application Support/Claude/claude_desktop_config.json</code>
-      · Claude Code: <code>claude mcp add --transport stdio sanitized-data -- "C:\...\Sanitized_Data_MCP.exe"</code>
+      · Claude Code: <code>claude mcp add --transport stdio sanitized-data -- "C:\...\Seclus_Data_MCP.exe"</code>
     </p>
     <div class="codewrap">
       <pre id="cfg-claude">{
   "mcpServers": {
     "sanitized-data": {
-      "command": "C:\\Users\\&lt;you&gt;\\AppData\\Local\\Programs\\Sanitized_Data\\Sanitized_Data_MCP.exe",
+      "command": "C:\\Users\\&lt;you&gt;\\AppData\\Local\\Programs\\Seclus_Data\\Seclus_Data_MCP.exe",
       "args": []
     }
   }
@@ -313,7 +313,7 @@ required = true</pre>
   "mcpServers": {
     "sanitized-data": {
       "type": "stdio",
-      "command": "C:\\Users\\&lt;you&gt;\\AppData\\Local\\Programs\\Sanitized_Data\\Sanitized_Data_MCP.exe",
+      "command": "C:\\Users\\&lt;you&gt;\\AppData\\Local\\Programs\\Seclus_Data\\Seclus_Data_MCP.exe",
       "args": []
     }
   }
@@ -331,7 +331,7 @@ required = true</pre>
   "servers": {
     "sanitized-data": {
       "type": "stdio",
-      "command": "C:\\Users\\&lt;you&gt;\\AppData\\Local\\Programs\\Sanitized_Data\\Sanitized_Data_MCP.exe",
+      "command": "C:\\Users\\&lt;you&gt;\\AppData\\Local\\Programs\\Seclus_Data\\Seclus_Data_MCP.exe",
       "args": []
     }
   }
@@ -347,7 +347,7 @@ required = true</pre>
       <pre id="cfg-kimi">{
   "mcpServers": {
     "sanitized-data": {
-      "command": "C:\\Users\\&lt;you&gt;\\AppData\\Local\\Programs\\Sanitized_Data\\Sanitized_Data_MCP.exe",
+      "command": "C:\\Users\\&lt;you&gt;\\AppData\\Local\\Programs\\Seclus_Data\\Seclus_Data_MCP.exe",
       "args": [],
       "startupTimeoutMs": 30000,
       "toolTimeoutMs": 600000
@@ -392,7 +392,7 @@ python -X utf8 app\server\mcp_server.py</pre>
       confirm explicitly in the conversation, then let the agent retry with the token.
       <br>• <b>DSH</b>: measured MCP tool round-trips 4–427 ms (small tools 4–93 ms), <code>toolCallTimeoutMs=600000</code>
       (600 s); tool cards / plugin proxying are part of the DSH plugin layer and are counted separately from the MCP path.
-      <br>• <b>Workbench deep link prerequisites</b>: the Sanitized Data Web service must be running and MCP must share
+      <br>• <b>Workbench deep link prerequisites</b>: the Seclus Data Web service must be running and MCP must share
       the same data directory as Web (same directory in the installer; for source/dev point
       <code>YINZHAN_DATA_DIR</code> at the Web data directory). Otherwise <code>workbench_available=false</code> with
       start-up guidance is returned.
@@ -406,7 +406,7 @@ python -X utf8 app\server\mcp_server.py</pre>
         <div>
           <h3>First confirm the service starts</h3>
           <pre><span class="c"># installer: run it directly (it waits for JSON-RPC input, Ctrl+C to quit)</span>
-"C:\Users\&lt;you&gt;\AppData\Local\Programs\Sanitized_Data\Sanitized_Data_MCP.exe"
+"C:\Users\&lt;you&gt;\AppData\Local\Programs\Seclus_Data\Seclus_Data_MCP.exe"
 
 <span class="c"># source build:</span>
 python -X utf8 app/server/mcp_server.py
@@ -488,7 +488,7 @@ python -X utf8 app/server/mcp_server.py
   </div>
 
   <p class="muted" style="margin-top:26px">
-    De-identification is not anonymisation; Sanitized Data does not issue compliance conclusions. Files are processed
+    De-identification is not anonymisation; Seclus Data does not issue compliance conclusions. Files are processed
     on your machine and are not uploaded by the product.
   </p>
 </div>
@@ -555,7 +555,7 @@ function fallback(text, done) {
       <a href="/en/cases">Cases</a>
     </div>
     <div class="footer__bottom mono">
-      <span>SANITIZED_DATA v1.5.5 · Sichuan Buluoqian Technology Co., Ltd.</span>
+      <span>SECLUS_DATA v1.5.5 · Sichuan Buluoqian Technology Co., Ltd.</span>
       <span>ICP: 蜀ICP备19033433号 · 川B2-20261782 · contact@blctek.com</span>
       <span>Last updated 2026-12-01</span>
     </div>
