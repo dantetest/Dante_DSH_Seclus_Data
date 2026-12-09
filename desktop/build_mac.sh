@@ -34,8 +34,9 @@ echo "== 安装依赖"
 "$PY" -m pip install --upgrade pip
 "$PY" -m pip install --only-binary=:all: --timeout 60 --retries 3 \
   -r desktop/requirements-desktop.txt pyinstaller
-# pywebview 依赖 proxy_tools（PyPI 仅 sdist），单独装
-"$PY" -m pip install --no-build-isolation --timeout 60 --retries 3 "pywebview>=5.0"
+# extract-msg / pywebview 依赖链含仅 sdist 的纯 Python 包（red-black-tree-mod /
+# proxy_tools），单独装，避免 --only-binary 把整次解析判死。
+"$PY" -m pip install --timeout 60 --retries 3 "extract-msg>=0.48" "pywebview>=5.0"
 
 echo "== 图标"
 "$PY" desktop/assets/make_icons.py

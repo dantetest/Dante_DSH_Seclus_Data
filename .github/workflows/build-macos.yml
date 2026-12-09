@@ -57,10 +57,10 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install --only-binary=:all: --timeout 60 --retries 3 \
             -r desktop/requirements-desktop.txt pyinstaller
-          # pywebview 依赖 proxy_tools（PyPI 仅 sdist），单独装，避免
-          # --only-binary 把整次解析判死；proxy_tools 是纯 Python，构建无风险。
-          python -m pip install --no-build-isolation --timeout 60 --retries 3 \
-            "pywebview>=5.0"
+          # extract-msg / pywebview 的依赖链里有 PyPI 仅 sdist 的纯 Python 包
+          # （red-black-tree-mod / proxy_tools），单独装，避免 --only-binary
+          # 把整次解析判死；纯 Python 构建无编译风险。
+          python -m pip install --timeout 60 --retries 3 "extract-msg>=0.48" "pywebview>=5.0"
       - name: 版本号 + 图标
         run: |
           echo "APP_VERSION=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_ENV"
@@ -127,10 +127,10 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install --only-binary=:all: --timeout 60 --retries 3 \
             -r desktop/requirements-desktop.txt pyinstaller
-          # pywebview 依赖 proxy_tools（PyPI 仅 sdist），单独装，避免
-          # --only-binary 把整次解析判死；proxy_tools 是纯 Python，构建无风险。
-          python -m pip install --no-build-isolation --timeout 60 --retries 3 \
-            "pywebview>=5.0"
+          # extract-msg / pywebview 的依赖链里有 PyPI 仅 sdist 的纯 Python 包
+          # （red-black-tree-mod / proxy_tools），单独装，避免 --only-binary
+          # 把整次解析判死；纯 Python 构建无编译风险。
+          python -m pip install --timeout 60 --retries 3 "extract-msg>=0.48" "pywebview>=5.0"
       - name: 版本号 + 图标
         run: |
           echo "APP_VERSION=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_ENV"
