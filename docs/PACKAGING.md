@@ -1,0 +1,141 @@
+# Seclus Data 桌面安装包 · 构建手册
+
+> 版本单一真相源：仓库根 `VERSION`（当前 `3.0.55`）。
+> 本文件记录 2026-12-09 首次建立 V3 桌面安装包的做法、产物位置与已知限制。
+> 范围：本文件只讲**打包/发布**；产品与站点见 `README.md`、`docs/PUBLIC_DEPLOY.md`。
+
+---
+
+## 0. 目录与角色
+
+| 路径 | 作用 |
+|---|---|
+| `VERSION` | 版本号（Windows 安装包、macOS `CFBundleShortVersionString`、CI 全读它） |
+| `desktop/main.py` | 桌面启动器（单实例、pywebview 窗口、用户数据目录、`--serve-only`/`--diagnose`） |
+| `desktop/worker_entry.py` | 打包版 worker console 入口（`--daemon` / `--watchdog` / `--once`） |
+| `desktop/app.spec` | PyInstaller 配置（Windows onedir + macOS `.app`） |
+| `desktop/requirements-desktop.txt` | 打包运行时依赖（许可干净集） |
+| `desktop/build_win.ps1` | Windows 一键构建（绿色版 + Inno 安装包 + 自检） |
+| `desktop/installer.iss` | Inno Setup 7 安装包脚本 |
+| `desktop/build_mac.sh` | 真 Mac 上的手工构建（无 GitHub 时用） |
+| `.github/workflows/build-macos.yml` | GitHub Actions 双架构 DMG（arm64 + x64） |
+| `desktop/smoke_check.py` | 构建后冒烟 + E2E（上传→检测→导出） |
+| `out/desktop/` | 构建日志、绿色版 ZIP（gitignored） |
+| `dist_installer/` | 安装包与 SHA256 清单（gitignored） |
+
+---
+
+## 1. 产物与命名
+
+| 平台 | 产物 | 命名 |
+|---|---|---|
+| Windows 安装包 | Inno Setup exe | `dist_installer/Seclus_Data_Setup_<ver>_x64.exe` |
+| Windows 绿色版 | zip | `out/desktop/Seclus_Data-<ver>-win64-portable.zip` |
+| Windows onedir | 目录 | `dist/Seclus_Data/`（`Seclus_Data.exe` + `Seclus_Data_Worker.exe`） |
+| macOS arm64 | DMG | `Seclus_Data-<ver>-arm64.dmg`（CI artifact `macos-arm64`） |
+| macOS x64 | DMG | `Seclus_Data-<ver>-x64.dmg`（CI artifact `macos-x64`） |
+| 校验 | txt | `SHA256SUMS-<ver>.txt` / `SHA256SUMS-macos-<arch>.txt` |
+
+安装落位（Windows）：`%LOCALAPPDATA%\Programs\Seclus_Data`；用户数据：
+`%LOCALAPPDATA%\Seclus_Data\data`（卸载保留）。
+macOS 用户数据：`~/Library/Application Support/Seclus_Data/data`。
+
+---
+
+## 2. 构建前的事实（本次确认）
+
+1. **Windows 可以在本机构建**；**macOS 不能在 Windows 上出包**（PyInstaller 不跨平台，
+   DMG 还要 `codesign` + `hdiutil`）→ 走 GitHub Actions。
+2. **V3 不需要 PyMuPDF/AGPL**：PDF 用 pikepdf/pypdf/pypdfium2，OCR 用 rapidocr +
+   onnxruntime，视觉启发式用 OpenCV；打包排除 `torch/transformers/rfdetr/mediapipe`
+   （如需 PyTorch 视觉模型包，另做发行版，包体会 +1 GB）。
+3. **OCR 模型**：简体走 `rapidocr` wheel 内置 PP-OCRv6；繁体模型
+   `engine/zy_v3/models/ocr/chinese_cht`（LFS，约 11 MB）随包。`ppocrv5_server`
+   两个大模型（165 MB）只有 `ZY_V3_OCR_PROFILE=v5` 才用，默认不进包。
+4. **frozen 模式三处适配**（已改）：
+   - `app/server.py`：`ROOT` 取 `sys._MEIPASS`；新增 `create_server()`；
+     `V3_DATA_DIR` 决定用户数据目录；`/api/health` 增加 `version/ocr/desktop`；
+   - `app/daemon_pool.py`：打包版 spawn 同目录 `Seclus_Data_Worker --daemon`；
+   - `app/worker.py` / `app/worker_daemon.py`：frozen 路径按 `_MEIPASS` 解析。
+5. 桌面版 `ZY_V3_VISUAL_MODELS=0`（默认），人脸回退 OpenCV Haar；印章/签名走
+   `visual.py` 的 CV 启发式（红章连通域 + 墨迹团块）。
+
+---
+
+## 3. Windows：一条命令
+
+```powershell
+cd D:\DSH_DESKTOP_WORKSPACE\V3_APP
+powershell -NoProfile -ExecutionPolicy Bypass -File desktop\build_win.ps1
+```
+
+脚本 8 步（失败即停）：
+
+1. 依赖检查 `desktop/check_deps.py`（缺则 pip 装 `desktop/requirements-desktop.txt`）；
+2. 从 `app/web/assets/brand-final/logo-256.png` 重生成 `desktop/assets/app.ico|icns`；
+3. `PyInstaller --clean --noconfirm desktop/app.spec`；
+4. 布局断言：双 exe、web 文件数、`_backup_*`=0、规则包、繁体 OCR 模型；
+5. **解压实跑自检**：`Seclus_Data.exe --serve-only` → `/api/health`（版本/OCR）
+   → `desktop/smoke_check.py --e2e`（上传→检测→导出人类版）；
+6. 绿色版 ZIP（有 7-Zip 用 7z，否则 Compress-Archive）；
+7. Inno Setup 7 → `dist_installer\Seclus_Data_Setup_<ver>_x64.exe`；
+8. SHA256 清单。
+
+可选：`-SkipInstall`（跳过 pip）、`-SkipE2E`（跳过 E2E）、`-TestInstaller`（装→跑→卸
+端到端；必须从 `%TEMP%` 跑安装包，工作区内直接跑会被 ACL 拦成 exit 1）。
+
+日志：`out/desktop/build-win-<时间戳>.log`。
+
+---
+
+## 4. macOS：GitHub Actions
+
+仓库：`https://github.com/dantetest/Dante_DSH_Seclus_Data`（public，默认分支 `main`）。
+
+```powershell
+cd D:\DSH_DESKTOP_WORKSPACE\V3_APP
+git push github HEAD:refs/heads/main        # 首次推送（含 LFS 模型）
+```
+
+触发（workflow 只在手动 dispatch / 打 tag 时跑）：GitHub → Actions →
+`build-desktop-macos` → Run workflow（branch `main`）；或打 `v*` tag 自动挂 Release。
+
+也可用 API（`gh` 未安装时）：
+
+```powershell
+$tok = "<GitHub token，Windows 凭据管理器 git:https://github.com>"
+$h = @{ Authorization = "token $tok"; Accept = "application/vnd.github+json" }
+Invoke-RestMethod -Method Post `
+  -Uri "https://api.github.com/repos/dantetest/Dante_DSH_Seclus_Data/actions/workflows/build-macos.yml/dispatches" `
+  -Headers $h -Body '{"ref":"main"}'
+```
+
+- `macos-15` = arm64；`macos-15-intel` = x64（2026-10 runner 口径；标签变了按报错换）。
+- 模型：`checkout` 时 `lfs: false`，只 `git lfs pull --include="engine/zy_v3/models/ocr/chinese_cht/**"`
+  （省 LFS 带宽；视觉权重不进包）。
+- 每个 job：pip（`--only-binary`）→ PyInstaller → **ad-hoc 签名** → `hdiutil` DMG →
+  `--serve-only` 冒烟 + E2E → `upload-artifact`。
+- **未公证**：用户首次打开会被 Gatekeeper 拦截 → 右键「打开」，或
+  `xattr -dr com.apple.quarantine "/Applications/Seclus Data.app"`。
+
+真 Mac 手工构建：`bash desktop/build_mac.sh`（产物同命名，`<arch>` 取本机）。
+
+---
+
+## 5. 发布前检查（每次）
+
+- [ ] `VERSION` 与发布说明/下载页/`latest.json` 一致；
+- [ ] Windows：安装包 E2E 通过（装→启动→`/api/health`→卸载 0 残留）；
+- [ ] macOS：双 DMG 的 SHA256 与 `SHA256SUMS-macos.txt` 一致；
+- [ ] 上传到站点 `/dl/*` 与 `/updates/*` 后，下载页声明的体积/SHA 与实际一致；
+- [ ] 未签名/未公证、包内不含 PyTorch 视觉模型两条写进 Release 说明。
+
+## 6. 已知限制
+
+1. **Windows 未代码签名**：SmartScreen「未知发布者」；正式分发前买 OV/EV 证书。
+2. **macOS 只有 ad-hoc 签名、未公证**：首次需右键打开 / `xattr -dr`。
+3. **桌面版不含 PyTorch 视觉模型包**：印章/签名只有 CV 启发式候选，人脸用 OpenCV Haar；
+   如需模型路径，另做 full 发行版（+250 MB 权重 + torch 运行时）。
+4. 桌面版不含 `ppocrv5_server` 大模型：`ZY_V3_OCR_PROFILE=v5` 在包内会回退 v6。
+5. 首启需解包/写用户目录/预热 OCR，冷启动约 5–10 秒。
+6. 包内 `app/web` 已剔除 `_backup_*` 与 `downloads/`（旧安装包），但营销页仍在（桌面窗口默认开 `/app/`）。

@@ -33,7 +33,9 @@ echo "== Seclus Data desktop · version $VERSION · arch $ARCH"
 echo "== 安装依赖"
 "$PY" -m pip install --upgrade pip
 "$PY" -m pip install --only-binary=:all: --timeout 60 --retries 3 \
-  -r desktop/requirements-desktop.txt pyinstaller pywebview
+  -r desktop/requirements-desktop.txt pyinstaller
+# pywebview 依赖 proxy_tools（PyPI 仅 sdist），单独装
+"$PY" -m pip install --no-build-isolation --timeout 60 --retries 3 "pywebview>=5.0"
 
 echo "== 图标"
 "$PY" desktop/assets/make_icons.py

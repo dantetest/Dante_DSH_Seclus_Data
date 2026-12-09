@@ -1,4 +1,4 @@
-﻿# Seclus Data (V3) · Windows desktop build
+# Seclus Data (V3) · Windows desktop build
 #
 #    powershell -NoProfile -ExecutionPolicy Bypass -File desktop\build_win.ps1
 #    powershell ... -File desktop\build_win.ps1 -SkipInstall -TestInstaller
@@ -127,7 +127,9 @@ try {
 
     # ── 5. 解压实跑自检 ────────────────────────────────────
     Write-Step "5/8 解压实跑自检（health + E2E 脱敏）"
-    $ProbeDir = Join-Path $env:TEMP "seclus_build_probe"
+    # 注意：本机 DSH 沙箱下，位于工作区内的新 exe 只能写工作区路径，
+    # 所以 probe 目录必须放仓库内（out\desktop\_probe），不能用 %TEMP%。
+    $ProbeDir = Join-Path $Root "out\desktop\_probe"
     Remove-Item $ProbeDir -Recurse -Force -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force -Path $ProbeDir | Out-Null
     $ProbeData = Join-Path $ProbeDir "data"

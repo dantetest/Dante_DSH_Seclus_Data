@@ -377,7 +377,15 @@ def main(argv: list[str] | None = None) -> int:
         data_dir = Path(opts["data_dir"]).expanduser().resolve()
     else:
         data_dir = Path(os.environ.get("V3_DATA_DIR") or _default_data_dir()).expanduser()
-    data_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        data_dir.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        # 受限环境（只读 profile / 沙箱）兜底：退到系统临时目录并记日志
+        import tempfile
+        fallback = Path(tempfile.gettempdir()) / "Seclus_Data" / "data"
+        fallback.mkdir(parents=True, exist_ok=True)
+        _log(fallback, f"数据目录不可写 {data_dir!r}（{exc!r}），改用 {fallback}")
+        data_dir = fallback
 
     if opts["diagnose"]:
         return _diagnose(data_dir)
