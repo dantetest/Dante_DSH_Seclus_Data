@@ -139,3 +139,51 @@ Invoke-RestMethod -Method Post `
 4. 桌面版不含 `ppocrv5_server` 大模型：`ZY_V3_OCR_PROFILE=v5` 在包内会回退 v6。
 5. 首启需解包/写用户目录/预热 OCR，冷启动约 5–10 秒。
 6. 包内 `app/web` 已剔除 `_backup_*` 与 `downloads/`（旧安装包），但营销页仍在（桌面窗口默认开 `/app/`）。
+
+---
+
+## 7. 2026-12-09 首次构建结果（v3.0.55）
+
+### 7.1 Windows（本机，Windows 10 x64）
+
+| 产物 | 大小 | SHA-256 |
+|---|---|---|
+| `dist_installer/Seclus_Data_Setup_3.0.55_x64.exe` | 186.99 MB | `923B60B48FDE9BEA1B0BC4B41B82CC174EFE80AD8B4960B6E150B729F59117CB` |
+| `out/desktop/Seclus_Data-3.0.55-win64-portable.zip` | 219.47 MB | `54C3EE5738401ABD92373B4B767CEDAD68240458B3B8A639EC6CCABC12CC316D` |
+
+- onedir：399.9 MB / 1828 文件；web 177 文件、`_backup_`=0、`downloads`=0；规则 14 文件；繁体 OCR 模型在包内。
+- 绿色版 ZIP：2150 条目，双 exe、`_internal/app/web/index.html`、13 个 YAML + 机构词典、cht 模型齐全。
+- 无头自检（dist 内 exe `--serve-only`）：`/api/health` → `version=3.0.55 / ocr=true / net=blocked`；
+  E2E：上传→建 job→`stage=ready`，检出 PERSON/ORG/CN_PHONE/EMAIL 4 个实体；导出人类版 `residual=0`。
+- 安装包 E2E（安装包复制到 `%TEMP%` 执行）：安装 exit 0、落地 1831 文件 / 404.6 MB、
+  已安装程序 `/api/health` OK + `smoke_check` exit 0、静默卸载 exit 0、**0 残留**。
+- 安装包未签名：SmartScreen 会显示「未知发布者」。
+
+### 7.2 macOS（GitHub Actions run `48326131853`，双 job 均 success）
+
+| 产物 | 大小 | SHA-256 |
+|---|---|---|
+| `Seclus_Data-3.0.55-arm64.dmg` | 196.18 MB（205,706,664 B） | `baebb3b529dfbcf7ad70d96c11790430aa9a9e23547761048dd88ceda32a0a6e` |
+| `Seclus_Data-3.0.55-x64.dmg` | 218.64 MB（229,259,575 B） | `9eb6445b802b3c77a2626807c211afc5290046b60feefe2c17222d933b4892b0` |
+
+- runners：`macos-15`（arm64）/ `macos-15-intel`（x64）；LFS 只拉 `chinese_cht`（约 11 MB）。
+- CI 内每架构都跑了 `--serve-only` 冒烟 + E2E：`health.version=3.0.55 / ocr=true`，
+  上传→检测→导出通过（E2E 时 `V3_PAYWALL=0`）。
+- ad-hoc 签名、未公证。DMG 已下载到 `out/desktop/macos-3.0.55/`，SHA-256 与 CI 清单一致，
+  UDIF 尾部 `koly` 校验通过。
+
+### 7.3 本次踩坑（下次直接照做）
+
+1. `--only-binary=:all:` 会被 **extract-msg → red-black-tree-mod**、**pywebview → proxy_tools**
+   两个「仅 sdist 的纯 Python 包」卡死 → 二进制依赖与这两个包分开装（已写进 workflow / build_mac.sh）。
+2. GitHub Actions **artifact 下载**会 302 到 Azure blob；把 `Authorization` 头带到重定向会 403
+   → 用 `requests`（跨域重定向自动去掉 Authorization）或自定义 redirect handler。
+3. macOS CI 里 smoke 的环境变量要 `export` 给**被测 app 进程**（否则 paywall=1 → E2E 402），
+   不能只写在 `python smoke_check.py` 前。
+4. 本机 DSH 沙箱下，**工作区内新建的 exe 只能写工作区路径**（写 `%TEMP%` 会 WinError 5）
+   → build 自检 probe 目录用 `out\desktop\_probe`；安装包 E2E 先把 setup 复制到 `%TEMP%` 再执行。
+5. Windows PowerShell 5.1 读 **无 BOM 的 UTF-8 非 ASCII** 脚本会解析失败
+   → `build_win.ps1` / `installer.iss` 保持纯 ASCII（本文件已注明）。
+6. `.app` 内的双架构 exe 位置：`Contents/MacOS/Seclus_Data` 与 `Seclus_Data_Worker`；
+   `sys._MEIPASS` 指向 `Contents/Frameworks`。
+

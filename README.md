@@ -54,6 +54,10 @@ http://127.0.0.1:8771/
 - 便携包：
   - `packaging\build.ps1` → `packaging\dist\V3_APP.zip`
   - `packaging\install.ps1` 安装到本地目录
+- 桌面安装包（Windows exe / 绿色版 / macOS DMG）：见 `docs/PACKAGING.md`
+  - `desktop\build_win.ps1` → `dist_installer\Seclus_Data_Setup_<ver>_x64.exe` + 绿色版 ZIP
+  - `.github/workflows/build-macos.yml` → macOS arm64/x64 DMG（GitHub Actions）
+  - 版本单一来源：仓库根 `VERSION`
 
 ## 端口
 
