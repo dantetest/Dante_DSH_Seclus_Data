@@ -76,13 +76,14 @@ jobs:
         run: |
           DATA_DIR="$RUNNER_TEMP/seclus-data"
           rm -rf "$DATA_DIR"
+          # env 必须同时作用于被测 app 与 smoke_check
+          export V3_APP_PORT=18771 V3_APP_HOST=127.0.0.1 V3_DATA_DIR="$DATA_DIR"
+          export V3_PAYWALL=0 V3_WORKER_DAEMON=1 ZY_V3_VISUAL_MODELS=0
           "dist/Seclus Data.app/Contents/MacOS/Seclus_Data" \
             --serve-only --port 18771 --data-dir "$DATA_DIR" &
           APP_PID=$!
-          V3_APP_PORT=18771 V3_APP_HOST=127.0.0.1 V3_DATA_DIR="$DATA_DIR" \
-            V3_PAYWALL=0 V3_WORKER_DAEMON=1 ZY_V3_VISUAL_MODELS=0 \
-            python desktop/smoke_check.py --port 18771 \
-              --expect-version "$APP_VERSION" --health-timeout 240 --e2e
+          python desktop/smoke_check.py --port 18771 \
+            --expect-version "$APP_VERSION" --health-timeout 240 --e2e
           RC=$?
           kill "$APP_PID" 2>/dev/null || true
           exit $RC
@@ -146,13 +147,14 @@ jobs:
         run: |
           DATA_DIR="$RUNNER_TEMP/seclus-data"
           rm -rf "$DATA_DIR"
+          # env 必须同时作用于被测 app 与 smoke_check
+          export V3_APP_PORT=18771 V3_APP_HOST=127.0.0.1 V3_DATA_DIR="$DATA_DIR"
+          export V3_PAYWALL=0 V3_WORKER_DAEMON=1 ZY_V3_VISUAL_MODELS=0
           "dist/Seclus Data.app/Contents/MacOS/Seclus_Data" \
             --serve-only --port 18771 --data-dir "$DATA_DIR" &
           APP_PID=$!
-          V3_APP_PORT=18771 V3_APP_HOST=127.0.0.1 V3_DATA_DIR="$DATA_DIR" \
-            V3_PAYWALL=0 V3_WORKER_DAEMON=1 ZY_V3_VISUAL_MODELS=0 \
-            python desktop/smoke_check.py --port 18771 \
-              --expect-version "$APP_VERSION" --health-timeout 240 --e2e
+          python desktop/smoke_check.py --port 18771 \
+            --expect-version "$APP_VERSION" --health-timeout 240 --e2e
           RC=$?
           kill "$APP_PID" 2>/dev/null || true
           exit $RC
