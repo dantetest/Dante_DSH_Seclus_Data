@@ -7,7 +7,10 @@ import os
 import sys
 from pathlib import Path
 
-APP = Path(__file__).resolve().parent
+if getattr(sys, "frozen", False):
+    APP = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent)) / "app"
+else:
+    APP = Path(__file__).resolve().parent
 ENGINE = APP.parent / "engine"
 sys.path.insert(0, str(ENGINE))
 

@@ -18,10 +18,15 @@ license/*private*
 # Build/release artifacts (upload to Gitea Releases, not Git)
 packaging/dist/
 packaging/build/
+dist/
+build/
+dist_installer/
+out/desktop/
 *.zip
 *.tar.gz
 *.exe
 *.msi
+*.dmg
 
 # Production release downloads copied into the UI (not V3 source)
 app/web/downloads/

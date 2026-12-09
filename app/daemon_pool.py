@@ -10,8 +10,19 @@ import threading
 import time
 from pathlib import Path
 
-APP = Path(__file__).resolve().parent
+APP = Path(__file__).resolve().parent if not getattr(sys, "frozen", False) else Path(
+    getattr(sys, "_MEIPASS", Path(sys.executable).parent))
 PY = sys.executable
+
+
+def _spawn_cmd() -> list[str]:
+    """Worker command; PyInstaller builds ship a side-by-side console worker exe."""
+    if getattr(sys, "frozen", False):
+        name = "Seclus_Data_Worker.exe" if os.name == "nt" else "Seclus_Data_Worker"
+        exe = Path(sys.executable).parent / name
+        if exe.is_file():
+            return [str(exe), "--daemon"]
+    return [PY, str(Path(__file__).resolve().parent / "worker_daemon.py")]
 
 
 class DaemonWorker:
@@ -33,7 +44,7 @@ class DaemonWorker:
         env["PYTHONPATH"] = str(APP)
         env["ZY_V3_VISUAL_MODELS"] = "0"
         self.proc = subprocess.Popen(
-            [PY, str(APP / "worker_daemon.py")],
+            _spawn_cmd(),
             stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=self._log, text=True, encoding="utf-8",
             errors="replace", bufsize=1, env=env, cwd=str(APP.parent))

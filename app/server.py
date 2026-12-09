@@ -25,13 +25,20 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
-ROOT = Path(__file__).resolve().parent.parent
+if getattr(sys, "frozen", False):
+    # PyInstaller onedir: modules live in the PYZ, bundled data under _MEIPASS.
+    ROOT = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
+else:
+    ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "app"
 WEB = ROOT / "app" / "web"
 ENGINE = ROOT / "engine"
 sys.path.insert(0, str(ENGINE))
 
-DATA = ROOT / "data"
+# Desktop builds keep user data outside the install directory (read-only or
+# wiped on upgrade). The launcher sets V3_DATA_DIR before importing this module.
+_DATA_ENV = str(os.environ.get("V3_DATA_DIR") or "").strip()
+DATA = Path(_DATA_ENV).expanduser() if _DATA_ENV else ROOT / "data"
 UPLOADS = DATA / "uploads"
 EXPORTS = DATA / "exports"
 CACHE = DATA / "cache"
@@ -70,6 +77,27 @@ LOCALE_ALIASES = {
 def _norm_locale(value: object) -> str:
     raw = str(value or "").strip().lower().replace("_", "-")
     return LOCALE_ALIASES.get(raw, "zh-Hans")
+
+
+def _app_version() -> str:
+    """Version comes from the repo-root VERSION file (single source for builds)."""
+    for candidate in (ROOT / "VERSION", Path(getattr(sys, "_MEIPASS", ROOT)) / "VERSION"):
+        try:
+            text = candidate.read_text(encoding="utf-8").strip()
+        except Exception:
+            continue
+        if text:
+            return text.splitlines()[0].strip()
+    return "3.0.0"
+
+
+def _frozen_worker_exe() -> Path | None:
+    """Side-by-side console worker exe in PyInstaller builds (None in source mode)."""
+    if not getattr(sys, "frozen", False):
+        return None
+    name = "Seclus_Data_Worker.exe" if os.name == "nt" else "Seclus_Data_Worker"
+    path = Path(sys.executable).parent / name
+    return path if path.is_file() else None
 
 
 ALLOWED = {".pdf", ".docx", ".xlsx", ".pptx", ".obj", ".ply", ".stl", ".glb", ".csv", ".txt", ".tif", ".tiff",
@@ -496,15 +524,28 @@ def _run_worker(job: dict, src: Path, out: Path, mode: str | None = None) -> dic
     stdout_log = DATA / "jobs" / f"{job['id']}_stdout.log"
     stderr_log = DATA / "jobs" / f"{job['id']}_stderr.log"
     excludes = json.dumps(sorted(job.get("rejected", set())), ensure_ascii=False)
-    cmd = [
-        sys.executable, str(APP / "watchdog_run.py"),
-        str(int(os.environ.get("V3_WORKER_TIMEOUT", "300"))),
-        str(witness), str(stdout_log), str(stderr_log), "--",
-        sys.executable, str(APP / "worker.py"),
-        str(src), str(out), str(result_json),
-        str(job.get("locale") or "zh-Hans"), str(mode or job.get("mode") or "human"),
-        excludes, "1" if job.get("fmt") == "mesh" else "0",
-    ]
+    worker_exe = _frozen_worker_exe()
+    if worker_exe is not None:
+        # Frozen build: watchdog + one-shot worker live in the console worker exe.
+        cmd = [
+            str(worker_exe), "--watchdog",
+            str(int(os.environ.get("V3_WORKER_TIMEOUT", "300"))),
+            str(witness), str(stdout_log), str(stderr_log), "--",
+            str(worker_exe), "--once",
+            str(src), str(out), str(result_json),
+            str(job.get("locale") or "zh-Hans"), str(mode or job.get("mode") or "human"),
+            excludes, "1" if job.get("fmt") == "mesh" else "0",
+        ]
+    else:
+        cmd = [
+            sys.executable, str(APP / "watchdog_run.py"),
+            str(int(os.environ.get("V3_WORKER_TIMEOUT", "300"))),
+            str(witness), str(stdout_log), str(stderr_log), "--",
+            sys.executable, str(APP / "worker.py"),
+            str(src), str(out), str(result_json),
+            str(job.get("locale") or "zh-Hans"), str(mode or job.get("mode") or "human"),
+            excludes, "1" if job.get("fmt") == "mesh" else "0",
+        ]
     worker_env = dict(os.environ)
     worker_env["ZY_V3_VISUAL_MODELS"] = "0"   # server enriches with cached models
     subprocess.run(cmd, timeout=int(os.environ.get("V3_WORKER_TIMEOUT", "300")) + 30,
@@ -1253,8 +1294,17 @@ class Handler(BaseHTTPRequestHandler):
 
     def _api_get(self, path, query):
         if path == "/api/health":
-            return self._send_json({"version": "3.0.0", "v3": True,
-                                    "net": "blocked", "name": "V3"})
+            ocr_ok = False
+            try:
+                from zy_v3.ocr import available as _ocr_available
+                ocr_ok = bool(_ocr_available())
+            except Exception:
+                ocr_ok = False
+            return self._send_json({"version": _app_version(), "v3": True,
+                                    "net": "blocked", "name": "V3",
+                                    "ocr": ocr_ok,
+                                    "paywall": PAYWALL_ENABLED,
+                                    "desktop": bool(os.environ.get("V3_DESKTOP"))})
         if path == "/api/license/status":
             return self._send_json(_license_state())
         if path == "/api/license/machine-code":
@@ -1735,7 +1785,8 @@ def _prewarm_visual() -> None:
         pass
 
 
-def main() -> None:
+def create_server(host: str | None = None, port: int | None = None) -> ThreadingHTTPServer:
+    """Initialise jobs/worker pool and return a bound HTTP server (not started)."""
     global WORKER_POOL
     _load_jobs()
     try:
@@ -1745,9 +1796,27 @@ def main() -> None:
     except Exception:
         WORKER_POOL = None
     threading.Thread(target=_prewarm_visual, name="v3-visual-prewarm", daemon=True).start()
-    server = ThreadingHTTPServer((HOST, PORT), Handler)
-    print(f"V3_APP workbench http://{HOST}:{PORT}", flush=True)
-    server.serve_forever()
+    return ThreadingHTTPServer((host or HOST, port or PORT), Handler)
+
+
+def main() -> None:
+    server = create_server()
+    print(f"V3_APP workbench http://{server.server_address[0]}:{server.server_address[1]}", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        try:
+            server.server_close()
+        except Exception:
+            pass
+        pool = WORKER_POOL
+        if pool is not None:
+            try:
+                pool.close()
+            except Exception:
+                pass
 
 
 if __name__ == "__main__":

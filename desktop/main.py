@@ -1,0 +1,454 @@
+"""Seclus Data desktop launcher (V3 engine).
+
+双击后：单实例检查 → 启动本地 V3 服务 → 打开原生窗口 → 退出时回收 worker。
+
+设计要点（与 Sanitized_Data/desktop/main.py 同构，但适配 V3_APP 的目录/端口）：
+
+* 服务端代码一行不改核心逻辑；本文件只做「启动器 + 窗口 + 收尾」；
+* 用户数据放用户目录（Windows: %LOCALAPPDATA%\\Seclus_Data\\data；
+  macOS: ~/Library/Application Support/Seclus_Data/data），卸载/升级不丢；
+* PyInstaller 下服务与 worker 都是打包模块；worker 走同目录 console exe
+  ``Seclus_Data_Worker``（由 app/daemon_pool.py 与 app/server.py 探测）；
+* 无 pywebview / WebView 不可用时自动退回系统浏览器。
+
+命令行（自动化/排障用）：
+    Seclus_Data.exe --serve-only [--port 8771]   只起服务，不开窗口
+    Seclus_Data.exe --browser                    起服务并用默认浏览器打开
+    Seclus_Data.exe --diagnose                   把启动环境写到 <data>/diagnose.txt
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import socket
+import sys
+import threading
+import time
+import traceback
+import urllib.request
+import webbrowser
+from pathlib import Path
+
+PRODUCT = "Seclus Data"
+WINDOW_TITLE = "Seclus Data"
+BACKGROUND = "#F4EEE1"
+DEFAULT_PORT = 8771
+MUTEX_NAME = "Global\\SeclusData_Desktop_v1"
+
+_STOP_REASON = "正常退出"
+_mutex_handle = None
+
+
+# ───────────────────────── 路径 ─────────────────────────
+
+def _frozen() -> bool:
+    return bool(getattr(sys, "frozen", False))
+
+
+def _base_dir() -> Path:
+    if _frozen():
+        return Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
+    return Path(__file__).resolve().parent.parent
+
+
+BASE = _base_dir()
+
+
+def _version() -> str:
+    for candidate in (BASE / "VERSION", Path(sys.executable).parent / "VERSION"):
+        try:
+            text = candidate.read_text(encoding="utf-8").strip()
+        except Exception:
+            continue
+        if text:
+            return text.splitlines()[0].strip()
+    return "0.0.0"
+
+
+def _default_data_dir() -> Path:
+    if sys.platform == "win32":
+        root = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local"))
+        return root / "Seclus_Data" / "data"
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "Seclus_Data" / "data"
+    return Path.home() / ".local" / "share" / "seclus-data" / "data"
+
+
+def _parse_args(argv: list[str]) -> dict:
+    opts = {"serve_only": False, "browser": False, "diagnose": False,
+            "version": False, "port": None, "data_dir": None}
+    i = 0
+    while i < len(argv):
+        arg = argv[i]
+        if arg == "--serve-only":
+            opts["serve_only"] = True
+        elif arg == "--browser":
+            opts["browser"] = True
+        elif arg == "--diagnose":
+            opts["diagnose"] = True
+        elif arg in ("--version", "-V"):
+            opts["version"] = True
+        elif arg in ("--port",) and i + 1 < len(argv):
+            i += 1
+            opts["port"] = int(argv[i])
+        elif arg.startswith("--port="):
+            opts["port"] = int(arg.split("=", 1)[1])
+        elif arg == "--data-dir" and i + 1 < len(argv):
+            i += 1
+            opts["data_dir"] = argv[i]
+        elif arg.startswith("--data-dir="):
+            opts["data_dir"] = arg.split("=", 1)[1]
+        i += 1
+    return opts
+
+
+def _log(data_dir: Path, message: str) -> None:
+    """窗口模式没有控制台；启动/退出信息落盘。"""
+    try:
+        logs = data_dir / "logs"
+        logs.mkdir(parents=True, exist_ok=True)
+        stamp = time.strftime("%Y-%m-%d %H:%M:%S")
+        with (logs / "desktop.log").open("a", encoding="utf-8") as fh:
+            fh.write(f"[{stamp}] {message}\n")
+    except Exception:
+        pass
+
+
+def _msgbox(text: str) -> None:
+    try:
+        if sys.platform == "win32":
+            import ctypes
+            ctypes.windll.user32.MessageBoxW(None, text, WINDOW_TITLE, 0x40)
+            return
+        if sys.platform == "darwin":
+            import subprocess
+            subprocess.run(["osascript", "-e",
+                            'display dialog "%s" with title "%s" buttons {"OK"}'
+                            % (text.replace('"', "'"), WINDOW_TITLE)], check=False)
+            return
+    except Exception:
+        pass
+    try:
+        print(text)
+    except Exception:
+        pass
+
+
+# ───────────────────────── 单实例 ─────────────────────────
+
+def _pid_alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def _single_instance(data_dir: Path) -> bool:
+    """True = 我是唯一实例；False = 已有实例在跑。"""
+    global _mutex_handle
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            _mutex_handle = ctypes.windll.kernel32.CreateMutexW(None, False, MUTEX_NAME)
+            if ctypes.windll.kernel32.GetLastError() == 183:  # ERROR_ALREADY_EXISTS
+                return False
+            return True
+        except Exception:
+            return True
+    lock = data_dir / "desktop.lock"
+    try:
+        if lock.exists():
+            old = int(lock.read_text(encoding="utf-8").strip() or 0)
+            if old and _pid_alive(old):
+                return False
+        lock.write_text(str(os.getpid()), encoding="utf-8")
+        return True
+    except Exception:
+        return True
+
+
+def _activate_existing(data_dir: Path) -> None:
+    url = f"http://127.0.0.1:{DEFAULT_PORT}/"
+    try:
+        runtime = json.loads((data_dir / "runtime.json").read_text(encoding="utf-8"))
+        url = runtime.get("url") or url
+    except Exception:
+        pass
+    try:
+        with urllib.request.urlopen(url.rstrip("/") + "/api/health", timeout=2) as resp:
+            if resp.status == 200:
+                webbrowser.open(url)
+                return
+    except Exception:
+        pass
+    _msgbox(f"{PRODUCT} 已经在运行，但服务没有响应。请在任务管理器里结束它后重试。")
+
+
+# ───────────────────────── 服务 ─────────────────────────
+
+def _port_available(port: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        try:
+            sock.bind(("127.0.0.1", port))
+            return True
+        except OSError:
+            return False
+
+
+def _pick_port(preferred: int) -> int:
+    if preferred and _port_available(preferred):
+        return preferred
+    for port in range((preferred or DEFAULT_PORT) + 1, (preferred or DEFAULT_PORT) + 40):
+        if _port_available(port):
+            return port
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        return int(sock.getsockname()[1])
+
+
+def _prepare_env(data_dir: Path, port: int) -> None:
+    os.environ["V3_APP_HOST"] = "127.0.0.1"
+    os.environ["V3_APP_PORT"] = str(port)
+    os.environ["V3_DATA_DIR"] = str(data_dir)
+    os.environ["V3_DESKTOP"] = "1"
+    os.environ.setdefault("V3_WORKER_DAEMON", "1")
+    os.environ.setdefault("V3_WORKER_CONCURRENCY", "2")
+    os.environ.setdefault("V3_WORKER_TIMEOUT", "600")
+    os.environ.setdefault("V3_PAYWALL", "1")
+    # Desktop builds ship CV/Apache-2.0 heuristic visual checks; the optional
+    # PyTorch model packs (torch/transformers/rfdetr, ~250 MB) stay out.
+    os.environ.setdefault("ZY_V3_VISUAL_MODELS", "0")
+    os.environ.setdefault("ZY_V3_OCR_PROFILE", "v6")
+    os.environ.setdefault("ZY_V3_PDF_FAST_VERIFY", "1")
+    os.environ.setdefault("ZY_V3_LEGAL_STRICT", "0")
+
+
+def _import_server():
+    app_dir = BASE / "app"
+    if str(app_dir) not in sys.path:
+        sys.path.insert(0, str(app_dir))
+    engine_dir = BASE / "engine"
+    if engine_dir.is_dir() and str(engine_dir) not in sys.path:
+        sys.path.insert(0, str(engine_dir))
+    import server  # noqa: F401  (V3_APP/app/server.py, bundled module in frozen builds)
+    return server
+
+
+def _start_server(data_dir: Path, port: int):
+    server = _import_server()
+    srv = server.create_server("127.0.0.1", port)
+    thread = threading.Thread(target=srv.serve_forever, name="v3-http", daemon=True)
+    thread.start()
+    (data_dir / "runtime.json").write_text(
+        json.dumps({"url": f"http://127.0.0.1:{port}/", "port": port,
+                    "pid": os.getpid(), "version": _version()}, ensure_ascii=False),
+        encoding="utf-8")
+    return server, srv
+
+
+def _wait_health(url: str, timeout: float = 90.0) -> bool:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            with urllib.request.urlopen(url.rstrip("/") + "/api/health", timeout=2) as resp:
+                if resp.status == 200:
+                    return True
+        except Exception:
+            pass
+        time.sleep(0.4)
+    return False
+
+
+# ───────────────────────── 窗口 ─────────────────────────
+
+class DesktopApi:
+    """暴露给页面的原生能力（只在本机窗口模式使用）。"""
+
+    def __init__(self, data_dir: Path):
+        self.data_dir = data_dir
+
+    def save_export(self, source_path: str, suggested_name: str = "") -> dict:
+        """弹出系统“另存为”对话框，把导出成品复制到用户选择的位置。"""
+        try:
+            import webview
+            root = (self.data_dir / "exports").expanduser().resolve()
+            src = Path(str(source_path or "")).expanduser().resolve()
+            try:
+                src.relative_to(root)
+            except ValueError:
+                return {"ok": False, "error": "文件不在本机导出目录"}
+            if not src.is_file():
+                return {"ok": False, "error": "导出文件不存在，请重新导出"}
+            if not webview.windows:
+                return {"ok": False, "error": "窗口尚未就绪"}
+            safe_name = Path(str(suggested_name or src.name)).name or src.name
+            dialog_type = getattr(getattr(webview, "FileDialog", None), "SAVE", None)
+            if dialog_type is None:
+                dialog_type = webview.SAVE_DIALOG
+            result = webview.windows[0].create_file_dialog(
+                dialog_type, directory=str(src.parent), allow_multiple=False,
+                save_filename=safe_name, file_types=(),
+            )
+            if not result:
+                return {"ok": False, "canceled": True}
+            dest = Path(result[0] if isinstance(result, (list, tuple)) else result)
+            if dest.resolve() != src:
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dest)
+            return {"ok": True, "path": str(dest)}
+        except Exception as exc:  # noqa: BLE001 - 前端只显示简短错误
+            return {"ok": False, "error": type(exc).__name__}
+
+
+def _run_window(url: str, data_dir: Path) -> str:
+    try:
+        import webview
+    except Exception:
+        webbrowser.open(url)
+        return "browser"
+    try:
+        webview.create_window(
+            WINDOW_TITLE, url,
+            width=1360, height=900, min_size=(1024, 700),
+            background_color=BACKGROUND,
+            js_api=DesktopApi(data_dir),
+        )
+        webview.start()
+        return "window"
+    except Exception as exc:  # noqa: BLE001
+        _log(data_dir, f"窗口启动失败，退回浏览器：{exc!r}")
+        webbrowser.open(url)
+        return "browser"
+
+
+# ───────────────────────── 诊断 ─────────────────────────
+
+def _diagnose(data_dir: Path) -> int:
+    lines = [
+        f"product     = {PRODUCT}",
+        f"version     = {_version()}",
+        f"frozen      = {_frozen()}",
+        f"_MEIPASS    = {getattr(sys, '_MEIPASS', '-')}",
+        f"executable  = {sys.executable}",
+        f"base        = {BASE}",
+        f"data_dir    = {data_dir}",
+        f"web_dir     = {BASE / 'app' / 'web'}  exists={(BASE / 'app' / 'web').is_dir()}",
+        f"engine_dir  = {BASE / 'engine'}  exists={(BASE / 'engine').is_dir()}",
+        f"ocr_dir     = {BASE / 'zy_v3' / 'models' / 'ocr'}",
+        f"python      = {sys.version}",
+    ]
+    try:
+        server = _import_server()
+        lines.append(f"server      = {server.__file__}")
+        from zy_v3.ocr import available as ocr_available
+        lines.append(f"ocr         = {ocr_available()}")
+    except Exception:
+        lines.append("server import failed:\n" + traceback.format_exc())
+    try:
+        import webview
+        lines.append(f"pywebview   = {getattr(webview, '__version__', '?')}")
+    except Exception as exc:
+        lines.append(f"pywebview   = MISSING ({exc!r})")
+    out = data_dir / "diagnose.txt"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("\n".join(lines), encoding="utf-8")
+    try:
+        print(out)
+    except Exception:
+        pass
+    return 0
+
+
+# ───────────────────────── 主流程 ─────────────────────────
+
+def main(argv: list[str] | None = None) -> int:
+    global _STOP_REASON
+    opts = _parse_args(list(argv if argv is not None else sys.argv[1:]))
+    if opts["version"]:
+        try:
+            print(_version())
+        except Exception:
+            pass
+        return 0
+
+    if opts["data_dir"]:
+        data_dir = Path(opts["data_dir"]).expanduser().resolve()
+    else:
+        data_dir = Path(os.environ.get("V3_DATA_DIR") or _default_data_dir()).expanduser()
+    data_dir.mkdir(parents=True, exist_ok=True)
+
+    if opts["diagnose"]:
+        return _diagnose(data_dir)
+
+    if not _single_instance(data_dir):
+        _activate_existing(data_dir)
+        return 0
+
+    port = _pick_port(opts["port"] or int(os.environ.get("V3_APP_PORT") or DEFAULT_PORT))
+    _prepare_env(data_dir, port)
+    _log(data_dir, f"启动 {PRODUCT} {_version()} frozen={_frozen()} port={port} data={data_dir}")
+
+    server = None
+    srv = None
+    try:
+        server, srv = _start_server(data_dir, port)
+        url = f"http://127.0.0.1:{port}/app/"
+        if not _wait_health(f"http://127.0.0.1:{port}"):
+            raise RuntimeError("本地服务启动超时（/api/health 无响应）")
+        _log(data_dir, f"服务就绪 {url}")
+
+        if opts["serve_only"]:
+            while True:
+                time.sleep(0.5)
+        if opts["browser"]:
+            webbrowser.open(url)
+            while True:
+                time.sleep(0.5)
+
+        mode = _run_window(url, data_dir)
+        _log(data_dir, f"窗口模式结束 mode={mode}")
+        if mode == "browser":
+            while True:
+                time.sleep(0.5)
+        return 0
+    except KeyboardInterrupt:
+        _STOP_REASON = "Ctrl+C"
+        return 0
+    except Exception as exc:  # noqa: BLE001
+        _log(data_dir, "启动失败\n" + traceback.format_exc())
+        try:
+            _msgbox(f"启动失败：\n\n{exc}\n\n日志：{data_dir / 'logs' / 'desktop.log'}")
+        except Exception:
+            pass
+        return 1
+    finally:
+        _log(data_dir, f"退出：{_STOP_REASON}")
+        if server is not None:
+            pool = getattr(server, "WORKER_POOL", None)
+            if pool is not None:
+                try:
+                    pool.close()
+                except Exception:
+                    pass
+        if srv is not None:
+            try:
+                srv.shutdown()
+                srv.server_close()
+            except Exception:
+                pass
+        if sys.platform != "win32":
+            for leftover in (data_dir / "desktop.lock",):
+                try:
+                    leftover.unlink(missing_ok=True)
+                except Exception:
+                    pass
+        try:
+            (data_dir / "runtime.json").unlink(missing_ok=True)
+        except Exception:
+            pass
+
+
+if __name__ == "__main__":
+    sys.exit(main())
