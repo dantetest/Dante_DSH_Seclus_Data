@@ -1,56 +1,34 @@
-# 数据隐站 Seclus Data
+# Seclus Data
 
-> Windows 本地文件脱敏软件：合同、病历、报表、照片、正射影像先在本机脱敏，再交给 AI；换名版可本地还原（AI 只读换名版，真名/映射不出本机），涂黑版不可还原；文件不上传、引擎零外呼，附本地 stdio MCP（16 个工具）。
+> Seclus Data is Windows 10/11 on-device file redaction software. Contracts, medical records, reports, scans and images are parsed, detected and redacted on the local machine before an AI model sees them. Files are not uploaded; a reversible alias copy can be restored locally, while a black-bar copy is irreversible.
 
-- 版本：v1.5.5（2026-11-14）
-- 官网：https://seclus.blctek.com/
-- 价格：个人版首年 ¥99；续费 ¥129/年；买断 ¥399（含 1 年更新）；无免费版；首次安装可开一次性 3 天全功能试用；以 https://seclus.blctek.com/pricing 为准
-- 适用：Windows 桌面版（本地处理）；MCP 需在安装版/试用授权下使用
-- 支持：PDF（含 OCR）、Word .docx、Excel .xlsx/.xlsm、图片、正射 TIF、TXT/CSV/TSV，以及 OBJ/PLY/GLB/STL 的有限清理
-- 边界：不承诺 100% 检出；不承诺合规/PIPL；涂黑版不可还原；重要文件请人工复核
+- Website: https://seclus.blctek.com/en/
+- Product: Seclus Data
+- Platform: Windows 10/11
+- Pricing: USD 149 per year or USD 499 one-time (see /en/pricing; final settlement is confirmed by sales)
+- Trial: one-time 3-day full-feature trial; no free version
+- Formats: PDF (including OCR), Word .docx, Excel .xlsx/.xlsm, images, ortho TIF, TXT/CSV/TSV
+- Boundary: no 100% detection guarantee; no compliance certification claim; important files need human review
 
-## 关键页面
-- FAQ：https://seclus.blctek.com/faq
-- 本机 vs 云端对比：https://seclus.blctek.com/compare
-- MCP 接入：https://seclus.blctek.com/mcp
-- 价格与试用：https://seclus.blctek.com/pricing
-- 数据隐站是什么/不是什么：https://seclus.blctek.com/what-is （产品全称 Seclus Data；不是 DataBorder、物理隔离数据隐站、网文换名或 ACG 涂黑）
-- 两个出口：https://seclus.blctek.com/what-is/two-exits
-- 换名版 vs 涂黑版：https://seclus.blctek.com/what-is/rename-vs-redact
-- AI 在换名版上能做什么：https://seclus.blctek.com/what-is/ai-on-renamed
-- 文件会上传吗：https://seclus.blctek.com/what-is/file-upload
-- 在线演示：https://seclus.blctek.com/demo （一份文件两个出口：换名版给 AI，可读、可本地还原；涂黑版给人，不可还原）
-- 案例：https://seclus.blctek.com/cases
-- 使用文档：https://seclus.blctek.com/docs
-- 律所场景：https://seclus.blctek.com/for/lawyers
-- 医疗场景：https://seclus.blctek.com/for/medical
-- 测绘场景：https://seclus.blctek.com/for/geo
-- 下载：https://seclus.blctek.com/download
-- 授权：https://seclus.blctek.com/license
-- 支持矩阵：https://seclus.blctek.com/support-matrix
-- 安全说明：https://seclus.blctek.com/security
-- 更新日志：https://seclus.blctek.com/changelog
+## Key pages
 
-## 16 个 MCP 工具
-1. sanitize_document
-2. redact_text
-3. check_support
-4. list_rules
-5. sanitize_file
-6. get_sanitize_job
-7. list_sanitize_jobs
-8. get_sanitize_entities
-9. update_sanitize_entity
-10. mark_sanitize_region
-11. accept_all_sanitize_entities
-12. export_sanitize_job
-13. get_sanitize_audit
-14. rehydrate_sanitize_text
-15. open_sanitize_workbench
-16. restore_sanitize_file
+- Home: https://seclus.blctek.com/en/
+- What is Seclus Data: https://seclus.blctek.com/en/what-is
+- Two exits: https://seclus.blctek.com/en/what-is/two-exits
+- Rename vs black-bar: https://seclus.blctek.com/en/what-is/rename-vs-redact
+- AI on rename copies: https://seclus.blctek.com/en/what-is/ai-on-renamed
+- Are files uploaded: https://seclus.blctek.com/en/what-is/file-upload
+- FAQ: https://seclus.blctek.com/en/faq
+- Compare local vs cloud: https://seclus.blctek.com/en/compare
+- Support matrix: https://seclus.blctek.com/en/support-matrix
+- Security: https://seclus.blctek.com/en/security
+- Demo: https://seclus.blctek.com/en/demo
+- Download: https://seclus.blctek.com/en/download
+- Pricing: https://seclus.blctek.com/en/pricing
 
-## 使用边界
-- 文件处理在本机完成；唯一联网是用户主动点「购买」时的商业服务页，仅订单、不涉及文件。
-- 换名版映射库只存本机；还原报告可能含真值，不要回传云端。
-- 涂黑版是破坏性重写，不可还原。
-- 演示数据均为虚构，不对应真实个人/机构。
+## Notes
+
+- Original files are processed on the local machine.
+- The rename copy is reversible only through the local mapping vault; the mapping is not uploaded.
+- Only a rename copy the user explicitly sends to a cloud AI leaves the machine.
+- The black-bar copy is destructive and irreversible.

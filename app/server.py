@@ -1113,6 +1113,12 @@ class Handler(BaseHTTPRequestHandler):
         body = self._body()
         return json.loads(body.decode("utf-8")) if body else {}
 
+    def _redirect(self, location: str):
+        self.send_response(301)
+        self.send_header("Location", location)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def _static(self, path: str):
         # Production-compatible landing/workbench split:
         #   /, /index.html, /home  -> marketing home
@@ -1121,6 +1127,51 @@ class Handler(BaseHTTPRequestHandler):
                             or path == "/en/app" or path.startswith("/en/app/")):
             self.send_error(404)
             return
+        # Hyphen URLs in sitemap/nav -> underscore HTML filenames.
+        aliases = {
+            "/en/what-is": "/en/what_is.html",
+            "/en/what-is/": "/en/what_is.html",
+            "/en/what-is/two-exits": "/en/what_is_two_exits.html",
+            "/en/what-is/two-exits/": "/en/what_is_two_exits.html",
+            "/en/what-is/rename-vs-redact": "/en/what_is_rename_vs_redact.html",
+            "/en/what-is/rename-vs-redact/": "/en/what_is_rename_vs_redact.html",
+            "/en/what-is/ai-on-renamed": "/en/what_is_ai_on_renamed.html",
+            "/en/what-is/ai-on-renamed/": "/en/what_is_ai_on_renamed.html",
+            "/en/what-is/file-upload": "/en/what_is_file_upload.html",
+            "/en/what-is/file-upload/": "/en/what_is_file_upload.html",
+            "/en/support-matrix": "/en/support_matrix.html",
+            "/en/support-matrix/": "/en/support_matrix.html",
+            "/en/for/lawyers": "/en/for_lawyers.html",
+            "/en/for/lawyers/": "/en/for_lawyers.html",
+            "/en/for/medical": "/en/for_medical.html",
+            "/en/for/medical/": "/en/for_medical.html",
+            "/en/for/geo": "/en/for_geo.html",
+            "/en/for/geo/": "/en/for_geo.html",
+        }
+        redirects = {
+            "/what-is": "/en/what-is",
+            "/what-is/": "/en/what-is",
+            "/what-is/two-exits": "/en/what-is/two-exits",
+            "/what-is/two-exits/": "/en/what-is/two-exits",
+            "/what-is/rename-vs-redact": "/en/what-is/rename-vs-redact",
+            "/what-is/rename-vs-redact/": "/en/what-is/rename-vs-redact",
+            "/what-is/ai-on-renamed": "/en/what-is/ai-on-renamed",
+            "/what-is/ai-on-renamed/": "/en/what-is/ai-on-renamed",
+            "/what-is/file-upload": "/en/what-is/file-upload",
+            "/what-is/file-upload/": "/en/what-is/file-upload",
+            "/support-matrix": "/en/support-matrix",
+            "/support-matrix/": "/en/support-matrix",
+            "/for/lawyers": "/en/for/lawyers",
+            "/for/lawyers/": "/en/for/lawyers",
+            "/for/medical": "/en/for/medical",
+            "/for/medical/": "/en/for/medical",
+            "/for/geo": "/en/for/geo",
+            "/for/geo/": "/en/for/geo",
+        }
+        if path in redirects:
+            self._redirect(redirects[path])
+            return
+        path = aliases.get(path, path)
         if path in ("", "/", "/index.html", "/home", "/home/"):
             path = "/en/index.html"
         elif path in ("/zh", "/zh/", "/zh/index.html"):
@@ -1158,10 +1209,12 @@ class Handler(BaseHTTPRequestHandler):
                 return
         data = target.read_bytes()
         ctype = mimetypes.guess_type(str(target))[0] or "application/octet-stream"
+        if ctype.startswith("text/") or ctype in ("application/javascript", "application/json", "application/xml"):
+            ctype += "; charset=utf-8"
         self.send_response(200)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
-        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Cache-Control", "public, max-age=86400" if "/assets/" in path else "public, max-age=300")
         self.end_headers()
         self.wfile.write(data)
 

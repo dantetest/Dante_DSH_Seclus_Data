@@ -1,0 +1,34 @@
+# Seclus Data
+
+> Seclus Data is Windows 10/11 on-device file redaction software. Contracts, medical records, reports, scans and images are parsed, detected and redacted on the local machine before an AI model sees them. Files are not uploaded; a reversible alias copy can be restored locally, while a black-bar copy is irreversible.
+
+- Website: https://seclus.blctek.com/en/
+- Product: Seclus Data
+- Platform: Windows 10/11
+- Pricing: USD 149 per year or USD 499 one-time (see /en/pricing; final settlement is confirmed by sales)
+- Trial: one-time 3-day full-feature trial; no free version
+- Formats: PDF (including OCR), Word .docx, Excel .xlsx/.xlsm, images, ortho TIF, TXT/CSV/TSV
+- Boundary: no 100% detection guarantee; no compliance certification claim; important files need human review
+
+## Key pages
+
+- Home: https://seclus.blctek.com/en/
+- What is Seclus Data: https://seclus.blctek.com/en/what-is
+- Two exits: https://seclus.blctek.com/en/what-is/two-exits
+- Rename vs black-bar: https://seclus.blctek.com/en/what-is/rename-vs-redact
+- AI on rename copies: https://seclus.blctek.com/en/what-is/ai-on-renamed
+- Are files uploaded: https://seclus.blctek.com/en/what-is/file-upload
+- FAQ: https://seclus.blctek.com/en/faq
+- Compare local vs cloud: https://seclus.blctek.com/en/compare
+- Support matrix: https://seclus.blctek.com/en/support-matrix
+- Security: https://seclus.blctek.com/en/security
+- Demo: https://seclus.blctek.com/en/demo
+- Download: https://seclus.blctek.com/en/download
+- Pricing: https://seclus.blctek.com/en/pricing
+
+## Notes
+
+- Original files are processed on the local machine.
+- The rename copy is reversible only through the local mapping vault; the mapping is not uploaded.
+- Only a rename copy the user explicitly sends to a cloud AI leaves the machine.
+- The black-bar copy is destructive and irreversible.
