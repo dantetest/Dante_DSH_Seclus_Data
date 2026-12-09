@@ -1,14 +1,16 @@
-﻿; Seclus Data · Windows 安装包（Inno Setup 7）
+; Seclus Data - Windows installer (Inno Setup 7)
+; ASCII-only on purpose (Inno Setup reads non-BOM UTF-8 as ANSI; keep it ASCII
+; so any editor can touch this file safely).
 ;
-; 编译：
+; Build:
 ;   iscc /DMyAppVersion=3.0.55 desktop\installer.iss
-; build_win.ps1 会自动传入版本号并产出：
+; build_win.ps1 passes the version and produces:
 ;   dist_installer\Seclus_Data_Setup_<ver>_x64.exe
 ;
-; 约定：
-;   - 用户级安装（PrivilegesRequired=lowest）→ %LOCALAPPDATA%\Programs\Seclus_Data，无需管理员；
-;   - 用户数据在 %LOCALAPPDATA%\Seclus_Data\data（卸载保留）；
-;   - 未代码签名：首次运行会有 SmartScreen「未知发布者」，属已知限制。
+; Conventions:
+;   - per-user install (PrivilegesRequired=lowest) -> %LOCALAPPDATA%\Programs\Seclus_Data
+;   - user data lives in %LOCALAPPDATA%\Seclus_Data\data (kept on uninstall)
+;   - unsigned: SmartScreen shows "Unknown publisher" (known limitation)
 #ifndef MyAppVersion
   #define MyAppVersion "0.0.0"
 #endif
@@ -38,8 +40,8 @@ MinVersion=10.0
 SetupIconFile=assets\app.ico
 UninstallDisplayIcon={app}\app.ico
 UninstallDisplayName={#MyAppName}
-; 受控环境可能禁止写 HKCU Uninstall 键；关掉 Inno 自带写入，
-; 由 [Code] 尽力补写，失败不阻断安装。
+; Some managed Windows environments deny HKCU uninstall-key writes; disable the
+; built-in write and try again in [Code] without failing the install.
 CreateUninstallRegKey=no
 SetupLogging=yes
 
@@ -48,7 +50,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "chinesesimp"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "Create a desktop shortcut / 创建桌面快捷方式"; GroupDescription: "Additional tasks / 附加任务："; Flags: unchecked
+Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional tasks:"; Flags: unchecked
 
 [Files]
 Source: "..\dist\Seclus_Data\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -58,11 +60,11 @@ Source: "..\VERSION"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesnte
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
-Name: "{group}\Uninstall {#MyAppName} / 卸载"; Filename: "{uninstallexe}"
+Name: "{group}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Description: "Launch {#MyAppName} / 立即启动"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\logs"
@@ -87,7 +89,7 @@ begin
       RegWriteDWordValue(HKCU, UninstallKey, 'NoModify', 1);
       RegWriteDWordValue(HKCU, UninstallKey, 'NoRepair', 1);
     except
-      // 不阻断安装：开始菜单仍有卸载快捷方式。
+      // Do not fail the install; the Start Menu still has the uninstall link.
     end;
   end;
 end;
