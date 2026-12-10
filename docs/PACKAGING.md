@@ -232,5 +232,23 @@ Invoke-RestMethod -Method Post `
 - 验证：`desktop.log` 会记录 `ui_lang=...` 与实际打开 URL；`--diagnose` 输出里也有
   `ui_lang` / `workbench` 两行。
 
+---
+
+## 9. v3.0.56 构建结果（2026-12-10，界面语言跟随系统）
+
+| 产物 | 大小 | SHA-256 |
+|---|---|---|
+| `Seclus_Data_Setup_3.0.56_x64.exe` | 186.99 MB | `0940B167FF4B15353C04A18EB430D4C8B55D02F7DD65CEEC5B743D9CD3417800` |
+| `Seclus_Data-3.0.56-win64-portable.zip` | 219.47 MB | `932607A90C912027A887F6A1632A1AEFFE4D6B8FC301FFF0C27E0F08AD4D995E` |
+| `Seclus_Data-3.0.56-arm64.dmg` | 196.15 MB | `72e35a027863fa6bbdc0cb73300780568283f4021c111863ff36883d473bbe34` |
+| `Seclus_Data-3.0.56-x64.dmg` | 218.04 MB | `6e9727206b888c6813f41cce34be50641d2c6399cd1b168540b699af9bf256ea` |
+
+- macOS CI run `48463734511` 双 job success；arm64 GUI 截图自动显示**英文工作台**
+  （runner 系统 en-US），Windows 冻结包在 zh-CN 下默认中文、`V3_UI_LANG=en` 下英文。
+- Windows 安装包 E2E（v3.0.56）通过：1831 文件 / 404.6 MB / health+smoke OK / 卸载 0 残留。
+- x64 这次 GUI 截图被 macOS「本地网络」权限弹窗挡住（窗口未创建完成），CI 截图步骤已加
+  「等窗口最多 90s」重试；下次构建补齐。
+
+
 
 

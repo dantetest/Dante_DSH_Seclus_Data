@@ -97,9 +97,15 @@ jobs:
           "dist/Seclus Data.app/Contents/MacOS/Seclus_Data" \
             --port 18776 --data-dir "$DATA_DIR" &
           APP_PID=$!
-          sleep 45
-          # 按窗口 ID 截 app 自己的窗口，避免 macOS 权限弹窗挡住前台
-          WIN_ID="$(python desktop/macos_window_id.py 2>/dev/null || true)"
+          sleep 30
+          # 按窗口 ID 截 app 自己的窗口，避免 macOS 权限弹窗挡住前台。
+          # 弹窗可能延后窗口创建，最多等 90s。
+          WIN_ID=""
+          for i in $(seq 1 18); do
+            WIN_ID="$(python desktop/macos_window_id.py 2>/dev/null || true)"
+            if [ -n "$WIN_ID" ]; then break; fi
+            sleep 5
+          done
           if [ -n "$WIN_ID" ]; then
             screencapture -x -l "$WIN_ID" "gui-macos-${ARCH}-window.png" || true
           fi
@@ -194,9 +200,15 @@ jobs:
           "dist/Seclus Data.app/Contents/MacOS/Seclus_Data" \
             --port 18776 --data-dir "$DATA_DIR" &
           APP_PID=$!
-          sleep 45
-          # 按窗口 ID 截 app 自己的窗口，避免 macOS 权限弹窗挡住前台
-          WIN_ID="$(python desktop/macos_window_id.py 2>/dev/null || true)"
+          sleep 30
+          # 按窗口 ID 截 app 自己的窗口，避免 macOS 权限弹窗挡住前台。
+          # 弹窗可能延后窗口创建，最多等 90s。
+          WIN_ID=""
+          for i in $(seq 1 18); do
+            WIN_ID="$(python desktop/macos_window_id.py 2>/dev/null || true)"
+            if [ -n "$WIN_ID" ]; then break; fi
+            sleep 5
+          done
           if [ -n "$WIN_ID" ]; then
             screencapture -x -l "$WIN_ID" "gui-macos-${ARCH}-window.png" || true
           fi
