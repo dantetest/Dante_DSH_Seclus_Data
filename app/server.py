@@ -65,6 +65,10 @@ if _PUBLIC_ENV is None or str(_PUBLIC_ENV).strip() == "":
     PUBLIC_SITE = str(HOST).strip().lower() not in _LOOPBACK_HOSTS
 else:
     PUBLIC_SITE = str(_PUBLIC_ENV).strip().lower() not in ("0", "false", "no", "off")
+# Desktop launcher sets V3_DESKTOP=1: the window should open the workbench at "/"
+# (index.html uses relative asset URLs, so it must be served from the web root).
+DESKTOP_MODE = str(os.environ.get("V3_DESKTOP", "")).strip().lower() in (
+    "1", "true", "yes", "on")
 LOCALE_ALIASES = {
     "zh-hans": "zh-Hans", "zh-cn": "zh-Hans", "zh-sg": "zh-Hans",
     "zh": "zh-Hans", "zh-hant": "zh-Hant", "zh-tw": "zh-Hant",
@@ -1212,9 +1216,19 @@ class Handler(BaseHTTPRequestHandler):
         if path in redirects:
             self._redirect(redirects[path])
             return
+        # index.html lives in the web root and references assets relatively
+        # (style.css, app.js, assets/...). Serving it under /app/ or /console/
+        # without rewriting breaks every subresource, so strip those prefixes.
+        workbench = False
+        if path in ("/app", "/app/", "/console", "/console/"):
+            workbench = True
+        elif path.startswith("/app/"):
+            path = path[len("/app"):]
+        elif path.startswith("/console/"):
+            path = path[len("/console"):]
         path = aliases.get(path, path)
         if path in ("", "/", "/index.html", "/home", "/home/"):
-            path = "/en/index.html"
+            path = "/index.html" if (DESKTOP_MODE or workbench) else "/en/index.html"
         elif path in ("/zh", "/zh/", "/zh/index.html"):
             path = "/home.html"
         elif path in ("/zh/demo", "/zh/demo/"):

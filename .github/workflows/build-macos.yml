@@ -87,6 +87,27 @@ jobs:
           RC=$?
           kill "$APP_PID" 2>/dev/null || true
           exit $RC
+      - name: GUI 窗口截图（人工验证用，允许失败）
+        continue-on-error: true
+        run: |
+          DATA_DIR="$RUNNER_TEMP/seclus-gui"
+          rm -rf "$DATA_DIR"
+          export V3_APP_PORT=18776 V3_APP_HOST=127.0.0.1 V3_DATA_DIR="$DATA_DIR" V3_PAYWALL=0
+          ARCH="$(uname -m)"
+          "dist/Seclus Data.app/Contents/MacOS/Seclus_Data" \
+            --port 18776 --data-dir "$DATA_DIR" &
+          APP_PID=$!
+          sleep 40
+          screencapture -x "gui-macos-${ARCH}.png" || true
+          ls -lh gui-macos-*.png 2>/dev/null || true
+          kill "$APP_PID" 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        continue-on-error: true
+        with:
+          name: gui-screenshot-${{ github.job }}
+          path: gui-macos-*.png
+          if-no-files-found: warn
       - name: 打包 DMG
         run: |
           hdiutil create -volname "Seclus Data" \
@@ -158,6 +179,27 @@ jobs:
           RC=$?
           kill "$APP_PID" 2>/dev/null || true
           exit $RC
+      - name: GUI 窗口截图（人工验证用，允许失败）
+        continue-on-error: true
+        run: |
+          DATA_DIR="$RUNNER_TEMP/seclus-gui"
+          rm -rf "$DATA_DIR"
+          export V3_APP_PORT=18776 V3_APP_HOST=127.0.0.1 V3_DATA_DIR="$DATA_DIR" V3_PAYWALL=0
+          ARCH="$(uname -m)"
+          "dist/Seclus Data.app/Contents/MacOS/Seclus_Data" \
+            --port 18776 --data-dir "$DATA_DIR" &
+          APP_PID=$!
+          sleep 40
+          screencapture -x "gui-macos-${ARCH}.png" || true
+          ls -lh gui-macos-*.png 2>/dev/null || true
+          kill "$APP_PID" 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        continue-on-error: true
+        with:
+          name: gui-screenshot-${{ github.job }}
+          path: gui-macos-*.png
+          if-no-files-found: warn
       - name: 打包 DMG
         run: |
           hdiutil create -volname "Seclus Data" \

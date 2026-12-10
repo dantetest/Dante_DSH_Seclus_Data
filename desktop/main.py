@@ -77,7 +77,8 @@ def _default_data_dir() -> Path:
 
 def _parse_args(argv: list[str]) -> dict:
     opts = {"serve_only": False, "browser": False, "diagnose": False,
-            "version": False, "port": None, "data_dir": None}
+            "version": False, "port": None, "data_dir": None,
+            "selftest_webview": False, "url": None}
     i = 0
     while i < len(argv):
         arg = argv[i]
@@ -87,8 +88,15 @@ def _parse_args(argv: list[str]) -> dict:
             opts["browser"] = True
         elif arg == "--diagnose":
             opts["diagnose"] = True
+        elif arg == "--selftest-webview":
+            opts["selftest_webview"] = True
         elif arg in ("--version", "-V"):
             opts["version"] = True
+        elif arg == "--url" and i + 1 < len(argv):
+            i += 1
+            opts["url"] = argv[i]
+        elif arg.startswith("--url="):
+            opts["url"] = arg.split("=", 1)[1]
         elif arg in ("--port",) and i + 1 < len(argv):
             i += 1
             opts["port"] = int(argv[i])
@@ -302,25 +310,134 @@ class DesktopApi:
             return {"ok": False, "error": type(exc).__name__}
 
 
+def _vlog(data_dir: Path, message: str) -> None:
+    """Window/webview diagnostics go to their own log (windowed mode has no stderr)."""
+    try:
+        logs = data_dir / "logs"
+        logs.mkdir(parents=True, exist_ok=True)
+        stamp = time.strftime("%Y-%m-%d %H:%M:%S")
+        with (logs / "webview.log").open("a", encoding="utf-8") as fh:
+            fh.write(f"[{stamp}] {message}\n")
+    except Exception:
+        pass
+
+
 def _run_window(url: str, data_dir: Path) -> str:
     try:
         import webview
-    except Exception:
+    except Exception as exc:  # noqa: BLE001
+        _vlog(data_dir, f"pywebview unavailable: {exc!r}; fallback to browser")
         webbrowser.open(url)
         return "browser"
+
+    state = {"loaded": False, "shown": False, "fallback": False}
+
+    def _on_loaded():
+        state["loaded"] = True
+        _vlog(data_dir, "webview loaded")
+
+    def _on_shown():
+        state["shown"] = True
+        _vlog(data_dir, "webview shown")
+
+    window = None
     try:
-        webview.create_window(
+        window = webview.create_window(
             WINDOW_TITLE, url,
             width=1360, height=900, min_size=(1024, 700),
             background_color=BACKGROUND,
             js_api=DesktopApi(data_dir),
         )
+        try:
+            window.events.loaded += _on_loaded
+            window.events.shown += _on_shown
+        except Exception as exc:  # noqa: BLE001
+            _vlog(data_dir, f"event subscribe failed: {exc!r}")
+
+        load_timeout = float(os.environ.get("V3_WEBVIEW_LOAD_TIMEOUT", "35"))
+
+        def _watchdog() -> None:
+            deadline = time.monotonic() + load_timeout
+            while time.monotonic() < deadline:
+                if state["loaded"]:
+                    return
+                time.sleep(0.5)
+            # WebView2 / pywebview can fail asynchronously and leave a blank
+            # window. Do what the browser fallback path does instead of
+            # leaving the user with an empty frame.
+            _vlog(data_dir, f"webview not loaded in {load_timeout:.0f}s; "
+                            f"shown={state['shown']}; fallback to browser")
+            state["fallback"] = True
+            try:
+                window.destroy()
+            except Exception:
+                pass
+            webbrowser.open(url)
+
+        threading.Thread(target=_watchdog, name="v3-webview-watchdog",
+                         daemon=True).start()
+        _vlog(data_dir, f"webview.start url={url}")
         webview.start()
-        return "window"
+        _vlog(data_dir, f"webview.start returned loaded={state['loaded']} "
+                        f"fallback={state['fallback']}")
+        return "browser" if state["fallback"] else "window"
     except Exception as exc:  # noqa: BLE001
-        _log(data_dir, f"窗口启动失败，退回浏览器：{exc!r}")
+        _vlog(data_dir, f"window start failed: {exc!r}\n{traceback.format_exc()}")
         webbrowser.open(url)
         return "browser"
+
+
+def _selftest_webview(data_dir: Path, url: str = "") -> int:
+    """Headless-ish check that the frozen WebView2/Cocoa stack can render a page."""
+    _vlog(data_dir, "selftest begin")
+    try:
+        import webview
+    except Exception as exc:  # noqa: BLE001
+        _vlog(data_dir, f"selftest: pywebview unavailable: {exc!r}")
+        return 2
+    html = data_dir / "selftest.html"
+    html.write_text(
+        "<!doctype html><html><head><meta charset='utf-8'><title>selftest</title></head>"
+        "<body style='margin:0;background:#103;color:#0f0;font:28px sans-serif'>"
+        "<h1>WEBVIEW RENDER OK</h1></body></html>", encoding="utf-8")
+    target = url or html.as_uri()
+    state = {"loaded": False, "shown": False, "error": None}
+
+    def _on_loaded():
+        state["loaded"] = True
+        _vlog(data_dir, "selftest: loaded event")
+
+    def _on_shown():
+        state["shown"] = True
+        _vlog(data_dir, "selftest: shown event")
+
+    try:
+        window = webview.create_window("Seclus selftest", target, width=640, height=420)
+        window.events.loaded += _on_loaded
+        window.events.shown += _on_shown
+
+        def _closer():
+            deadline = time.monotonic() + 25
+            while time.monotonic() < deadline and not state["loaded"]:
+                time.sleep(0.3)
+            _vlog(data_dir, f"selftest close loaded={state['loaded']} shown={state['shown']}")
+            try:
+                window.destroy()
+            except Exception:
+                pass
+
+        threading.Thread(target=_closer, daemon=True).start()
+        webview.start()
+    except Exception:  # noqa: BLE001
+        state["error"] = traceback.format_exc()
+        _vlog(data_dir, "selftest failed:\n" + state["error"])
+    ok = bool(state["loaded"] or state["shown"])
+    _vlog(data_dir, f"selftest done ok={ok}")
+    try:
+        print("SELFTEST", "OK" if ok else "FAIL")
+    except Exception:
+        pass
+    return 0 if ok else 1
 
 
 # ───────────────────────── 诊断 ─────────────────────────
@@ -390,6 +507,9 @@ def main(argv: list[str] | None = None) -> int:
     if opts["diagnose"]:
         return _diagnose(data_dir)
 
+    if opts["selftest_webview"]:
+        return _selftest_webview(data_dir, opts["url"] or "")
+
     if not _single_instance(data_dir):
         _activate_existing(data_dir)
         return 0
@@ -402,7 +522,8 @@ def main(argv: list[str] | None = None) -> int:
     srv = None
     try:
         server, srv = _start_server(data_dir, port)
-        url = f"http://127.0.0.1:{port}/app/"
+        # Workbench is served at "/" in desktop mode (index.html relative assets).
+        url = f"http://127.0.0.1:{port}/"
         if not _wait_health(f"http://127.0.0.1:{port}"):
             raise RuntimeError("本地服务启动超时（/api/health 无响应）")
         _log(data_dir, f"服务就绪 {url}")
