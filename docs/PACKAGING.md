@@ -209,4 +209,28 @@ Invoke-RestMethod -Method Post `
 `out/desktop/macos-final/gui-macos-*-window.png`（macOS 双架构 .app 窗口）；
 交付目录 `V3_安装包_2026-12-09/截图_*.png` 同名中文文件。
 
+---
+
+## 8. 界面语言跟随系统（v3.0.56 起）
+
+**规则**（`desktop/main.py` 的 `_system_ui_language()` / `_workbench_url()`）：
+
+| 系统 UI 语言 | 桌面窗口打开 |
+|---|---|
+| 英文（Windows LANG_ENGLISH / macOS `AppleLanguages[0]=en*` / Linux `LANG=en*`） | `http://127.0.0.1:<port>/en/app/`（英文工作台） |
+| 中文（zh / zh-Hant） | `http://127.0.0.1:<port>/`（中文工作台） |
+| 其它语言 | 中文工作台（当前只发行中/英两套 UI） |
+
+- **文档语言**（OCR/规则/检测 locale）独立于界面语言：默认仍按
+  `navigator.language` 推断（`en*`→English，`zh-TW/HK`→繁中，其它→简体），
+  用户手动改过会记在 `localStorage.v3.docLocale`。所以「英文系统 + 英文界面」的文档语言
+  默认也是 English；「中文系统但手动切英文界面」的文档语言仍是简体/繁体。
+- 英文工作台 = 同一个 `app.js` + `console-en.js` 翻译层（`/en/app/index.html`，
+  资源都是绝对路径）；页面右上「中文」切回 `/`（中文工作台），中文工作台「EN」切到 `/en/app/`。
+- 覆盖/排障：`Seclus_Data.exe --ui-lang en|zh`，或环境变量 `V3_UI_LANG=en|zh`
+  （优先级最高；`--serve-only` 模式不受影响）。
+- 验证：`desktop.log` 会记录 `ui_lang=...` 与实际打开 URL；`--diagnose` 输出里也有
+  `ui_lang` / `workbench` 两行。
+
+
 

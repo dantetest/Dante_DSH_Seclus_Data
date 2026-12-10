@@ -75,10 +75,74 @@ def _default_data_dir() -> Path:
     return Path.home() / ".local" / "share" / "seclus-data" / "data"
 
 
+_ZH_PRIMARY_LANG_IDS = {0x04, 0x7C04}   # zh / zh-Hant
+
+
+def _system_ui_language() -> str:
+    """'en' or 'zh' - UI language follows the OS language.
+
+    English system -> English workbench (/en/app/); Chinese system -> Chinese
+    workbench (/). Override for testing/support with V3_UI_LANG=en|zh.
+    """
+    override = str(os.environ.get("V3_UI_LANG") or "").strip().lower()
+    if override:
+        return "en" if override.startswith("en") else "zh"
+
+    lang = ""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            langid = int(ctypes.windll.kernel32.GetUserDefaultUILanguage()) & 0x3FF
+            if langid == 0x09:          # LANG_ENGLISH
+                return "en"
+            if langid in _ZH_PRIMARY_LANG_IDS:
+                return "zh"
+            return "zh"
+        except Exception:
+            pass
+    if sys.platform == "darwin":
+        try:
+            from Foundation import NSUserDefaults   # pyobjc, bundled with pywebview
+            langs = NSUserDefaults.standardUserDefaults().arrayForKey_("AppleLanguages")
+            if langs and len(langs):
+                lang = str(langs[0])
+        except Exception:
+            try:
+                import subprocess
+                out = subprocess.run(["defaults", "read", "-g", "AppleLanguages"],
+                                     capture_output=True, text=True, timeout=5).stdout
+                for token in out.replace("(", " ").replace(")", " ").replace(",", " ").split():
+                    if token.strip('"'):
+                        lang = token.strip('"')
+                        break
+            except Exception:
+                pass
+    if not lang:
+        try:
+            import locale
+            lang = locale.getdefaultlocale()[0] or ""
+        except Exception:
+            lang = ""
+    if not lang:
+        lang = os.environ.get("LANG") or os.environ.get("LC_ALL") or ""
+    lang = lang.strip().lower().replace("_", "-")
+    if lang.startswith("en"):
+        return "en"
+    if lang.startswith("zh"):
+        return "zh"
+    # Only zh/en UI ships today; other system languages keep the Chinese UI.
+    return "zh"
+
+
+def _workbench_url(port: int, ui_lang: str) -> str:
+    base = f"http://127.0.0.1:{port}"
+    return base + ("/en/app/" if ui_lang == "en" else "/")
+
+
 def _parse_args(argv: list[str]) -> dict:
     opts = {"serve_only": False, "browser": False, "diagnose": False,
             "version": False, "port": None, "data_dir": None,
-            "selftest_webview": False, "url": None}
+            "selftest_webview": False, "url": None, "ui_lang": None}
     i = 0
     while i < len(argv):
         arg = argv[i]
@@ -90,6 +154,11 @@ def _parse_args(argv: list[str]) -> dict:
             opts["diagnose"] = True
         elif arg == "--selftest-webview":
             opts["selftest_webview"] = True
+        elif arg == "--ui-lang" and i + 1 < len(argv):
+            i += 1
+            opts["ui_lang"] = argv[i]
+        elif arg.startswith("--ui-lang="):
+            opts["ui_lang"] = arg.split("=", 1)[1]
         elif arg in ("--version", "-V"):
             opts["version"] = True
         elif arg == "--url" and i + 1 < len(argv):
@@ -178,7 +247,7 @@ def _single_instance(data_dir: Path) -> bool:
 
 
 def _activate_existing(data_dir: Path) -> None:
-    url = f"http://127.0.0.1:{DEFAULT_PORT}/"
+    url = _workbench_url(DEFAULT_PORT, _system_ui_language())
     try:
         runtime = json.loads((data_dir / "runtime.json").read_text(encoding="utf-8"))
         url = runtime.get("url") or url
@@ -443,9 +512,12 @@ def _selftest_webview(data_dir: Path, url: str = "") -> int:
 # ───────────────────────── 诊断 ─────────────────────────
 
 def _diagnose(data_dir: Path) -> int:
+    ui_lang = _system_ui_language()
     lines = [
         f"product     = {PRODUCT}",
         f"version     = {_version()}",
+        f"ui_lang     = {ui_lang}",
+        f"workbench   = {_workbench_url(DEFAULT_PORT, ui_lang)}",
         f"frozen      = {_frozen()}",
         f"_MEIPASS    = {getattr(sys, '_MEIPASS', '-')}",
         f"executable  = {sys.executable}",
@@ -515,15 +587,19 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     port = _pick_port(opts["port"] or int(os.environ.get("V3_APP_PORT") or DEFAULT_PORT))
+    if opts["ui_lang"]:
+        os.environ["V3_UI_LANG"] = str(opts["ui_lang"]).strip().lower()
+    ui_lang = _system_ui_language()
+    os.environ["V3_UI_LANG"] = ui_lang
     _prepare_env(data_dir, port)
-    _log(data_dir, f"启动 {PRODUCT} {_version()} frozen={_frozen()} port={port} data={data_dir}")
+    _log(data_dir, f"启动 {PRODUCT} {_version()} frozen={_frozen()} port={port} "
+                   f"ui_lang={ui_lang} data={data_dir}")
 
     server = None
     srv = None
     try:
         server, srv = _start_server(data_dir, port)
-        # Workbench is served at "/" in desktop mode (index.html relative assets).
-        url = f"http://127.0.0.1:{port}/"
+        url = _workbench_url(port, ui_lang)
         if not _wait_health(f"http://127.0.0.1:{port}"):
             raise RuntimeError("本地服务启动超时（/api/health 无响应）")
         _log(data_dir, f"服务就绪 {url}")
