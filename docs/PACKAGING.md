@@ -317,6 +317,33 @@ PyTorch/transformers/rfdetr 只作为**开发期导出工具**，不进安装包
 - MCP：`Seclus_Data_MCP.exe` stdio 握手 + 5 tools + `v3_detect_file` 返回实体；
 - 合同 PDF E2E：8 实体（PERSON/ORG/ID_NUMBER/CN_PHONE）+ **2 个视觉待确认**（印章/签名模型命中）。
 
+---
+
+## 12. v3.1.1：打包完整性验证（dev vs 冻结包 25 项 0 差异）
+
+v3.1.0 交付后按要求回答“客户机器上能不能像开发机一样用”。方法：同一批夹具、同一套 HTTP API，
+分别打 **源码 dev（完全复刻 start.bat 环境）** 与 **冻结安装包（`--serve-only`，全新空数据目录）**，
+逐项比对任务阶段/实体数/类型/OCR/页数/视觉待确认/预览渲染/导出字节/AI 还原/审计/MCP。
+
+覆盖 25 项：文本/扫描/旋转/繁体 PDF、DOCX、XLSX、PPTX×2、TXT×2、CSV、MD、PNG、TIF、正射 TIF、
+EML、二维码、合同（印章+签名视觉模型）、45 页长 PDF、OBJ/PLY/STL/GLB；以及首启付费门禁/试用、
+非法授权、重复试用、框选/accept/reject/重导出、MCP HTTP + stdio。结果：**25/25 一致，0 功能差异**。
+
+验证中发现并修复：
+
+1. **AI 版文件下载接口忽略 `mode`**（真实功能缺陷）：`GET /api/jobs/{id}/file?mode=ai` 之前始终返回
+   涂黑版，导致工作台“AI 版下载”拿到 █ 文件、回件还原 mapping 命中 0（本地/冻结包都中招）。
+   修复为 `mode=ai` 时返回 `exports/{job}_ai.{ext}`。修复后：AI 版 108B 替身文本、回件还原 hits=1、
+   还原结果 sha 与 dev 完全一致。
+2. **桌面启动器默认值与 start.bat 不一致**：补齐 `ZY_V3_VERIFY_OCR_MAX_PAGES=12`、
+   `ZY_V3_VISUAL_MAX_PAGES_LONG=2`；否则客户机长文档会走引擎默认 40/6 页，与本地行为不同。
+
+其它检查：静默安装→启动→smoke→卸载（2418 文件/766 MB，残留 0）、窗口模式 WebView2 正常渲染
+（中文工作台截图）、全程离线、首次试用流程与本地一致。已知非阻塞差异：PDF/DOCX/XLSX 涂黑导出
+因创建时间戳导致 sha 不同（大小一致）；`ppocrv5_server` 大模型仍未随包（默认 v6 与本地一致）；
+MSG 无夹具未做端到端对比（代码与 extract_msg 已随包）。
+
+
 
 
 
