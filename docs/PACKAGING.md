@@ -72,7 +72,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File desktop\build_win.ps1
 脚本 8 步（失败即停）：
 
 1. 依赖检查 `desktop/check_deps.py`（缺则 pip 装 `desktop/requirements-desktop.txt`）；
-2. 从 `app/web/assets/brand-final/logo-256.png` 重生成 `desktop/assets/app.ico|icns`；
+2. 从 `desktop/assets/logo-source.png`（1024px，**深色卡 #101012**，由 `app/web/logo.svg`
+   渲染而来）重生成 `desktop/assets/app.ico|icns|png`。
+   注意：`app/web/assets/brand-final/logo-256.png` 是**浅米色**版本（给浅色页头用），
+   **不能**拿来做应用/安装包图标，否则桌面和窗口图标会是米色。
 3. `PyInstaller --clean --noconfirm desktop/app.spec`；
 4. 布局断言：双 exe、web 文件数、`_backup_*`=0、规则包、繁体 OCR 模型；
 5. **解压实跑自检**：`Seclus_Data.exe --serve-only` → `/api/health`（版本/OCR）
