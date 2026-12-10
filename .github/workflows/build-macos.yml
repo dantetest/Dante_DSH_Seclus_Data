@@ -97,8 +97,13 @@ jobs:
           "dist/Seclus Data.app/Contents/MacOS/Seclus_Data" \
             --port 18776 --data-dir "$DATA_DIR" &
           APP_PID=$!
-          sleep 40
-          screencapture -x "gui-macos-${ARCH}.png" || true
+          sleep 45
+          # 按窗口 ID 截 app 自己的窗口，避免 macOS 权限弹窗挡住前台
+          WIN_ID="$(python desktop/macos_window_id.py 2>/dev/null || true)"
+          if [ -n "$WIN_ID" ]; then
+            screencapture -x -l "$WIN_ID" "gui-macos-${ARCH}-window.png" || true
+          fi
+          screencapture -x "gui-macos-${ARCH}-screen.png" || true
           ls -lh gui-macos-*.png 2>/dev/null || true
           kill "$APP_PID" 2>/dev/null || true
       - uses: actions/upload-artifact@v4
@@ -189,8 +194,13 @@ jobs:
           "dist/Seclus Data.app/Contents/MacOS/Seclus_Data" \
             --port 18776 --data-dir "$DATA_DIR" &
           APP_PID=$!
-          sleep 40
-          screencapture -x "gui-macos-${ARCH}.png" || true
+          sleep 45
+          # 按窗口 ID 截 app 自己的窗口，避免 macOS 权限弹窗挡住前台
+          WIN_ID="$(python desktop/macos_window_id.py 2>/dev/null || true)"
+          if [ -n "$WIN_ID" ]; then
+            screencapture -x -l "$WIN_ID" "gui-macos-${ARCH}-window.png" || true
+          fi
+          screencapture -x "gui-macos-${ARCH}-screen.png" || true
           ls -lh gui-macos-*.png 2>/dev/null || true
           kill "$APP_PID" 2>/dev/null || true
       - uses: actions/upload-artifact@v4
