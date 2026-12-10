@@ -89,6 +89,18 @@ jobs:
           RC=$?
           kill "$APP_PID" 2>/dev/null || true
           exit $RC
+      - name: 全功能自检（视觉 ONNX 模型 + MediaPipe + MCP stdio）
+        run: |
+          DATA_DIR="$RUNNER_TEMP/seclus-feature"
+          rm -rf "$DATA_DIR"; mkdir -p "$DATA_DIR"
+          # 视觉模型（YOLOS 印章 / RF-DETR 签名）+ MediaPipe 人脸，ONNX Runtime 后端
+          "dist/Seclus Data.app/Contents/MacOS/Seclus_Data" \
+            --selftest-visual --data-dir "$DATA_DIR"
+          cat "$DATA_DIR/visual-selftest.json"
+          cp "$DATA_DIR/visual-selftest.json" visual-selftest.json
+          # MCP stdio（Claude Desktop / Cursor / DSH 直接 spawn）
+          python desktop/tools/verify_mcp.py \
+            "dist/Seclus Data.app/Contents/MacOS/Seclus_Data_MCP"
       - name: GUI 窗口截图（人工验证用，允许失败）
         continue-on-error: true
         run: |
@@ -194,6 +206,18 @@ jobs:
           RC=$?
           kill "$APP_PID" 2>/dev/null || true
           exit $RC
+      - name: 全功能自检（视觉 ONNX 模型 + MediaPipe + MCP stdio）
+        run: |
+          DATA_DIR="$RUNNER_TEMP/seclus-feature"
+          rm -rf "$DATA_DIR"; mkdir -p "$DATA_DIR"
+          # 视觉模型（YOLOS 印章 / RF-DETR 签名）+ MediaPipe 人脸，ONNX Runtime 后端
+          "dist/Seclus Data.app/Contents/MacOS/Seclus_Data" \
+            --selftest-visual --data-dir "$DATA_DIR"
+          cat "$DATA_DIR/visual-selftest.json"
+          cp "$DATA_DIR/visual-selftest.json" visual-selftest.json
+          # MCP stdio（Claude Desktop / Cursor / DSH 直接 spawn）
+          python desktop/tools/verify_mcp.py \
+            "dist/Seclus Data.app/Contents/MacOS/Seclus_Data_MCP"
       - name: GUI 窗口截图（人工验证用，允许失败）
         continue-on-error: true
         run: |

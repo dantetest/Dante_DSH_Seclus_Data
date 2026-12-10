@@ -283,6 +283,41 @@ Invoke-RestMethod -Method Post `
 - 提醒：若把新旧 exe **同名同路径**替换，Windows 资源管理器可能仍显示旧图标缓存；
   本次改了版本号/文件名，正常不会命中缓存。
 
+---
+
+## 11. v3.1.0 全功能包（2026-12-10）
+
+此前 v3.0.x 的安装包为了体积把「PyTorch 视觉模型 + MediaPipe」裁掉了（印章/签名模型检测、
+MediaPipe 人脸不可用），v3.1.0 起**安装包附带完整视觉链路**，且不再需要 PyTorch：
+
+| 能力 | v3.0.x | v3.1.0 |
+|---|---|---|
+| 印章检测（Ooredoo YOLOS） | ❌（只有 CV 红章规则） | ✅ **ONNX Runtime 模型** |
+| 签名检测（LegalDocuMan RF-DETR） | ❌（只有墨迹启发式） | ✅ **ONNX Runtime 模型** |
+| 人脸（MediaPipe） | ❌（OpenCV Haar 兜底） | ✅ MediaPipe + Haar 兜底 |
+| MCP stdio（Claude Desktop/Cursor/DSH） | ❌（只有 HTTP `/mcp`） | ✅ 随包 `Seclus_Data_MCP.exe` |
+| 其它（OCR/格式/还原/审计/授权/3D/HTTP MCP） | ✅ | ✅ 不变 |
+
+**做法**：两个 Apache-2.0 权重 1:1 导出 ONNX（`desktop/tools/export_visual_onnx.py`），
+运行时用包内已有的 `onnxruntime`；Python 侧 pre/post 完全复刻 YolosImageProcessor 与
+RF-DETR `predict()`（`engine/zy_v3/visual_models.py`），parity 验证框/分数与 PyTorch 一致。
+PyTorch/transformers/rfdetr 只作为**开发期导出工具**，不进安装包（excludes 显式排除）。
+
+- 桌面启动器默认 `ZY_V3_VISUAL_MODELS=1`（模型随包）；`--selftest-visual` 可自检。
+- 视觉结果仍只进「待确认」，不自动承诺零漏检。
+- 依赖钉版：`numpy<2`、`opencv-*<4.12`、`tifffile<2026`、`protobuf<5`（与 mediapipe 0.10.x 对齐）。
+- 包体：onedir ~761 MB；Windows 安装包 452.6 MB / 绿色版 501.0 MB；
+  macOS DMG 见 CI artifact（含同样的模型）。
+- 未随包：`ppocrv5_server` 大 OCR 模型（165 MB）——默认 OCR profile 仍是 PP-OCRv6（rapidocr 内置），
+  `ZY_V3_OCR_PROFILE=v5` 会回退 v6；如需 v5 可后续做成可选模型包。
+
+验证（Windows 冻结包）：
+- `Seclus_Data.exe --selftest-visual` → `{"ok":true,"backend":"onnxruntime","stamps":1,
+  "mediapipe":true,...}`；
+- MCP：`Seclus_Data_MCP.exe` stdio 握手 + 5 tools + `v3_detect_file` 返回实体；
+- 合同 PDF E2E：8 实体（PERSON/ORG/ID_NUMBER/CN_PHONE）+ **2 个视觉待确认**（印章/签名模型命中）。
+
+
 
 
 
