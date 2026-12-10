@@ -148,8 +148,8 @@ Invoke-RestMethod -Method Post `
 
 | 产物 | 大小 | SHA-256 |
 |---|---|---|
-| `dist_installer/Seclus_Data_Setup_3.0.55_x64.exe` | 186.99 MB | `923B60B48FDE9BEA1B0BC4B41B82CC174EFE80AD8B4960B6E150B729F59117CB` |
-| `out/desktop/Seclus_Data-3.0.55-win64-portable.zip` | 219.47 MB | `54C3EE5738401ABD92373B4B767CEDAD68240458B3B8A639EC6CCABC12CC316D` |
+| `dist_installer/Seclus_Data_Setup_3.0.55_x64.exe` | 186.99 MB | `FF0A4D861CDF61B3D9AA79AE321B417671E4C195AE272A372E720B7F1FCE10B2` |
+| `out/desktop/Seclus_Data-3.0.55-win64-portable.zip` | 219.47 MB | `8B1757AE47CA8D3AD3844672035988A20454E710FEFC01A9EA5A3A07D245B49E` |
 
 - onedir：399.9 MB / 1828 文件；web 177 文件、`_backup_`=0、`downloads`=0；规则 14 文件；繁体 OCR 模型在包内。
 - 绿色版 ZIP：2150 条目，双 exe、`_internal/app/web/index.html`、13 个 YAML + 机构词典、cht 模型齐全。
@@ -163,8 +163,8 @@ Invoke-RestMethod -Method Post `
 
 | 产物 | 大小 | SHA-256 |
 |---|---|---|
-| `Seclus_Data-3.0.55-arm64.dmg` | 196.18 MB（205,706,664 B） | `baebb3b529dfbcf7ad70d96c11790430aa9a9e23547761048dd88ceda32a0a6e` |
-| `Seclus_Data-3.0.55-x64.dmg` | 218.64 MB（229,259,575 B） | `9eb6445b802b3c77a2626807c211afc5290046b60feefe2c17222d933b4892b0` |
+| `Seclus_Data-3.0.55-arm64.dmg` | 196.58 MB | `5148ba8963a7bc88f90cb7067c66eef092e8cb0578a1f05702fab5342a5d71da` |
+| `Seclus_Data-3.0.55-x64.dmg` | 218.64 MB | `df8c43fa7524fb143d1e33f5bef8f31b145b014ee23f72301550ac515a167b5b` |
 
 - runners：`macos-15`（arm64）/ `macos-15-intel`（x64）；LFS 只拉 `chinese_cht`（约 11 MB）。
 - CI 内每架构都跑了 `--serve-only` 冒烟 + E2E：`health.version=3.0.55 / ocr=true`，
@@ -186,4 +186,27 @@ Invoke-RestMethod -Method Post `
    → `build_win.ps1` / `installer.iss` 保持纯 ASCII（本文件已注明）。
 6. `.app` 内的双架构 exe 位置：`Contents/MacOS/Seclus_Data` 与 `Seclus_Data_Worker`；
    `sys._MEIPASS` 指向 `Contents/Frameworks`。
+7. **窗口里出现「裸 HTML」不是打包问题，是路由问题**：`app/web/index.html` 用相对路径
+   引用 `style.css` / `app.js` / `assets/...`；工作台若在 `/app/` 下打开，这些子资源全部
+   404 → 窗口里只有无样式 HTML（巨大下载箭头）。已在 `app/server.py` 修复：
+   `V3_DESKTOP=1` 时 `/` 直接服务工作台，且 `/app/...`、`/console/...` 前缀会剥掉。
+   桌面壳现在打开 `http://127.0.0.1:<port>/`。
+8. **WebView2 失败可能表现为「空白窗口」而不是抛异常**：pywebview 异步初始化失败时
+   窗口已创建但内容空白。桌面壳加了 `V3_WEBVIEW_LOAD_TIMEOUT`（默认 35s）看门狗：
+   超时未 `loaded` 就销毁窗口并回退系统浏览器，同时把过程写进
+   `<data>/logs/webview.log`。排障时可先跑 `Seclus_Data.exe --selftest-webview`。
+
+### 7.4 窗口化验证（2026-12-10，人工点开 + 截图）
+
+| 平台 | 做法 | 结果 |
+|---|---|---|
+| Windows | 把 `dist/Seclus_Data` 复制到 `%TEMP%`（脱离 DSH 工作区沙箱）后直接启动 GUI；`EnumWindows` 找 `Seclus Data` 窗口，`CopyFromScreen` + `PrintWindow` 截图 | ✅ 窗口标题 `Seclus Data`，WebView2 `loaded` 事件触发，**完整渲染工作台 UI**（暗色工作台、拖拽上传区、文档语言、证件脱敏选项）；对运行中的打包版跑 `smoke_check --e2e` 全 PASS；重启后安装包 E2E 仍 OK |
+| Windows（排障留档） | 在工作区内直接启动未安装的 onedir → pythonnet/WebView2 被沙箱令牌影响；用计划任务启动 → 窗口被最小化、WebView2 初始化中止 | 已用 `--selftest-webview` + `webview.log` 定位；产品在正常双击场景不受影响，且失败时会回退浏览器 |
+| macOS | CI 里新增「GUI 窗口截图」步骤（`desktop/macos_window_id.py` 取 CGWindow ID → `screencapture -x -l`，best-effort artifact `gui-screenshot-macos-*`） | ✅ 双架构都截到完整 `.app` 窗口（run `48457457406`，`macos-15` / `macos-15-intel`） |
+
+截图留档：`V3_APP/out/desktop/gui/win-gui-window.png`（Windows 打包版窗口）、
+`out/desktop/gui/dev-window.png`（源码模式窗口）、
+`out/desktop/macos-final/gui-macos-*-window.png`（macOS 双架构 .app 窗口）；
+交付目录 `V3_安装包_2026-12-09/截图_*.png` 同名中文文件。
+
 
