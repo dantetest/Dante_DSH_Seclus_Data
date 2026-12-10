@@ -302,6 +302,10 @@ def _prepare_env(data_dir: Path, port: int) -> None:
     os.environ.setdefault("ZY_V3_VISUAL_MODELS", "1")
     os.environ.setdefault("ZY_V3_OCR_PROFILE", "v6")
     os.environ.setdefault("ZY_V3_PDF_FAST_VERIFY", "1")
+    # Parity with start.bat on the dev machine: long-document limits that would
+    # otherwise fall back to engine defaults (visual pages 6, verify-OCR pages 40).
+    os.environ.setdefault("ZY_V3_VERIFY_OCR_MAX_PAGES", "12")
+    os.environ.setdefault("ZY_V3_VISUAL_MAX_PAGES_LONG", "2")
     os.environ.setdefault("ZY_V3_LEGAL_STRICT", "0")
 
 

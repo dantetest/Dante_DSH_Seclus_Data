@@ -1441,13 +1441,25 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/api/jobs/([^/]+)/file", path)
         if m:
             job = JOBS.get(m.group(1))
-            if not job or not Path(job.get("output", "")).is_file():
+            if not job:
                 return self._err("file_not_found", "not_found", 404)
-            data = Path(job["output"]).read_bytes()
+            # mode=ai must serve the surrogate (mapping) export, not the black one:
+            # the workbench download button and the restore workflow both rely on
+            # this URL (2026-12-10 QA: both returned the human/black file).
+            mode = str((query.get("mode") or ["human"])[0] or "human").lower()
+            target = Path(job.get("output") or "")
+            if mode == "ai":
+                src = Path(job.get("source") or "")
+                ai_path = EXPORTS / f"{job['id']}_ai{src.suffix}"
+                if ai_path.is_file():
+                    target = ai_path
+            if not target.is_file():
+                return self._err("file_not_found", "not_found", 404)
+            data = target.read_bytes()
             self.send_response(200)
             self.send_header("Content-Type", "application/octet-stream")
             self.send_header("Content-Disposition",
-                             f'attachment; filename="{Path(job["output"]).name}"')
+                             f'attachment; filename="{target.name}"')
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
