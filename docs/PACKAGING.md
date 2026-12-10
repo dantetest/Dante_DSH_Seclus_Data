@@ -252,6 +252,38 @@ Invoke-RestMethod -Method Post `
 - x64 这次 GUI 截图被 macOS「本地网络」权限弹窗挡住（窗口未创建完成），CI 截图步骤已加
   「等窗口最多 90s」重试；下次构建补齐。
 
+---
+
+## 10. v3.0.57 图标修复（2026-12-10）
+
+**问题**：桌面安装包/应用图标是米色，品牌应为黑色卡。
+
+**根因**：`make_icons.py` 之前从 `app/web/assets/brand-final/logo-256.png` 生成图标，
+那是浅色页头用的米色版本；工作台顶栏实际用深色卡 `app/web/logo.svg`（`#101012`）。
+
+**修复**：
+
+1. headless Edge（Playwright）把 `app/web/logo.svg` 渲染成 1024×1024 透明 PNG →
+   `desktop/assets/logo-source.png`（中心 `#101012`，圆角外透明）；
+2. `make_icons.py` 改为从该源生成 `app.ico`（16–256）/`app.icns`/`app.png`，
+   并校验源中心必须是深色卡；源缺失时可用 Edge 自动重渲染；
+3. `VERSION` 3.0.56 → 3.0.57；重打四个包。
+
+**结果**：
+
+| 产物 | SHA-256 |
+|---|---|
+| `Seclus_Data_Setup_3.0.57_x64.exe`（187.04 MB） | `8FE6BC30CBAD9013CE46297F323FB5A47B95B498DA4CA3DF3896384A4DB17623` |
+| `Seclus_Data-3.0.57-win64-portable.zip`（219.49 MB） | `AE6BF55B065C41CC63CB8F597F83BA44F64C9D0D68707C755E1DE7F521D544A0` |
+| `Seclus_Data-3.0.57-arm64.dmg`（196.61 MB） | `f6f914c4f4713af6b906c9ea486e60ce47adfbfa7dc78629ebd71ceda72681b0` |
+| `Seclus_Data-3.0.57-x64.dmg`（217.81 MB） | `649ed18ee13a42569d84692b2c9a81e3ce126fc86edb523b4a2588e6d023f286` |
+
+- 从**新安装包/新 exe 提取图标**核对：32px/256px 均为黑色卡；macOS x64 截图的 Dock 里也是黑色图标。
+- Windows 安装包 E2E（v3.0.57）通过；macOS CI `48467739113` 双 job success。
+- 提醒：若把新旧 exe **同名同路径**替换，Windows 资源管理器可能仍显示旧图标缓存；
+  本次改了版本号/文件名，正常不会命中缓存。
+
+
 
 
 
