@@ -146,6 +146,7 @@ jobs:
           path: |
             Seclus_Data-*.dmg
             SHA256SUMS-macos-arm64.txt
+            visual-selftest.json
           if-no-files-found: error
 
   macos-x64:
@@ -263,6 +264,7 @@ jobs:
           path: |
             Seclus_Data-*.dmg
             SHA256SUMS-macos-x64.txt
+            visual-selftest.json
           if-no-files-found: error
 
   release:
