@@ -9,6 +9,7 @@ tools/call v3_detect_file on a generated sample. Exit 0 = OK.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -16,14 +17,32 @@ import time
 from pathlib import Path
 
 
+def _resolve_exe(argv1: str) -> Path | None:
+    """Accept the MCP binary path, the app bundle dir, or a build dir (search recursively)."""
+    path = Path(argv1)
+    if path.is_file():
+        return path
+    for root in (path, Path("dist")):
+        if not root.is_dir():
+            continue
+        candidates = [p for p in root.rglob("Seclus_Data_MCP*")
+                      if p.is_file() and not p.name.endswith((".py", ".pyc", ".dSYM"))]
+        if candidates:
+            # prefer the deepest/real executable over wrapper scripts
+            candidates.sort(key=lambda p: (not os.access(p, os.X_OK), len(p.parts)))
+            return candidates[0]
+    return None
+
+
 def main() -> int:
     if len(sys.argv) < 2:
-        print("usage: verify_mcp.py <mcp-executable>", file=sys.stderr)
+        print("usage: verify_mcp.py <mcp-executable-or-app-bundle>", file=sys.stderr)
         return 2
-    exe = Path(sys.argv[1])
-    if not exe.is_file():
-        print(f"missing executable: {exe}", file=sys.stderr)
+    exe = _resolve_exe(sys.argv[1])
+    if exe is None:
+        print(f"missing executable (searched {sys.argv[1]!r})", file=sys.stderr)
         return 2
+    print(f"MCP binary: {exe}", flush=True)
     work = Path(tempfile.mkdtemp(prefix="seclus_mcp_"))
     sample = work / "sample.txt"
     sample.write_text("张三 110101199003071234 13800138000 zhangsan@example.com\n",

@@ -98,9 +98,9 @@ jobs:
             --selftest-visual --data-dir "$DATA_DIR"
           cat "$DATA_DIR/visual-selftest.json"
           cp "$DATA_DIR/visual-selftest.json" visual-selftest.json
-          # MCP stdio（Claude Desktop / Cursor / DSH 直接 spawn）
-          python desktop/tools/verify_mcp.py \
-            "dist/Seclus Data.app/Contents/MacOS/Seclus_Data_MCP"
+          # MCP stdio（Claude Desktop / Cursor / DSH 直接 spawn；.app 内实际路径由脚本查找）
+          find "dist/Seclus Data.app" -maxdepth 6 -name 'Seclus_Data*' -type f | head -20
+          python desktop/tools/verify_mcp.py "dist/Seclus Data.app"
       - name: GUI 窗口截图（人工验证用，允许失败）
         continue-on-error: true
         run: |
@@ -216,9 +216,9 @@ jobs:
             --selftest-visual --data-dir "$DATA_DIR"
           cat "$DATA_DIR/visual-selftest.json"
           cp "$DATA_DIR/visual-selftest.json" visual-selftest.json
-          # MCP stdio（Claude Desktop / Cursor / DSH 直接 spawn）
-          python desktop/tools/verify_mcp.py \
-            "dist/Seclus Data.app/Contents/MacOS/Seclus_Data_MCP"
+          # MCP stdio（Claude Desktop / Cursor / DSH 直接 spawn；.app 内实际路径由脚本查找）
+          find "dist/Seclus Data.app" -maxdepth 6 -name 'Seclus_Data*' -type f | head -20
+          python desktop/tools/verify_mcp.py "dist/Seclus Data.app"
       - name: GUI 窗口截图（人工验证用，允许失败）
         continue-on-error: true
         run: |
