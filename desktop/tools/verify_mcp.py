@@ -42,6 +42,7 @@ def main() -> int:
     if exe is None:
         print(f"missing executable (searched {sys.argv[1]!r})", file=sys.stderr)
         return 2
+    exe = exe.absolute()
     print(f"MCP binary: {exe}", flush=True)
     work = Path(tempfile.mkdtemp(prefix="seclus_mcp_"))
     sample = work / "sample.txt"
