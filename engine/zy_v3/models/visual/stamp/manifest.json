@@ -5,6 +5,10 @@
   "license": "Apache-2.0",
   "training_data": "Ooredoo stamp detection dataset (350 images / 711 annotations), dataset provenance upstream-limited; dataset provenance upstream-limited; licensed for use under Apache-2.0",
   "provenance_status": "upstream-limited",
-  "runtime": "pytorch-transformers",
-  "source": "https://huggingface.co/Ooredoo-Group/ooredoo-stamp-detection"
+  "runtime": "onnxruntime",
+  "source": "https://huggingface.co/Ooredoo-Group/ooredoo-stamp-detection",
+  "files": [
+    "model.onnx"
+  ],
+  "notes": "ONNX graph exported 1:1 from the original Apache-2.0 checkpoint (desktop/tools/export_visual_onnx.py); inference: onnxruntime CPU."
 }

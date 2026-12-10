@@ -22,6 +22,7 @@ ENGINE = ROOT / "engine"
 DESKTOP = ROOT / "desktop"
 ENTRY_MAIN = DESKTOP / "main.py"
 ENTRY_WORKER = DESKTOP / "worker_entry.py"
+ENTRY_MCP = APP / "mcp_server.py"
 IS_DARWIN = sys.platform == "darwin"
 
 APP_VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip().splitlines()[0]
@@ -68,6 +69,16 @@ datas = [
     # 繁体 OCR 模型（PP-OCRv3 cht mobile，Apache-2.0）；简体走 rapidocr wheel 内置模型
     (str(ENGINE / "zy_v3" / "models" / "ocr" / "chinese_cht"),
      "zy_v3/models/ocr/chinese_cht"),
+    # 视觉模型：ONNX Runtime 版本（YOLOS 印章 + RF-DETR 签名，Apache-2.0）
+    # 由 desktop/tools/export_visual_onnx.py 从原始权重 1:1 导出，运行时不依赖 PyTorch。
+    (str(ENGINE / "zy_v3" / "models" / "visual" / "stamp" / "model.onnx"),
+     "zy_v3/models/visual/stamp"),
+    (str(ENGINE / "zy_v3" / "models" / "visual" / "stamp" / "manifest.json"),
+     "zy_v3/models/visual/stamp"),
+    (str(ENGINE / "zy_v3" / "models" / "visual" / "signature" / "model.onnx"),
+     "zy_v3/models/visual/signature"),
+    (str(ENGINE / "zy_v3" / "models" / "visual" / "signature" / "manifest.json"),
+     "zy_v3/models/visual/signature"),
     # license 公钥（只读；私钥不进包）
     (str(APP / "license_public.pem"), "app"),
     (str(ROOT / "VERSION"), "."),
@@ -76,10 +87,10 @@ binaries = []
 hiddenimports = collect_submodules("zy_v3")
 print(f"[spec] zy_v3 submodules: {len(hiddenimports)}")
 hiddenimports += ["server", "worker", "worker_daemon", "watchdog_run",
-                  "daemon_pool", "win_job"]
+                  "daemon_pool", "win_job", "mcp_server"]
 
 # 动态导入/二进制扩展：静态分析会漏，显式 collect。
-for pkg in ("rapidocr", "onnxruntime", "pikepdf"):
+for pkg in ("rapidocr", "onnxruntime", "pikepdf", "mediapipe"):
     try:
         d, b, h = collect_all(pkg)
         datas += d
@@ -107,20 +118,20 @@ elif IS_DARWIN:
 block_cipher = None
 
 a = Analysis(
-    [str(ENTRY_MAIN), str(ENTRY_WORKER)],
+    [str(ENTRY_MAIN), str(ENTRY_WORKER), str(ENTRY_MCP)],
     pathex=[str(APP), str(ENGINE), str(DESKTOP)],
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
     hookspath=[],
     runtime_hooks=[],
-    # 这些库本产品不分发 / 完全不用：PyTorch 视觉模型包（torch/transformers/
-    # rfdetr）、MediaPipe（人脸回退用 OpenCV Haar）、PyMuPDF（V3 已去 AGPL 依赖）、
-    # RapidOCR 的可选重型依赖等。不排除时包体会 +1 GB。
+    # 这些库本产品不分发 / 完全不用：PyTorch 视觉模型运行时（torch/transformers/
+    # rfdetr 只用于开发期导出/对照；发行版走 ONNX Runtime）、PyMuPDF（V3 已去
+    # AGPL 依赖）、RapidOCR 的可选重型依赖等。不排除时包体会 +1 GB。
     excludes=[
         "tkinter", "matplotlib", "pytest", "IPython", "notebook",
         "torch", "torchvision", "torchaudio", "torch.utils",
-        "transformers", "rfdetr", "mediapipe",
+        "transformers", "rfdetr", "timm", "supervision", "pycocotools", "av",
         "jax", "jaxlib", "llvmlite", "numba",
         "scipy", "sklearn", "pandas", "sympy",
         "tensorflow", "paddle", "paddleocr", "datasets",
@@ -168,8 +179,22 @@ worker_exe = EXE(
     icon=str(ICON),
 )
 
+# MCP stdio 入口：给 Claude Desktop / Cursor / DSH 直接 spawn（console，stdout 只走 JSON-RPC）
+mcp_exe = EXE(
+    pyz, [_entry("mcp_server.py")], [],
+    exclude_binaries=True,
+    name="Seclus_Data_MCP",
+    debug=False,
+    bootloader_ignore_signals=False,
+    strip=False,
+    upx=False,
+    console=True,
+    disable_windowed_traceback=False,
+    icon=str(ICON),
+)
+
 coll = COLLECT(
-    exe, worker_exe, a.binaries, a.zipfiles, a.datas,
+    exe, worker_exe, mcp_exe, a.binaries, a.zipfiles, a.datas,
     strip=False, upx=False, upx_exclude=[],
     name="Seclus_Data",
 )

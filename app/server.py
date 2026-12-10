@@ -1793,8 +1793,7 @@ def _prewarm_visual() -> None:
         return
     try:
         from zy_v3 import visual_models
-        visual_models._stamp_model()
-        visual_models._sign_model()
+        visual_models.warmup()
     except Exception:
         pass
 

@@ -142,7 +142,8 @@ def _workbench_url(port: int, ui_lang: str) -> str:
 def _parse_args(argv: list[str]) -> dict:
     opts = {"serve_only": False, "browser": False, "diagnose": False,
             "version": False, "port": None, "data_dir": None,
-            "selftest_webview": False, "url": None, "ui_lang": None}
+            "selftest_webview": False, "selftest_visual": False,
+            "url": None, "ui_lang": None}
     i = 0
     while i < len(argv):
         arg = argv[i]
@@ -154,6 +155,8 @@ def _parse_args(argv: list[str]) -> dict:
             opts["diagnose"] = True
         elif arg == "--selftest-webview":
             opts["selftest_webview"] = True
+        elif arg == "--selftest-visual":
+            opts["selftest_visual"] = True
         elif arg == "--ui-lang" and i + 1 < len(argv):
             i += 1
             opts["ui_lang"] = argv[i]
@@ -294,9 +297,9 @@ def _prepare_env(data_dir: Path, port: int) -> None:
     os.environ.setdefault("V3_WORKER_CONCURRENCY", "2")
     os.environ.setdefault("V3_WORKER_TIMEOUT", "600")
     os.environ.setdefault("V3_PAYWALL", "1")
-    # Desktop builds ship CV/Apache-2.0 heuristic visual checks; the optional
-    # PyTorch model packs (torch/transformers/rfdetr, ~250 MB) stay out.
-    os.environ.setdefault("ZY_V3_VISUAL_MODELS", "0")
+    # Desktop builds ship ONNX visual models (stamp YOLOS + signature RF-DETR)
+    # and MediaPipe face detection. Set ZY_V3_VISUAL_MODELS=0 to disable them.
+    os.environ.setdefault("ZY_V3_VISUAL_MODELS", "1")
     os.environ.setdefault("ZY_V3_OCR_PROFILE", "v6")
     os.environ.setdefault("ZY_V3_PDF_FAST_VERIFY", "1")
     os.environ.setdefault("ZY_V3_LEGAL_STRICT", "0")
@@ -511,6 +514,60 @@ def _selftest_webview(data_dir: Path, url: str = "") -> int:
 
 # ───────────────────────── 诊断 ─────────────────────────
 
+def _selftest_visual(data_dir: Path) -> int:
+    """Verify the bundled visual models (stamp/signature/faces) load and detect."""
+    import json as _json
+    result = {"ok": False, "backend": "", "stamps": 0, "signatures": 0,
+              "mediapipe": False, "error": ""}
+    try:
+        import numpy as np
+        from PIL import Image, ImageDraw
+        os.environ.setdefault("ZY_V3_VISUAL_MODELS", "1")
+        engine_dir = BASE / "engine"
+        if engine_dir.is_dir() and str(engine_dir) not in sys.path:
+            sys.path.insert(0, str(engine_dir))
+        from zy_v3 import visual_models
+        result["backend"] = visual_models.backend()
+        visual_models.warmup()
+        img = Image.new("RGB", (640, 480), "white")
+        draw = ImageDraw.Draw(img)
+        draw.rectangle([100, 100, 300, 260], fill=(220, 30, 30))
+        draw.line([40, 400, 600, 420], fill=(20, 20, 20), width=6)
+        arr = np.asarray(img)
+        stamps = visual_models.detect_stamps(arr)
+        signatures = visual_models.detect_signatures(arr)
+        result["stamps"] = len(stamps)
+        result["signatures"] = len(signatures)
+        result["stamp_boxes"] = [[round(float(v), 1) for v in b] for b in stamps]
+        try:
+            from zy_v3 import visual
+            visual._faces_mediapipe(arr)          # loads the MediaPipe graph
+            result["mediapipe"] = True
+        except Exception:
+            result["mediapipe"] = False
+        # OCR: default profile (v6) plus the bundled v5 server models if present
+        try:
+            from zy_v3.ocr import ocr_image
+            ocr = ocr_image(img, locale="zh-Hans")
+            result["ocr_lines"] = len(getattr(ocr, "lines", []) or [])
+        except Exception as exc:  # noqa: BLE001
+            result["ocr_error"] = f"{type(exc).__name__}: {exc}"
+        result["ok"] = bool(result["stamps"] and result["mediapipe"]
+                            and result["backend"] == "onnxruntime")
+    except Exception as exc:  # noqa: BLE001
+        result["error"] = f"{type(exc).__name__}: {exc}"
+    out = data_dir / "visual-selftest.json"
+    try:
+        out.write_text(_json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    except Exception:
+        pass
+    try:
+        print(_json.dumps(result, ensure_ascii=False))
+    except Exception:
+        pass
+    return 0 if result["ok"] else 1
+
+
 def _diagnose(data_dir: Path) -> int:
     ui_lang = _system_ui_language()
     lines = [
@@ -523,6 +580,9 @@ def _diagnose(data_dir: Path) -> int:
         f"executable  = {sys.executable}",
         f"base        = {BASE}",
         f"data_dir    = {data_dir}",
+        f"visual_onnx = stamp={BASE / 'zy_v3' / 'models' / 'visual' / 'stamp' / 'model.onnx'} "
+        f"sig={(BASE / 'zy_v3' / 'models' / 'visual' / 'signature' / 'model.onnx')}",
+        f"ocr_v5      = {(BASE / 'zy_v3' / 'models' / 'ocr' / 'ppocrv5_server').is_dir()}",
         f"web_dir     = {BASE / 'app' / 'web'}  exists={(BASE / 'app' / 'web').is_dir()}",
         f"engine_dir  = {BASE / 'engine'}  exists={(BASE / 'engine').is_dir()}",
         f"ocr_dir     = {BASE / 'zy_v3' / 'models' / 'ocr'}",
@@ -581,6 +641,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if opts["selftest_webview"]:
         return _selftest_webview(data_dir, opts["url"] or "")
+
+    if opts["selftest_visual"]:
+        return _selftest_visual(data_dir)
 
     if not _single_instance(data_dir):
         _activate_existing(data_dir)

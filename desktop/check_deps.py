@@ -14,6 +14,7 @@ MODULES = [
     "PyInstaller", "webview", "rapidocr", "onnxruntime", "cv2", "pikepdf",
     "pypdfium2", "reportlab", "docx", "openpyxl", "pptx", "pypdf", "PIL",
     "tifffile", "yaml", "extract_msg", "cryptography", "numpy", "lxml",
+    "mediapipe",
 ]
 
 

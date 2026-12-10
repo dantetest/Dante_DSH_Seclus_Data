@@ -82,7 +82,7 @@ try {
         if ($SkipInstall) { throw "dependencies missing (-SkipInstall): $depOut" }
         Write-Host "installing dependencies (first run: 2-5 min) ..."
         & $Python -m pip install --upgrade pip | Out-Host
-        & $Python -m pip install -r $Req pyinstaller pywebview | Out-Host
+        & $Python -m pip install -r $Req pyinstaller pywebview "extract-msg>=0.48" | Out-Host
         if ($LASTEXITCODE -ne 0) { throw "pip install failed" }
     } else {
         Write-Host "dependencies OK"

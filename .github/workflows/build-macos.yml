@@ -43,7 +43,9 @@ jobs:
         run: |
           git lfs install --local
           git lfs pull --include="engine/zy_v3/models/ocr/chinese_cht/**"
+          git lfs pull --include="engine/zy_v3/models/visual/**/*.onnx"
           ls -lh engine/zy_v3/models/ocr/chinese_cht/
+          ls -lh engine/zy_v3/models/visual/stamp/ engine/zy_v3/models/visual/signature/
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -146,7 +148,9 @@ jobs:
         run: |
           git lfs install --local
           git lfs pull --include="engine/zy_v3/models/ocr/chinese_cht/**"
+          git lfs pull --include="engine/zy_v3/models/visual/**/*.onnx"
           ls -lh engine/zy_v3/models/ocr/chinese_cht/
+          ls -lh engine/zy_v3/models/visual/stamp/ engine/zy_v3/models/visual/signature/
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

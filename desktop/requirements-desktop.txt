@@ -1,10 +1,10 @@
 # Seclus Data desktop · Python dependencies for the bundled runtime (V3 engine).
 #
-# Licence-clean set: no PyMuPDF, no PyTorch/transformers/rfdetr, no MediaPipe.
+# Licence-clean set: no PyMuPDF, no PyTorch/transformers/rfdetr. Visual models ship as ONNX.
 #   * PDF redaction: pikepdf (MPL-2.0) + pypdf (BSD-3) + pypdfium2 (Apache-2.0/BSD)
 #   * OCR: rapidocr (Apache-2.0) + onnxruntime (MIT); PP-OCRv6 models ship in the
 #     rapidocr wheel, the Traditional-Chinese model ships in engine/zy_v3/models.
-#   * Faces/seals/signatures/QR: OpenCV heuristics (Apache-2.0).
+#   * Faces: MediaPipe (Apache-2.0) + OpenCV Haar fallback; seals/signatures: ONNX models + OpenCV heuristics.
 # Install with a binary-only policy so CI never compiles on macOS runners.
 
 Pillow>=10.0
@@ -18,14 +18,22 @@ pikepdf>=9.0
 reportlab>=4.0
 rapidocr>=3.10
 onnxruntime>=1.17
-opencv-python-headless>=4.8
-numpy>=1.26,<3
-tifffile>=2024.1
+opencv-python-headless>=4.8,<4.12
+# mediapipe 依赖 opencv-contrib-python；钉同一版本，避免两个 cv2 包版本不一致
+opencv-contrib-python>=4.8,<4.12
+numpy>=1.26,<2
+tifffile>=2024.1,<2026
 PyYAML>=6.0
 cryptography>=41.0
+# 人脸检测（MediaPipe，Apache-2.0）；视觉模型本身走 ONNX Runtime，不装 PyTorch。
+# <1.0 保留 mp.solutions（1.x 移除 legacy solutions API）。
+mediapipe>=0.10.15,<1.0
 
 # 以下两个包不放进本文件（它们的依赖链里有 PyPI 仅 sdist 的纯 Python 包，
 # 会被 --only-binary=:all: 整次解析判死）。CI/构建脚本在二进制依赖装完后单独装：
 #   pip install extract-msg      # 依赖 red-black-tree-mod（仅 sdist）
 #   pip install pywebview        # 依赖 proxy_tools（仅 sdist）
 # 见 .github/workflows/build-macos.yml 与 desktop/build_mac.sh。
+
+# 钉住与 mediapipe 0.10.x 兼容的 protobuf（onnxruntime/rapidocr 不限制上限）
+protobuf>=4.25.3,<5
