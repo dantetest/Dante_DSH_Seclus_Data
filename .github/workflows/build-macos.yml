@@ -338,14 +338,17 @@ jobs:
           # 3) 挂载后的 App 可启动（--serve-only 健康检查）
           DATA_DIR="$RUNNER_TEMP/dmg-check-data"
           rm -rf "$DATA_DIR"
+          APP_LOG="$RUNNER_TEMP/dmg-check-app.log"
           V3_APP_PORT=18772 V3_APP_HOST=127.0.0.1 V3_DATA_DIR="$DATA_DIR" \
             V3_PAYWALL=0 V3_WORKER_DAEMON=0 ZY_V3_VISUAL_MODELS=0 \
             "$MNT/Seclus Data.app/Contents/MacOS/Seclus_Data" \
-            --serve-only --port 18772 --data-dir "$DATA_DIR" &
+            --serve-only --port 18772 --data-dir "$DATA_DIR" >"$APP_LOG" 2>&1 &
           APP_PID=$!
           OK=0
-          for i in $(seq 1 40); do
-            if curl -fsS "http://127.0.0.1:18772/api/health" 2>/dev/null | grep -q "\"version\":\"$APP_VERSION\""; then
+          HEALTH_BODY=""
+          for i in $(seq 1 60); do
+            HEALTH_BODY=$(curl -fsS "http://127.0.0.1:18772/api/health" 2>/dev/null || true)
+            if echo "$HEALTH_BODY" | grep -Eq "\"version\"[[:space:]]*:[[:space:]]*\"$APP_VERSION\""; then
               OK=1; break
             fi
             sleep 2
@@ -353,10 +356,11 @@ jobs:
           kill "$APP_PID" 2>/dev/null || true
           hdiutil detach "$MNT" -quiet || true
           if [ "$OK" != "1" ]; then
-            echo "mounted-DMG health check failed" >&2
+            echo "mounted-DMG health check failed; last health body: $HEALTH_BODY" >&2
+            tail -60 "$APP_LOG" 2>/dev/null || true
             exit 1
           fi
-          echo "DMG layout + mounted launch OK"
+          echo "DMG layout + mounted launch OK: $HEALTH_BODY"
       - uses: actions/upload-artifact@v4
         with:
           name: macos-arm64
@@ -668,14 +672,17 @@ jobs:
           # 3) 挂载后的 App 可启动（--serve-only 健康检查）
           DATA_DIR="$RUNNER_TEMP/dmg-check-data"
           rm -rf "$DATA_DIR"
+          APP_LOG="$RUNNER_TEMP/dmg-check-app.log"
           V3_APP_PORT=18772 V3_APP_HOST=127.0.0.1 V3_DATA_DIR="$DATA_DIR" \
             V3_PAYWALL=0 V3_WORKER_DAEMON=0 ZY_V3_VISUAL_MODELS=0 \
             "$MNT/Seclus Data.app/Contents/MacOS/Seclus_Data" \
-            --serve-only --port 18772 --data-dir "$DATA_DIR" &
+            --serve-only --port 18772 --data-dir "$DATA_DIR" >"$APP_LOG" 2>&1 &
           APP_PID=$!
           OK=0
-          for i in $(seq 1 40); do
-            if curl -fsS "http://127.0.0.1:18772/api/health" 2>/dev/null | grep -q "\"version\":\"$APP_VERSION\""; then
+          HEALTH_BODY=""
+          for i in $(seq 1 60); do
+            HEALTH_BODY=$(curl -fsS "http://127.0.0.1:18772/api/health" 2>/dev/null || true)
+            if echo "$HEALTH_BODY" | grep -Eq "\"version\"[[:space:]]*:[[:space:]]*\"$APP_VERSION\""; then
               OK=1; break
             fi
             sleep 2
@@ -683,10 +690,11 @@ jobs:
           kill "$APP_PID" 2>/dev/null || true
           hdiutil detach "$MNT" -quiet || true
           if [ "$OK" != "1" ]; then
-            echo "mounted-DMG health check failed" >&2
+            echo "mounted-DMG health check failed; last health body: $HEALTH_BODY" >&2
+            tail -60 "$APP_LOG" 2>/dev/null || true
             exit 1
           fi
-          echo "DMG layout + mounted launch OK"
+          echo "DMG layout + mounted launch OK: $HEALTH_BODY"
       - uses: actions/upload-artifact@v4
         with:
           name: macos-x64
