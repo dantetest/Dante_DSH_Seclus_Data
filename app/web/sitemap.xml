@@ -140,4 +140,44 @@
     <lastmod>2026-12-09</lastmod>
     <priority>0.7</priority>
   </url>
+  <url>
+    <loc>https://seclus.blctek.com/en/terms</loc>
+    <lastmod>2026-12-11</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://seclus.blctek.com/en/refund</loc>
+    <lastmod>2026-12-11</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://seclus.blctek.com/en/aup</loc>
+    <lastmod>2026-12-11</lastmod>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://seclus.blctek.com/en/company</loc>
+    <lastmod>2026-12-11</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://seclus.blctek.com/en/dpa</loc>
+    <lastmod>2026-12-11</lastmod>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://seclus.blctek.com/en/cookies</loc>
+    <lastmod>2026-12-11</lastmod>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://seclus.blctek.com/en/export</loc>
+    <lastmod>2026-12-11</lastmod>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://seclus.blctek.com/en/security/vdp</loc>
+    <lastmod>2026-12-11</lastmod>
+    <priority>0.4</priority>
+  </url>
 </urlset>

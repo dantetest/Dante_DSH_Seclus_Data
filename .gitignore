@@ -50,3 +50,6 @@ Thumbs.db
 app/web/_backup_*/
 update_manifest.json
 app/web/BingSiteAuth.xml
+
+# Public download artifacts (installer / portable build), served at /dl/*
+dl/
