@@ -56,7 +56,7 @@
       .then(function (r) {
         if (btn) btn.disabled = false;
         if (r.ok && r.body && r.body.licence) { showLicence(String(r.body.licence)); return; }
-        var code = (r.body && r.body.error && r.body.error.code) || 'error';
+        var code = (r.body && r.body.error && (r.body.error.message || r.body.error.code)) || 'error';
         var msg = {
           machine_code_invalid: 'That does not look like a machine code. Copy it from the app: Licence page, machine code starts with V3-.',
           license_already_bound: 'This licence is already bound to another device. Email contact@blctek.com to transfer it.',

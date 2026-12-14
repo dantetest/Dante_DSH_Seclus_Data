@@ -215,6 +215,16 @@ def _creem_orders_save(data: dict) -> None:
     os.replace(tmp, CREEM_ORDERS_FILE)
 
 
+def _licence_expiry(key: str) -> str:
+    """Read the expires field from a licence key we already signed."""
+    try:
+        parts = str(key or "").split(".")
+        raw = base64.urlsafe_b64decode(parts[1] + "=" * (-len(parts[1]) % 4))
+        return str(json.loads(raw.decode("utf-8")).get("expires") or "")
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def _creem_find_order(data: dict, ref: str) -> dict:
     if not ref:
         return {}
@@ -227,19 +237,19 @@ def _creem_find_order(data: dict, ref: str) -> dict:
     return {}
 
 
-def _issue_licence_key(plan: str, machine: str = "") -> str:
+def _issue_licence_key(plan: str, machine: str = "", expires: str | None = None) -> str:
     """Sign an offline Ed25519 licence key bound to one machine code.
-    annual = 365 days, buyout = perpetual."""
+    annual = 365 days from first issue, buyout = perpetual. A transfer passes the
+    original expiry so moving devices never extends or resets the term."""
     import datetime as _dt
     from cryptography.hazmat.primitives import serialization
     private_path = ROOT / "license" / "issuer_private.pem"
     if not private_path.is_file():
         raise RuntimeError("issuer_private_key_missing")
-    payload = {"product": "V3_APP", "plan": plan, "machine": machine}
-    if plan == "annual":
-        payload["expires"] = (_dt.datetime.now() + _dt.timedelta(days=365)).isoformat(timespec="seconds")
-    else:
-        payload["expires"] = ""
+    if expires is None:
+        expires = ((_dt.datetime.now() + _dt.timedelta(days=365)).isoformat(timespec="seconds")
+                   if plan == "annual" else "")
+    payload = {"product": "V3_APP", "plan": plan, "machine": machine, "expires": expires}
     raw = json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")
     private = serialization.load_pem_private_key(private_path.read_bytes(), password=None)
     sig = private.sign(raw)
@@ -1542,18 +1552,23 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/order":
             checkout_id = str((query.get("checkout_id") or [""])[0]).strip()
-            if not checkout_id:
+            order_id = str((query.get("order_id") or [""])[0]).strip()
+            email = str((query.get("email") or [""])[0]).strip().lower()
+            if not checkout_id and not order_id:
                 return self._err("checkout_id_required", "bad_request", 400)
             with _CREEM_ORDERS_LOCK:
                 data = _creem_orders_load()
-                rec = _creem_find_order(data, checkout_id)
+                rec = _creem_find_order(data, checkout_id or order_id)
+            if rec and email and str(rec.get("email") or "").strip().lower() != email:
+                rec = {}
             if not rec:
                 return self._send_json({"status": "unknown",
                                         "configured": bool(CREEM_WEBHOOK_SECRET),
                                         "licence_issued": False})
             out = {"status": rec.get("status", "paid"), "configured": True,
+                   "checkout_id": rec.get("checkout_id", ""),
                    "licence_issued": bool(rec.get("licence")), "bound": bool(rec.get("licence")),
-                   "plan": rec.get("plan", "")}
+                   "plan": rec.get("plan", ""), "transfers": int(rec.get("transfers") or 0)}
             if rec.get("licence"):
                 out["licence"] = rec["licence"]
             return self._send_json(out)
@@ -1704,6 +1719,57 @@ class Handler(BaseHTTPRequestHandler):
             return
         return self._err("not_found", "not_found", 404)
 
+    def _creem_rebind(self):
+        """Move a bound licence to another device. Free once; afterwards support handles it (fee)."""
+        body = self._json()
+        order_id = str(body.get("order_id") or body.get("checkout_id") or "").strip()
+        old = str(body.get("machine_code") or "").strip().upper().replace(" ", "")
+        new = str(body.get("new_machine_code") or "").strip().upper().replace(" ", "")
+        if not order_id:
+            return self._err("order_id_required", "bad_request", 400)
+        if not old:
+            return self._err("machine_code_required", "bad_request", 400)
+        if not new:
+            return self._err("new_machine_code_required", "bad_request", 400)
+        if re.fullmatch(r"[0-9A-F]{4}(?:-[0-9A-F]{4}){3}", old):
+            old = "V3-" + old
+        if re.fullmatch(r"[0-9A-F]{4}(?:-[0-9A-F]{4}){3}", new):
+            new = "V3-" + new
+        pattern = r"V3-[0-9A-F]{4}(?:-[0-9A-F]{4}){3}"
+        if not re.fullmatch(pattern, old) or not re.fullmatch(pattern, new):
+            return self._err("machine_code_invalid", "bad_request", 400)
+        with _CREEM_ORDERS_LOCK:
+            data = _creem_orders_load()
+            rec = _creem_find_order(data, order_id)
+            if not rec:
+                return self._err("order_not_found", "not_found", 404)
+            if str(rec.get("status") or "") != "paid":
+                return self._err("order_not_paid", "conflict", 409)
+            if not rec.get("licence"):
+                return self._err("licence_not_bound", "conflict", 409)
+            if rec.get("machine") != old:
+                return self._err("machine_code_mismatch", "forbidden", 403)
+            if new == old:
+                return self._send_json({"ok": True, "licence": rec["licence"],
+                                        "plan": rec.get("plan", ""),
+                                        "transfers": int(rec.get("transfers") or 0)})
+            used = int(rec.get("transfers") or 0)
+            if used >= 1:
+                return self._err("transfer_limit_reached", "conflict", 409)
+            try:
+                licence = _issue_licence_key(str(rec.get("plan") or ""), new,
+                                             _licence_expiry(rec["licence"]))
+            except Exception as exc:  # noqa: BLE001
+                return self._err(f"licence_issue_failed: {type(exc).__name__}", "internal", 500)
+            rec["prev_machine"] = old
+            rec["machine"] = new
+            rec["licence"] = licence
+            rec["transfers"] = used + 1
+            rec["transferred_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            _creem_orders_save(data)
+        return self._send_json({"ok": True, "licence": licence, "plan": rec.get("plan", ""),
+                                "transfers": rec.get("transfers", 0), "bound": True})
+
     def _creem_bind(self):
         """Bind a paid order to the machine code shown in the app's Licence page, then sign the licence."""
         body = self._json()
@@ -1737,6 +1803,7 @@ class Handler(BaseHTTPRequestHandler):
             rec["licence_issued"] = True
             rec["machine"] = machine
             rec["bound_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            rec.setdefault("transfers", 0)
             _creem_orders_save(data)
         return self._send_json({"ok": True, "licence": licence,
                                 "plan": rec.get("plan", ""), "bound": True})
@@ -1845,6 +1912,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send_json({"jsonrpc": "2.0", "id": rid, "result": result})
         if path == "/api/order/bind":
             return self._creem_bind()
+        if path == "/api/order/rebind":
+            return self._creem_rebind()
         if path == "/api/webhook":
             return self._creem_webhook()
         if path == "/api/audit/verify":
