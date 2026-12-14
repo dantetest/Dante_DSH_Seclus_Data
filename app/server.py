@@ -61,10 +61,10 @@ PAGE_ALIASES = {
 # 450 MB file is never read by the static handler; served here with HTTP Range support.
 DL = ROOT / "dl"
 DL_FILES = {
-    "/dl/installer": "Seclus_Data_Setup_3.1.2_x64.exe",
-    "/dl/portable": "Seclus_Data-3.1.2-win64-portable.zip",
-    "/dl/mac-arm64": "Seclus_Data-3.1.2-arm64.dmg",
-    "/dl/mac-x64": "Seclus_Data-3.1.2-x64.dmg",
+    "/dl/installer": "Seclus_Data_Setup_3.1.3_x64.exe",
+    "/dl/portable": "Seclus_Data-3.1.3-win64-portable.zip",
+    "/dl/mac-arm64": "Seclus_Data-3.1.3-arm64.dmg",
+    "/dl/mac-x64": "Seclus_Data-3.1.3-x64.dmg",
 }
 ENGINE = ROOT / "engine"
 sys.path.insert(0, str(ENGINE))
@@ -127,6 +127,12 @@ def _app_version() -> str:
         if text:
             return text.splitlines()[0].strip()
     return "3.0.0"
+
+
+# 客户端在线更新（/updates/latest.json）：见 app/updater.py 与 docs/ops/auto-update.md
+from updater import UpdateManager  # noqa: E402
+
+UPDATE = UpdateManager(DATA, _app_version())
 
 
 def _frozen_worker_exe() -> Path | None:
@@ -1477,7 +1483,13 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
-        self.send_header("Cache-Control", "public, max-age=86400" if "/assets/" in path else "public, max-age=300")
+        if path == "/updates/latest.json":
+            # 更新清单必须实时；下载页静态兜底仍可用。
+            self.send_header("Cache-Control", "no-store")
+        elif "/assets/" in path:
+            self.send_header("Cache-Control", "public, max-age=86400")
+        else:
+            self.send_header("Cache-Control", "public, max-age=300")
         self.end_headers()
         self.wfile.write(data)
 
@@ -1581,8 +1593,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/quota/status":
             return self._send_json(_license_state().get("quota", {"enforced": False}))
         if path == "/api/update/status":
-            return self._send_json({"state": "idle", "version": "3.0.0"})
+            return self._send_json(UPDATE.status())
         if path == "/api/update/manifest":
+            # 兼容旧版“本机签名离线更新清单”（update_manifest.json）；在线更新走 /updates/latest.json。
             return self._send_json(_verify_update_manifest())
         if path == "/api/update/download":
             m = _verify_update_manifest()
@@ -1963,31 +1976,12 @@ class Handler(BaseHTTPRequestHandler):
             })
             return self._send_json(_license_state())
         if path == "/api/update/check":
-            data = _verify_update_manifest()
-            current = "3.0.0"
-            return self._send_json({"update_available": bool(data.get("ok") and data.get("version") != current),
-                                    "version": data.get("version") or current,
-                                    "manifest": data})
+            # 在线检查 /updates/latest.json；按平台/架构选择资产，平台隔离见 app/updater.py。
+            return self._send_json(UPDATE.check())
         if path == "/api/update/download":
-            return self._err("update_not_available", "not_found", 404)
+            return self._send_json(UPDATE.start_download())
         if path == "/api/update/install":
-            m = _verify_update_manifest()
-            if not m.get("ok"):
-                return self._err("update_manifest_invalid", "update_failed", 400)
-            pkg = ROOT / "packaging" / "dist" / str(m.get("file") or "V3_APP.zip")
-            if not pkg.is_file():
-                return self._err("update_package_missing", "not_found", 404)
-            if _json_hash(pkg) != m.get("sha256"):
-                return self._err("update_hash_mismatch", "update_failed", 400)
-            stage = DATA / "updates" / (str(m.get("version") or "staged"))
-            stage.mkdir(parents=True, exist_ok=True)
-            with zipfile.ZipFile(pkg) as zf:
-                zf.extractall(stage)
-            (DATA / "updates" / "pending.json").write_text(
-                json.dumps(m, ensure_ascii=False, indent=2), encoding="utf-8")
-            _audit("update_staged", "", {"version": m.get("version")})
-            return self._send_json({"ok": True, "staged": str(stage),
-                                    "version": m.get("version")})
+            return self._send_json(UPDATE.install())
         if path == "/api/restore/upload":
             body = self._body()
             name = _safe_name(self.headers.get("X-Filename", "restore"))

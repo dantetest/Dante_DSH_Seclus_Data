@@ -87,7 +87,7 @@
   <a class="link-arrow" href="#exports">Two exits →</a>
   <a class="link-arrow" href="/en/demo">See the demo →</a>
   <a class="link-arrow" href="/en/mcp">MCP setup →</a>
-  <span class="mono">DOCS · v3.1.2</span>
+  <span class="mono">DOCS · v3.1.3</span>
 </div></div>
 
 <section class="psec psec--light" id="install">
@@ -133,6 +133,10 @@
     <div class="callout callout--dark" id="macos-first-open">
       <span class="callout__k mono">MACOS · FIRST LAUNCH</span>
       <p class="callout__v">The macOS build is signed ad-hoc and not yet notarised by Apple, so Gatekeeper blocks the first launch — this is not a damaged download. Open the DMG, drag <b>Seclus Data.app</b> into <b>Applications</b>, double-click it, click <b>Done</b>, then open <b>System Settings &rarr; Privacy &amp; Security &rarr; Security</b> and click <b>Open Anyway</b> (Touch ID / password &rarr; Open). On macOS 13/14 you can also right-click the app &rarr; <b>Open</b> &rarr; <b>Open</b>; if no button appears, run <code>xattr -dr com.apple.quarantine "/Applications/Seclus Data.app"</code> in Terminal and open the app again. Apple silicon (M-series) uses <b>arm64</b>; Intel uses <b>x64</b> (<code>uname -m</code>). The DMG includes <code>How to open on macOS.txt</code> and an Applications shortcut. See <a href="/en/faq#macos-first-open">FAQ Q11</a> and the <a href="/en/download#mac-first-open">download page</a>.</p>
+    </div>
+    <div class="callout callout--dark" id="auto-update">
+      <span class="callout__k mono">AUTO-UPDATE</span>
+      <p class="callout__v">The workbench checks <code>/updates/latest.json</code> shortly after startup and when you click <b>Check updates</b>. Only the package for your OS and CPU is offered: Windows portable can download, verify by size and SHA-256, replace the app and restart in place; the Windows installer and macOS DMG open a manual download link (on macOS, drag Seclus Data.app into Applications). Updates are never installed silently and your data folder is untouched. See <a href="/en/faq#auto-update">FAQ Q12</a>.</p>
     </div>
   </div>
 </section>
@@ -356,7 +360,7 @@
           <rect x="5" y="12" width="18" height="3" fill="currentColor"/>
           <rect x="5" y="18" width="13" height="3" fill="currentColor" opacity=".55"/>
         </svg>
-        <p class="footer__tag">Files are processed on your machine. Names never leave it.<br>Local file redaction for Windows and macOS, v3.1.2.</p>
+        <p class="footer__tag">Files are processed on your machine. Names never leave it.<br>Local file redaction for Windows and macOS, v3.1.3.</p>
         <a class="btn btn--ghost btn--sm" href="/en/download">Get desktop app</a>
       </div>
       <div class="footer__col"><h4 class="mono">Product</h4><a href="/en/#pipeline">Pipeline</a><a href="/en/#exits">Two exits</a><a href="/en/#formats">Formats</a><a href="/en/pricing">Pricing</a></div>
@@ -373,7 +377,7 @@
       <a href="/en/cases">Cases</a>
     </div>
     <div class="footer__bottom mono">
-      <span>SECLUS_DATA v3.1.2 · Sichuan Buluoqian Technology Co., Ltd.</span>
+      <span>SECLUS_DATA v3.1.3 · Sichuan Buluoqian Technology Co., Ltd.</span>
       <span>ICP: 蜀ICP备19033433号 · 川B2-20261782 · contact@blctek.com</span>
       <span>Last updated 2026-12-14</span>
     </div>

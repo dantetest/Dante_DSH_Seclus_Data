@@ -138,16 +138,19 @@ Developer ID 签名，公证仍走 CI）。
 
 ## 5. 发布前检查（每次）
 
-- [ ] `VERSION` 与发布说明/下载页/`/dl/*` 映射一致（当前 3.1.2）；
+- [ ] `VERSION` 与发布说明/下载页/`/dl/*` 映射/`updates/latest.json` 一致（当前 3.1.3）；
 - [ ] Windows：安装包 E2E 通过（装→启动→`/api/health`→卸载 0 残留）；
 - [ ] macOS：双 DMG 的 SHA256 与 `SHA256SUMS-macos.txt` 一致；挂载后顶层含
       `Seclus Data.app`、`Applications` 快捷方式、`How to open on macOS.txt`；`Info.plist` 版本一致；
 - [ ] 上传到站点 `/srv/seclus/V3_APP/dl/` 后，`/dl/installer`、`/dl/portable`、`/dl/mac-arm64`、
       `/dl/mac-x64` 均 206/200，且下载页声明的文件名/体积/SHA 与实际一致；
-- [ ] `python scripts/site_dates.py --check` PASS；`python -m pytest -q tests/test_site_dates.py` PASS；
+- [ ] 更新清单：`python scripts\make_latest.py` 生成 `app/web/updates/latest.json`；
+      `python scripts\check_latest.py --artifacts-dir <交付目录>` PASS；`/updates/latest.json` 线上可访问；
+- [ ] 更新自检：`python desktop\update_selftest.py <app>`（macOS CI 已自动跑）+ 上一版客户端点「检查更新」实测；
+- [ ] `python scripts/site_dates.py --check` PASS；`python -m pytest -q tests` PASS；
 - [ ] 发布说明写清：Windows 未代码签名、macOS 是否 ad-hoc/已公证、是否含 v5 OCR 模型；
 - [ ] macOS 首次打开指引三处齐全：DMG 内 `How to open on macOS.txt`、下载页 `#mac-first-open`、
-      FAQ Q11（+ JSON-LD）。
+      FAQ Q11（+ JSON-LD）；自动更新说明见 FAQ Q12 / `docs/ops/auto-update.md`。
 
 ## 6. 已知限制
 
