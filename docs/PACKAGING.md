@@ -361,6 +361,62 @@ EML、二维码、合同（印章+签名视觉模型）、45 页长 PDF、OBJ/PL
 因创建时间戳导致 sha 不同（大小一致）；`ppocrv5_server` 大模型仍未随包（默认 v6 与本地一致）；
 MSG 无夹具未做端到端对比（代码与 extract_msg 已随包）。
 
+---
+
+## 13. v3.1.2：macOS 首次打开体验修复（2026-12-14）
+
+**触发**：客户下载 macOS 版双击出现「未打开 / Apple 无法验证开发者」（生产同名问题，见
+`session-old` 2026-12-14 报告）。根因是 macOS Gatekeeper 对未公证应用的默认拦截，不是包损坏；
+macOS 15 Sequoia 起右键「打开」不再直接绕过。V3 海外版同步整改（详见
+`docs/ops/macos-gatekeeper-notarization.md`、`docs/ops/macos-signing-setup.md`）。
+
+**改动**：
+- DMG staging：`Seclus Data.app` + `Applications` 快捷方式 + `How to open on macOS.txt`
+  （英/中：Sequoia 系统设置 → 隐私与安全性 → 仍要打开、13/14 右键、`xattr` 兜底、芯片选择、
+  数据目录、试用指引）；`hdiutil` Resource busy 重试 3 次；上传前挂载 DMG 验收（快捷方式/说明/
+  Info.plist 版本/从挂载卷启动 health）。
+- CI 签名/公证预留：配置 `MACOS_CERT_P12_BASE64` 等 7 个 Secrets → Developer ID Application
+  签名（嵌套 3 个 exe + `--deep --options runtime --timestamp`）→ `notarytool submit --wait` →
+  `stapler staple/validate` → `spctl` 验证；未配置 → 自动回退 ad-hoc。
+- `desktop/build_mac.sh`：同步 DMG 布局；支持 `MACOS_SIGN_IDENTITY` 本地签名。
+- 站点：`/en/download`、`/download` 新增 `#mac-first-open` 说明；中文下载页改为静态直链
+  （不再依赖不存在的 `/updates/latest.json`，无 JS 也能下载）；`/en/faq`、`/faq` 新增 Q11
+  （+ EN FAQPage JSON-LD，数量 10→11）；`/en/docs`、`/docs` 安装章节加 macOS 首次打开说明；
+  changelog 重写当前版本为 3.1.2；全站版本号/日期（2026-12-14）/平台（Windows + macOS）与
+  `operatingSystem` 元数据同步；下载页 4 个包哈希/体积更新。
+- 版本：Windows + macOS 统一 **3.1.2**（功能同 3.1.1）。
+
+**产物（v3.1.2）**：
+
+| 文件 | 大小 | SHA-256 |
+|---|---|---|
+| `Seclus_Data_Setup_3.1.2_x64.exe` | 452.6 MB | `7989F1A25EFE90E13FB2E1332A59C1C5F6160C651CF626F06E1CD1506D938C39` |
+| `Seclus_Data-3.1.2-win64-portable.zip` | 500.9 MB | `4B17A3C1107AF9C8A90BF63E01284E4821EB2A48FE22DC559CE589BFDFEF0B7D` |
+| `Seclus_Data-3.1.2-arm64.dmg` | 471.6 MB | `721AEF2AB08EBE6C03491198A9DE4B95DF1F0E52583BC849CE4C81187BCF13FE` |
+| `Seclus_Data-3.1.2-x64.dmg` | 523.6 MB | `87933D3BE71054FA85D08946B8C83574D8D9F7ADBF2256300B4F79DEDC4F9FBC` |
+
+**验证**：
+- Windows 本机构建：PyInstaller + smoke/E2E + Inno + SHA256 全部 PASS（安装包 452.6 MB）；
+- macOS CI run `49308100686`（commit `7680f7c`）双架构 **success**：
+  签名→冒烟/E2E→视觉+MCP 自检→DMG 打包→**挂载 DMG 验收**（`Applications` 快捷方式 =
+  `/Applications`、`How to open on macOS.txt` 2755B、Info.plist `3.1.2`、挂载卷启动 health
+  `3.1.2`）全部通过；DMG 本地复核 SHA 与 CI 清单一致；7z 复核 DMG 顶层含
+  `Seclus Data.app`、`Applications`、`How to open on macOS.txt`。
+- 站点：`scripts/site_dates.py --check` PASS（SITE_DATE 2026-12-14，普通页 49/法务页 10/sitemap 36）；
+  `pytest -q tests` 21 passed；两份下载页哈希/体积/说明文案已对齐产物。
+- 首轮 CI（`49305693262`）在挂载验收失败：`/api/health` 是带空格的 `"version": "3.1.2"`，
+  grep 用了紧凑模式；已改为容错匹配并加 120s 等待 + 失败日志（`7680f7c`）后通过。
+
+**状态 / 待办**：
+- 当前仍为 **ad-hoc 签名**（未配 Apple Secrets）；Gatekeeper 提示仍在，但 DMG 内说明 +
+  下载页 + FAQ + docs 四层指引已就绪。
+- Apple Developer ID 签名 + 公证：CI 已就绪；按 `docs/ops/macos-signing-setup.md` 注册
+  Apple Developer Program（¥688/年）并配置 7 个 Secrets 后即可出「双击即开」公证版
+  （建议下一版 3.1.3）。
+- **站点未部署**：`seclus.blctek.com` 当前线上仍是旧版（v1.5.5）；需按 `docs/PUBLIC_DEPLOY.md`
+  同步 `/srv/seclus/V3_APP/` 并把 4 个 3.1.2 包放进 `/srv/seclus/V3_APP/dl/`，重启 `seclus-v3` 后生效。
+
+
 
 
 
