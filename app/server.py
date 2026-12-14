@@ -149,14 +149,32 @@ PURCHASE_URL = (os.environ.get("V3_PURCHASE_URL", "").strip()
 # Creem hosted checkout links. Kept optional so the pages can ship before the
 # store is configured; /api/checkout then redirects back with ?error=unavailable
 # instead of pretending a payment can be completed.
+#
+# Configuration comes from the environment, or from an on-server ROOT/creem.json
+# (not committed) when the variables are not set:
+#   {"checkout_urls": {"annual": "https://www.creem.io/payment/prod_...",
+#                      "buyout": "https://www.creem.io/payment/prod_..."},
+#    "webhook_secret": "whsec_..."}
+_CREEM_CONF: dict = {}
+_creem_conf_path = ROOT / "creem.json"
+if _creem_conf_path.is_file():
+    try:
+        _CREEM_CONF = json.loads(_creem_conf_path.read_text(encoding="utf-8-sig")) or {}
+    except Exception:  # noqa: BLE001
+        _CREEM_CONF = {}
+_CREEM_CONF_URLS = _CREEM_CONF.get("checkout_urls") or {}
+
 CHECKOUT_URLS = {
     "annual": (os.environ.get("V3_CREEM_CHECKOUT_ANNUAL", "").strip()
-               or os.environ.get("CREEM_CHECKOUT_URL_ANNUAL", "").strip()),
+               or os.environ.get("CREEM_CHECKOUT_URL_ANNUAL", "").strip()
+               or str(_CREEM_CONF_URLS.get("annual", "")).strip()),
     "buyout": (os.environ.get("V3_CREEM_CHECKOUT_BUYOUT", "").strip()
-               or os.environ.get("CREEM_CHECKOUT_URL_BUYOUT", "").strip()),
+               or os.environ.get("CREEM_CHECKOUT_URL_BUYOUT", "").strip()
+               or str(_CREEM_CONF_URLS.get("buyout", "")).strip()),
 }
 CREEM_WEBHOOK_SECRET = (os.environ.get("V3_CREEM_WEBHOOK_SECRET", "").strip()
-                        or os.environ.get("CREEM_WEBHOOK_SECRET", "").strip())
+                        or os.environ.get("CREEM_WEBHOOK_SECRET", "").strip()
+                        or str(_CREEM_CONF.get("webhook_secret", "")).strip())
 MACHINE_FILE = DATA / "machine.json"
 _MACHINE_CACHE: str | None = None
 

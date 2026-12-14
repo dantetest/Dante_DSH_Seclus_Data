@@ -53,3 +53,6 @@ app/web/BingSiteAuth.xml
 
 # Public download artifacts (installer / portable build), served at /dl/*
 dl/
+
+# On-server Creem config (contains webhook secret)
+creem.json

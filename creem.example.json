@@ -1,0 +1,7 @@
+{
+  "checkout_urls": {
+    "annual": "https://www.creem.io/payment/prod_ANNUAL_ID",
+    "buyout": "https://www.creem.io/payment/prod_BUYOUT_ID"
+  },
+  "webhook_secret": "whsec_..."
+}
