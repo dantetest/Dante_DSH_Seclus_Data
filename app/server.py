@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import hmac
 import io
 import json
 import mimetypes
@@ -175,6 +176,74 @@ CHECKOUT_URLS = {
 CREEM_WEBHOOK_SECRET = (os.environ.get("V3_CREEM_WEBHOOK_SECRET", "").strip()
                         or os.environ.get("CREEM_WEBHOOK_SECRET", "").strip()
                         or str(_CREEM_CONF.get("webhook_secret", "")).strip())
+
+def _creem_product_plans() -> dict:
+    """Map Creem product id -> our plan id (derived from the checkout URLs)."""
+    plans: dict[str, str] = {}
+    for _plan, _url in CHECKOUT_URLS.items():
+        m = re.search(r"(prod_[A-Za-z0-9]+)", _url or "")
+        if m:
+            plans[m.group(1)] = _plan
+    for _plan, _pid in (_CREEM_CONF.get("product_ids") or {}).items():
+        if _plan in ("annual", "buyout") and _pid:
+            plans[str(_pid).strip()] = _plan
+    return plans
+
+
+CREEM_PRODUCT_PLANS = _creem_product_plans()
+CREEM_ORDERS_FILE = DATA / "creem_orders.json"
+_CREEM_ORDERS_LOCK = threading.Lock()
+
+
+def _creem_orders_load() -> dict:
+    try:
+        if CREEM_ORDERS_FILE.is_file():
+            data = json.loads(CREEM_ORDERS_FILE.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                data.setdefault("orders", {})
+                data.setdefault("events", {})
+                return data
+    except Exception:  # noqa: BLE001
+        pass
+    return {"orders": {}, "events": {}}
+
+
+def _creem_orders_save(data: dict) -> None:
+    CREEM_ORDERS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = CREEM_ORDERS_FILE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(tmp, CREEM_ORDERS_FILE)
+
+
+def _creem_find_order(data: dict, ref: str) -> dict:
+    if not ref:
+        return {}
+    rec = data["orders"].get(ref)
+    if rec:
+        return rec
+    for item in data["orders"].values():
+        if item.get("order_id") == ref:
+            return item
+    return {}
+
+
+def _issue_licence_key(plan: str) -> str:
+    """Sign an offline Ed25519 licence key: annual = 365 days, buyout = perpetual, unbound to a device."""
+    import datetime as _dt
+    from cryptography.hazmat.primitives import serialization
+    private_path = ROOT / "license" / "issuer_private.pem"
+    if not private_path.is_file():
+        raise RuntimeError("issuer_private_key_missing")
+    payload = {"product": "V3_APP", "plan": plan, "machine": ""}
+    if plan == "annual":
+        payload["expires"] = (_dt.datetime.now() + _dt.timedelta(days=365)).isoformat(timespec="seconds")
+    else:
+        payload["expires"] = ""
+    raw = json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")
+    private = serialization.load_pem_private_key(private_path.read_bytes(), password=None)
+    sig = private.sign(raw)
+    return ("V3." + base64.urlsafe_b64encode(raw).decode().rstrip("=")
+            + "." + base64.urlsafe_b64encode(sig).decode().rstrip("="))
 MACHINE_FILE = DATA / "machine.json"
 _MACHINE_CACHE: str | None = None
 
@@ -1471,13 +1540,21 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             return
         if path == "/api/order":
-            # No order data is exposed until a Creem webhook and order store are
-            # configured. Never return a synthetic "paid" state.
             checkout_id = str((query.get("checkout_id") or [""])[0]).strip()
             if not checkout_id:
                 return self._err("checkout_id_required", "bad_request", 400)
-            return self._send_json({"status": "unknown", "configured": False,
-                                    "licence_issued": False})
+            with _CREEM_ORDERS_LOCK:
+                data = _creem_orders_load()
+                rec = _creem_find_order(data, checkout_id)
+            if not rec:
+                return self._send_json({"status": "unknown",
+                                        "configured": bool(CREEM_WEBHOOK_SECRET),
+                                        "licence_issued": False})
+            out = {"status": rec.get("status", "paid"), "configured": True,
+                   "licence_issued": bool(rec.get("licence")), "plan": rec.get("plan", "")}
+            if rec.get("licence"):
+                out["licence"] = rec["licence"]
+            return self._send_json(out)
         if path == "/api/license/status":
             return self._send_json(_license_state())
         if path == "/api/license/machine-code":
@@ -1625,6 +1702,80 @@ class Handler(BaseHTTPRequestHandler):
             return
         return self._err("not_found", "not_found", 404)
 
+    def _creem_webhook(self):
+        """Creem webhook: verify HMAC-SHA256, store the paid order, issue the offline licence."""
+        if not CREEM_WEBHOOK_SECRET:
+            return self._err("webhook_not_configured", "not_configured", 503)
+        raw = self._body()
+        got = (self.headers.get("creem-signature") or "").strip().lower()
+        want = hmac.new(CREEM_WEBHOOK_SECRET.encode("utf-8"), raw, hashlib.sha256).hexdigest()
+        if not got or not hmac.compare_digest(got, want):
+            return self._err("webhook_bad_signature", "unauthorized", 401)
+        try:
+            event = json.loads(raw.decode("utf-8"))
+        except Exception:  # noqa: BLE001
+            return self._err("webhook_bad_json", "bad_request", 400)
+        event_type = str(event.get("eventType") or "").strip()
+        evt_id = str(event.get("id") or "").strip()
+        obj = event.get("object") or {}
+
+        if event_type == "checkout.completed":
+            checkout_id = str(obj.get("id") or "").strip()
+            order = obj.get("order") or {}
+            product = obj.get("product") or {}
+            product_id = str(product.get("id") or order.get("product") or "").strip()
+            plan = CREEM_PRODUCT_PLANS.get(product_id)
+            if not plan:
+                plan = {14900: "annual", 49900: "buyout"}.get(order.get("amount"), "")
+            if not checkout_id or not plan:
+                return self._send_json({"ok": False, "ignored": "unknown_product"})
+            if str(order.get("status") or obj.get("status") or "").lower() not in ("paid", "completed"):
+                return self._send_json({"ok": True, "ignored": "not_paid"})
+            with _CREEM_ORDERS_LOCK:
+                data = _creem_orders_load()
+                if evt_id and evt_id in data["events"]:
+                    return self._send_json({"ok": True, "duplicate": True})
+                existing = _creem_find_order(data, checkout_id)
+                if existing and existing.get("licence"):
+                    data["events"][evt_id] = time.time()
+                    _creem_orders_save(data)
+                    return self._send_json({"ok": True, "idempotent": True, "licence_issued": True})
+                try:
+                    licence = _issue_licence_key(plan)
+                except Exception as exc:  # noqa: BLE001
+                    return self._err(f"licence_issue_failed: {type(exc).__name__}", "internal", 500)
+                customer = obj.get("customer") or {}
+                data["orders"][checkout_id] = {
+                    "checkout_id": checkout_id,
+                    "order_id": str(order.get("id") or ""),
+                    "product_id": product_id,
+                    "plan": plan,
+                    "status": "paid",
+                    "email": str(customer.get("email") or ""),
+                    "amount": order.get("amount"),
+                    "currency": order.get("currency") or "USD",
+                    "licence": licence,
+                    "licence_issued": True,
+                    "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                }
+                data["events"][evt_id] = time.time()
+                _creem_orders_save(data)
+            return self._send_json({"ok": True, "licence_issued": True})
+
+        if event_type in ("refund.created", "dispute.created"):
+            ref = str((obj.get("checkout") or {}).get("id") or "")
+            order_id = str((obj.get("order") or {}).get("id") or "")
+            with _CREEM_ORDERS_LOCK:
+                data = _creem_orders_load()
+                rec = _creem_find_order(data, ref or order_id)
+                if rec:
+                    rec["status"] = "refunded" if event_type == "refund.created" else "disputed"
+                data["events"][evt_id] = time.time()
+                _creem_orders_save(data)
+            return self._send_json({"ok": True})
+
+        return self._send_json({"ok": True, "ignored": event_type})
+
     def _api_post(self, path, query):
         if path in ("/mcp", "/api/mcp"):
             body = self._json()
@@ -1657,14 +1808,7 @@ class Handler(BaseHTTPRequestHandler):
                                                    "message": "method_not_found"}}, 400)
             return self._send_json({"jsonrpc": "2.0", "id": rid, "result": result})
         if path == "/api/webhook":
-            # The public checkout pages can ship before Creem credentials/order
-            # processing are available. Fail closed rather than accepting a
-            # payment callback we cannot verify or fulfil.
-            if not CREEM_WEBHOOK_SECRET:
-                return self._err("webhook_not_configured",
-                                 "not_configured", 503)
-            return self._err("webhook_processing_not_implemented",
-                             "not_implemented", 501)
+            return self._creem_webhook()
         if path == "/api/audit/verify":
             return self._send_json(_audit_verify())
         if path == "/api/trial/start":

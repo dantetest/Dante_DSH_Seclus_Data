@@ -622,3 +622,20 @@ body.site-functional--checkout .co-lab__item .co-plan__actions { margin-top: 14p
 @media (max-width: 900px) {
   body.site-functional--checkout .co-summary { max-width: none !important; }
 }
+
+
+/* Licence key shown on the order-complete page */
+body.site-functional--checkout .co-licence {
+  display: block;
+  margin-top: 10px;
+  padding: 12px 14px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.65;
+  word-break: break-all;
+  user-select: all;
+  color: var(--co-fg);
+  background: var(--co-panel-2);
+  border: 1px solid var(--co-line);
+  border-radius: 3px;
+}
