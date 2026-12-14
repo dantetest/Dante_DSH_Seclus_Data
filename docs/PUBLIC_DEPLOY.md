@@ -19,6 +19,22 @@
 
 公网首页不包含真实工作台链接；demo workspace 是静态只读演示，不调用上传/处理 API。
 
+## 0. 部署前：同步站点日期（强制）
+
+任何 `app/web` 内容改动后、提交/部署前，先同步并校验页脚 `Last updated` / `最后更新` 与 `sitemap.xml`：
+
+```powershell
+cd D:\DSH_DESKTOP_WORKSPACE\V3_APP
+python -X utf8 scripts\site_dates.py --set      # 默认今天（Asia/Shanghai）；或 --date YYYY-MM-DD
+python -X utf8 scripts\site_dates.py --check    # 必须 PASS
+python -m pytest -q tests\test_site_dates.py
+```
+
+- 普通页页脚 = `SITE_DATE`；法务页（`Effective` + `VERSION`）页脚跟随各自 Effective，不随站点日期变；
+  `sitemap.xml` lastmod 自动跟随。
+- 规则、法务页清单、无页脚独立页清单见 [SITE_DATES.md](SITE_DATES.md)。
+- `--check` 未通过不要部署；线上验证时确认 `/` 的 `Last updated` 与 `/zh/` 的 `最后更新` 为 `SITE_DATE`。
+
 ## 启动
 
 ```text

@@ -7,32 +7,40 @@
   if (isStatic) document.body.classList.add('static');
   var forceCover = params.get('cover') === '1';
 
-  /* kinetic 词语被黑条盖住 → 换词 → 揭开 */
+  /* kinetic 节奏：词露出 → 停一下意会 → 低遮盖横条盖上（字仍可读）→ 换新词、横条撤掉 → 停一下 → 再盖。
+     词只在遮盖结束后切换，切换与 TARGET 同一 tick；横条是“意会式”低遮盖，不是真遮死。 */
   var kinetic = document.querySelector('.kinetic');
   if (kinetic) {
     var words = (kinetic.dataset.words || '').split(',').filter(Boolean);
     var wordEl = kinetic.querySelector('.kinetic__word');
-    if (words.length && wordEl && !isStatic) {
+    if (words.length && wordEl) {
       var i = 0;
-      var cycle = function () {
-        // 三线依次盖上（约 0.4s），保持被遮盖 0.55s，再换词、揭开
-        kinetic.classList.add('is-covered');
-        window.setTimeout(function () {
-          i = (i + 1) % words.length;
-          wordEl.textContent = words[i];
-          window.setTimeout(function () {
-            kinetic.classList.remove('is-covered');
-          }, 300);
-          // 每条信息停留约 4.8s 后再进入下一次遮盖
-          window.setTimeout(cycle, 4800);
-        }, 560);
-      };
-      if (!reduce) window.setTimeout(cycle, 3200);
       var target = document.getElementById('kineticTarget');
-      if (target) {
-        setInterval(function () {
-          target.textContent = wordEl.textContent;
-        }, 220);
+      if (target) target.textContent = words[0];
+      if (!isStatic && !reduce) {
+        var PAUSE_MS = 1800;   /* 词露出后停留：让人看清/意会 */
+        var COVER_MS = 1100;   /* 横条依次盖上 + 短暂保持；低遮盖，字仍可读 */
+        var cycle = function () {
+          window.setTimeout(function () {
+            kinetic.classList.add('is-covered');
+            window.setTimeout(function () {
+              /* 换新词 + 横条瞬间撤掉：新词以“不遮盖”的状态出现，TARGET 同步 */
+              i = (i + 1) % words.length;
+              wordEl.textContent = words[i];
+              if (target) target.textContent = words[i];
+              kinetic.classList.remove('is-covered');
+              kinetic.classList.add('is-resetting');
+              void kinetic.offsetWidth;
+              window.requestAnimationFrame(function () {
+                window.requestAnimationFrame(function () {
+                  kinetic.classList.remove('is-resetting');
+                });
+              });
+              cycle();
+            }, COVER_MS);
+          }, PAUSE_MS);
+        };
+        cycle();
       }
     }
   }

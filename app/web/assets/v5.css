@@ -67,21 +67,22 @@ body.v5 { background: var(--ink); overflow-x: clip; }
 .hero5__title .ln--indent { margin-left: 150px; }
 .hero5__title .kinetic { position: relative; display: inline-block; color: var(--fg); }
 .kinetic__word { position: relative; z-index: 1; }
+/* 意会式低遮盖：3 条窄横条 + 大暗缝，字仍可读；不是把字遮死。 */
 .kinetic__bars {
   position: absolute; left: -.03em; right: -.03em; top: .04em; bottom: .04em;
   z-index: 2; display: flex; flex-direction: column; justify-content: space-between;
   pointer-events: none;
 }
 .kinetic__bars i {
-  display: block; height: 29%; background: var(--signal);
+  display: block; height: 20%; background: var(--signal);
   transform: scaleX(0); transform-origin: left;
-  transition: transform .22s cubic-bezier(.2, .7, .2, 1);
+  transition: transform .42s cubic-bezier(.2, .7, .2, 1);
 }
 .kinetic.is-covered .kinetic__bars i { transform: scaleX(1); }
-.kinetic.is-covered .kinetic__bars i:nth-child(2) { transition-delay: .09s; }
-.kinetic.is-covered .kinetic__bars i:nth-child(3) { transition-delay: .18s; }
-.kinetic:not(.is-covered) .kinetic__bars i:nth-child(3) { transition-delay: 0s; }
-.kinetic:not(.is-covered) .kinetic__bars i:nth-child(2) { transition-delay: .04s; }
+.kinetic.is-covered .kinetic__bars i:nth-child(2) { transition-delay: .18s; }
+.kinetic.is-covered .kinetic__bars i:nth-child(3) { transition-delay: .36s; }
+/* 换词瞬间撤掉横条：新词以不遮盖状态出现，不参与过渡。 */
+.kinetic.is-resetting .kinetic__bars i { transition: none !important; transform: scaleX(0) !important; }
 
 .hero5__row {
   margin-top: 46px;

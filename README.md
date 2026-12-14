@@ -128,6 +128,14 @@ http://127.0.0.1:8771/
   - `en/app/console-en.css`
 - 翻译层只翻译界面字符串，不翻译文档正文、文件名、实体值。
 
+## 站点日期（Last updated / 最后更新）
+
+- 改任何 `app/web` 页面后，运行 `python -X utf8 scripts\site_dates.py --set` 同步页脚日期与 `sitemap.xml`，
+  再用 `python -X utf8 scripts\site_dates.py --check` 与 `pytest -q tests\test_site_dates.py` 校验；
+  部署前必须 PASS。规则与法务页例外见 [docs/SITE_DATES.md](docs/SITE_DATES.md)。
+- `SITE_DATE`（仓库根）是站点更新日单一来源；普通页页脚跟随它，法务页跟随各自 `Effective`。
+- 线上部署步骤见 [docs/PUBLIC_DEPLOY.md](docs/PUBLIC_DEPLOY.md)；该站点不是自动部署，推 Gitea 后仍需同步到服务器并重启。
+
 ## 模板字段
 
 - `/api/jobs/{id}` 返回 `template_fields`；
