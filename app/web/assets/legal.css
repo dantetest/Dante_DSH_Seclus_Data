@@ -1,0 +1,24 @@
+/* Legal document pages — v1.3 */
+.lg{max-width:920px}
+.lg h2.lg-h2{font-family:var(--display);font-size:clamp(21px,2.3vw,29px);line-height:1.2;letter-spacing:-.02em;margin:54px 0 14px;padding-top:24px;border-top:1px solid var(--line-l);color:var(--ink)}
+.lg h2.lg-h2:first-child{margin-top:0;border-top:0;padding-top:0}
+.lg p{font-size:16px;line-height:1.75;margin:0 0 14px;color:var(--ink)}
+.lg .lg-ul{margin:0 0 18px;padding-left:20px}
+.lg .lg-ul li{font-size:16px;line-height:1.7;margin:0 0 8px;color:var(--ink)}
+.lg a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.lg a:hover{color:var(--signal)}
+.lg strong{font-weight:700}
+.lg-tablewrap{overflow-x:auto;margin:10px 0 26px;-webkit-overflow-scrolling:touch}
+.lg-table{border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.6;min-width:520px}
+.lg-table th,.lg-table td{border-bottom:1px solid var(--line-l);padding:11px 13px;text-align:left;vertical-align:top}
+.lg-table th{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid var(--ink);font-weight:400}
+.lg-index{margin-top:72px;padding-top:26px;border-top:1px solid var(--ink)}
+.lg-index__t{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin:0 0 16px}
+.lg-index__g{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:0 26px}
+.lg-index__g a{display:block;font-size:14px;text-decoration:none;border-bottom:1px solid var(--line-l);padding:9px 0;color:var(--ink)}
+.lg-index__g a:hover{color:var(--signal);border-bottom-color:var(--signal)}
+.lg-index__n{margin-top:20px;font-size:13px;line-height:1.7;color:#5b5750}
+@media (max-width:720px){
+  .lg p,.lg .lg-ul li{font-size:15px}
+  .lg h2.lg-h2{margin-top:40px}
+}
