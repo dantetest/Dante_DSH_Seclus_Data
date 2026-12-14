@@ -166,6 +166,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--expect-version", default="")
     ap.add_argument("--dev-server", action="store_true",
                     help="开发模式：直接起 app/server.py（不打包也能自检 /api/update/* 契约）")
+    ap.add_argument("--work-dir", default="",
+                    help="临时数据目录的父目录（默认系统临时目录；受限环境可指向可写目录）")
     args = ap.parse_args(argv)
 
     target = args.exe or args.target
@@ -187,7 +189,10 @@ def main(argv: list[str] | None = None) -> int:
     manifest_url = f"http://127.0.0.1:{mport}/latest.json"
 
     port = _free_port()
-    data_dir = Path(tempfile.mkdtemp(prefix="seclus_update_selftest_"))
+    work_parent = str(args.work_dir) if args.work_dir else None
+    if work_parent:
+        Path(work_parent).mkdir(parents=True, exist_ok=True)
+    data_dir = Path(tempfile.mkdtemp(prefix="seclus_update_selftest_", dir=work_parent))
     log_path = data_dir / "app.log"
     env = os.environ.copy()
     env.update({
@@ -224,6 +229,7 @@ def main(argv: list[str] | None = None) -> int:
         deadline = time.monotonic() + 240
         while time.monotonic() < deadline:
             if proc.poll() is not None:
+                print(f"[update-selftest] app exited early rc={proc.poll()}")
                 break
             try:
                 status, data = _http("GET", base + "/api/health", timeout=3)
@@ -236,6 +242,11 @@ def main(argv: list[str] | None = None) -> int:
         if not health:
             print("[update-selftest] app did not become healthy; log tail:")
             print(log_path.read_text(encoding="utf-8", errors="replace")[-3000:])
+            for cand in (data_dir / "logs" / "desktop.log", data_dir / "data" / "logs" / "desktop.log"):
+                if cand.is_file():
+                    print(f"[update-selftest] {cand}:")
+                    print(cand.read_text(encoding="utf-8", errors="replace")[-3000:])
+            print(f"[update-selftest] port={port} mport={mport} proc_rc={proc.poll()}")
             return 1
         current = str(health.get("version") or "")
         print(f"[update-selftest] app up: version={current} port={port} platform={sys.platform}/{platform.machine()}")

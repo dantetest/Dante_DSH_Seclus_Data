@@ -419,6 +419,75 @@ macOS 15 Sequoia 起右键「打开」不再直接绕过。V3 海外版同步整
 - **站点未部署**：`seclus.blctek.com` 当前线上仍是旧版（v1.5.5）；需按 `docs/PUBLIC_DEPLOY.md`
   同步 `/srv/seclus/V3_APP/` 并把 4 个 3.1.2 包放进 `/srv/seclus/V3_APP/dl/`，重启 `seclus-v3` 后生效。
 
+---
+
+## 14. v3.1.3：自动更新打通（latest.json，2026-12-14）
+
+**触发**：用户指出「没有 latest.json」，要求补自动更新。核查发现：
+- 工作台 `app.js` 的更新弹窗是 production 契约（`phase/available/asset/manual/...`），但 V3
+  `app/server.py` 仍是旧桩：`/api/update/check` 把 current 写死 `3.0.0`、`/api/update/status` 返回
+  `{"state":"idle"}`，且没有 `/updates/latest.json` → 点「检查更新」实际不可用。
+- 旧离线签名清单 `update_manifest.json`（`V3U.*`）与 `license/issue_update.py` 保留，但只适用于
+  `V3_APP.zip` 离线更新，不是在线自动更新。
+
+**改动**：
+- `app/updater.py`（新）：拉取 `V3_UPDATE_URL`（默认 `https://seclus.blctek.com/updates/latest.json`）→
+  版本比较 → 按平台/架构选资产（Windows portable 自动；installer / macOS arm64/x64 DMG 手动）→
+  平台隔离交叉校验（Windows 拒 dmg、macOS 拒 exe/zip、macOS 拒错架构）→ 后台下载（进度）→
+  大小 + SHA-256 校验 → Windows 自替换 helper（等主进程退出、停同目录 Worker/MCP、robocopy 覆盖、
+  重启、失败回滚重启旧版）→ 状态机；`V3_UPDATE_DISABLED` 可关。
+- `app/server.py`：`/api/update/{status,check,download,install}` 接到 `UpdateManager`；保留旧
+  `/api/update/manifest`、GET `/api/update/download` 兼容；`/updates/latest.json` 由静态路由提供并设
+  `Cache-Control: no-store`。
+- `app/web/updates/latest.json`（新）：v3.1.3 清单（4 资产、体积、SHA-256、相对 URL `/dl/*`）；
+  `scripts/make_latest.py` 生成、`scripts/check_latest.py` 校验（清单 + 产物 + 两份下载页静态兜底）。
+- 下载页（EN/ZH）：静态兜底不变，新增 `data-dl-*` 钩子与 `/updates/latest.json` 渐进增强
+  （JS 失败/被禁用时仍可下载）。
+- 站点：FAQ 新增 **Q12**（自动更新；EN FAQPage JSON-LD 同步，11→12）；`/en/docs`、`/docs` 加
+  AUTO-UPDATE callout；changelog 当前版本 3.1.3 + 3.1.2 历史行；全站 3.1.3、`/dl/*` 映射 3.1.3。
+- CI：`desktop/update_selftest.py` 步骤（真实 app + 本地 latest.json：平台隔离、跨平台拒绝、
+  macOS 手动 DMG 路径、no_update、status 契约）。
+- 文档：`docs/ops/auto-update.md`、README、PUBLIC_DEPLOY；测试 `tests/test_updater.py`（11）+
+  `tests/test_latest.py`（6）。
+- 版本：**3.1.3**（Windows + macOS；功能同 3.1.2 + 自动更新）。
+
+**产物（v3.1.3）**：
+
+| 文件 | 大小 | SHA-256 |
+|---|---|---|
+| `Seclus_Data_Setup_3.1.3_x64.exe` | 452.6 MB | `50C631C4F590016856C780049801AF498CE76840252CA0DCFB9AF684C7AF7135` |
+| `Seclus_Data-3.1.3-win64-portable.zip` | 501.0 MB | `EFCBBD8BEC3EC8AF016C008C43E466511E13F808986C5B9F7105470DD7659EEF` |
+| `Seclus_Data-3.1.3-arm64.dmg` | 471.8 MB | `871B0CC7B6AB9D3F1031034E0A8BA6A0A1C24A6679DBEF850CCD41F09E68EE1C` |
+| `Seclus_Data-3.1.3-x64.dmg` | 523.9 MB | `F8B6926DEC24FD438CD8F8CFC213566D8EDF5B4E0010D8177116EE6FBA63D1E3` |
+
+**验证**：
+- 单元/回归：`pytest -q tests` **37 passed**（含 updater 11、latest 6、既有 20）；
+  `scripts/check_latest.py --artifacts-dir <交付目录>` **PASS**（4 资产 + 产物 + 两页兜底）；
+- 打包更新自检：Windows 本地 `update_selftest.py dist\Seclus_Data` **16/16 PASS**；
+  macOS CI run `49317968536`（commit `6a5ae82`）双架构 success，`update_selftest` **arm64 12/12 /
+  x64 12/12**（macos/arm64 → `macos_arm64` dmg manual；macos/x64 → `macos_x64` dmg manual；
+  跨平台清单被拒；DMG 挂载验收 health=3.1.3）；
+- **Windows 端到端自动更新 PASS**（`_e2e_update.py`）：把 3.1.3 打包版复制到临时目录、副本
+  `_internal/VERSION` 改为 3.1.2 → 本地 latest.json 指向真实 3.1.3 portable zip →
+  check(available 3.1.3 portable) → download（501 MB，进度 100%）→ SHA-256 通过 → install →
+  helper 停进程/解压/robocopy/重启 → 新进程 `/api/health` = **3.1.3**；`update.log` 记录
+  `extracting → files copied → restarted app → done`（约 27s）；`desktop.log` 记录
+  3.1.2 → 3.1.3 启动；
+- 站点本地公网模式：`/updates/latest.json` 200 + `no-store` + 4 资产；`POST /api/update/check`
+  同版本 → `no_update`；`/dl/*` 4 个 206 且总大小与清单一致；9 个页面（下载/FAQ/docs/changelog
+  中英）含 3.1.3、Q12/AUTO-UPDATE、`updates/latest.json` 与新哈希；
+- DMG 复核：`Applications`（14B → `/Applications`）、`How to open on macOS.txt`（2755B）、
+  `Info.plist` 3.1.3、`LSMinimumSystemVersion` 11.0、`_CodeSignature` 存在。
+
+**使用注意**：
+- **v3.1.2 及更早客户端没有新更新逻辑**：需手动安装一次 v3.1.3；之后 3.1.4+ 才可在应用内更新
+  （Windows 绿色版）/ 弹窗下载 DMG（macOS）。
+- 当前 macOS 仍为 ad-hoc（Gatekeeper 首次放行）；Apple 公证待 Secrets。
+- 站点未部署：需把 `app/web`（含 `updates/latest.json`）+ `app/server.py` + 4 包（`/dl/`）同步到
+  `/srv/seclus/V3_APP/` 并重启；上线后先用上一版客户端点「检查更新」实测一次。
+- 包内 `app/web` 是构建快照（latest.json 在打包后才回填），线上以 `https://seclus.blctek.com/updates/latest.json` 为准。
+
+
 
 
 
