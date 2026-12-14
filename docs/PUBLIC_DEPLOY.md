@@ -110,3 +110,23 @@ http://127.0.0.1:8771/app
 ```
 
 或使用 `start.bat`。
+
+## v3.1.2 上线清单（2026-12-14，macOS 首次打开修复）
+
+> 当前线上仍是 v1.5.5；本次为手动部署。完整命令、验收与回滚见交付目录
+> `V3_安装包_v3.1.2_2026-12-14/部署清单_v3.1.2.md`；构建与验证记录见 `docs/PACKAGING.md` §13。
+
+必须同步：
+
+1. `app/web/`（新下载页 `#mac-first-open`、FAQ Q11、docs、changelog、3.1.2 哈希）；
+2. `app/server.py`（`/dl/*` 映射改为 3.1.2 文件名）；
+3. 4 个包放入 `/srv/seclus/V3_APP/dl/`：
+   - `Seclus_Data_Setup_3.1.2_x64.exe`
+   - `Seclus_Data-3.1.2-win64-portable.zip`
+   - `Seclus_Data-3.1.2-arm64.dmg`
+   - `Seclus_Data-3.1.2-x64.dmg`
+4. `sudo systemctl restart seclus-v3`，再按清单做 5 项线上验证（首页版本/日期、下载页哈希与
+   macOS 指引、FAQ Q11、`/dl/*` 206、说明文件可达）。
+
+macOS 首次打开原因、客户回复模板、Apple 签名/公证办理：`docs/ops/macos-gatekeeper-notarization.md`
+与 `docs/ops/macos-signing-setup.md`。
