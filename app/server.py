@@ -32,6 +32,39 @@ else:
     ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "app"
 WEB = ROOT / "app" / "web"
+
+# Friendly-URL aliases: the site links hyphenated and nested paths, while the files
+# on disk use flat underscore names. Resolved before the static handler opens a file.
+PAGE_ALIASES = {
+    "/en/support-matrix": "/en/support_matrix.html",
+    "/en/what-is": "/en/what_is.html",
+    "/en/what-is/two-exits": "/en/what_is_two_exits.html",
+    "/en/what-is/rename-vs-redact": "/en/what_is_rename_vs_redact.html",
+    "/en/what-is/ai-on-renamed": "/en/what_is_ai_on_renamed.html",
+    "/en/what-is/file-upload": "/en/what_is_file_upload.html",
+    "/en/for/lawyers": "/en/for_lawyers.html",
+    "/en/for/medical": "/en/for_medical.html",
+    "/en/for/geo": "/en/for_geo.html",
+    "/support-matrix": "/support_matrix.html",
+    "/what-is": "/what_is.html",
+    "/what-is/two-exits": "/what_is_two_exits.html",
+    "/what-is/rename-vs-redact": "/what_is_rename_vs_redact.html",
+    "/what-is/ai-on-renamed": "/what_is_ai_on_renamed.html",
+    "/what-is/file-upload": "/what_is_file_upload.html",
+    "/for/lawyers": "/for_lawyers.html",
+    "/for/medical": "/for_medical.html",
+    "/for/geo": "/for_geo.html",
+}
+
+# Public binary artifacts (installer / portable build). Kept outside app/web so a
+# 450 MB file is never read by the static handler; served here with HTTP Range support.
+DL = ROOT / "dl"
+DL_FILES = {
+    "/dl/installer": "Seclus_Data_Setup_3.1.1_x64.exe",
+    "/dl/portable": "Seclus_Data-3.1.1-win64-portable.zip",
+    "/dl/mac-arm64": "Seclus_Data-3.1.1-arm64.dmg",
+    "/dl/mac-x64": "Seclus_Data-3.1.1-x64.dmg",
+}
 ENGINE = ROOT / "engine"
 sys.path.insert(0, str(ENGINE))
 
@@ -113,6 +146,17 @@ PAYWALL_ENABLED = os.environ.get("V3_PAYWALL", "1").strip().lower() not in (
 COMMERCIAL_URL = os.environ.get("V3_COMMERCIAL_URL", "").strip().rstrip("/")
 PURCHASE_URL = (os.environ.get("V3_PURCHASE_URL", "").strip()
                 or COMMERCIAL_URL)
+# Creem hosted checkout links. Kept optional so the pages can ship before the
+# store is configured; /api/checkout then redirects back with ?error=unavailable
+# instead of pretending a payment can be completed.
+CHECKOUT_URLS = {
+    "annual": (os.environ.get("V3_CREEM_CHECKOUT_ANNUAL", "").strip()
+               or os.environ.get("CREEM_CHECKOUT_URL_ANNUAL", "").strip()),
+    "buyout": (os.environ.get("V3_CREEM_CHECKOUT_BUYOUT", "").strip()
+               or os.environ.get("CREEM_CHECKOUT_URL_BUYOUT", "").strip()),
+}
+CREEM_WEBHOOK_SECRET = (os.environ.get("V3_CREEM_WEBHOOK_SECRET", "").strip()
+                        or os.environ.get("CREEM_WEBHOOK_SECRET", "").strip())
 MACHINE_FILE = DATA / "machine.json"
 _MACHINE_CACHE: str | None = None
 
@@ -1129,6 +1173,19 @@ def _license_write(**changes) -> dict:
     return _license_state()
 
 
+def _checkout_products() -> dict:
+    """Public S0 product catalogue. Prices are the source of truth for the page."""
+    items = [
+        {"id": "annual", "name": "Annual licence", "price": 149,
+         "currency": "USD", "term": "12 months", "renews": False},
+        {"id": "buyout", "name": "Buyout licence", "price": 499,
+         "currency": "USD", "term": "perpetual", "renews": False},
+    ]
+    for item in items:
+        item["available"] = bool(CHECKOUT_URLS.get(item["id"]))
+    return {"products": items}
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "V3Workbench/0.1"
 
@@ -1164,7 +1221,60 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.end_headers()
 
+    def _download(self, path: str):
+        name = DL_FILES.get(path)
+        target = (DL / name).resolve() if name else None
+        try:
+            inside = target is not None and str(target).startswith(str(DL.resolve()))
+        except OSError:
+            inside = False
+        if not inside or not target.is_file():
+            return self._err("download_not_available", "not_found", 404)
+        size = target.stat().st_size
+        start, end, status = 0, size - 1, 200
+        rng = (self.headers.get("Range") or "").strip()
+        if rng:
+            m = re.match(r"bytes=(\d*)-(\d*)$", rng)
+            if m and (m.group(1) or m.group(2)):
+                if m.group(1):
+                    start = int(m.group(1))
+                    end = int(m.group(2)) if m.group(2) else size - 1
+                else:
+                    start = max(0, size - int(m.group(2)))
+                    end = size - 1
+                if start >= size or start > end:
+                    self.send_response(416)
+                    self.send_header("Content-Range", f"bytes */{size}")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                end = min(end, size - 1)
+                status = 206
+        length = end - start + 1
+        self.send_response(status)
+        self.send_header("Content-Type", "application/octet-stream")
+        self.send_header("Content-Length", str(length))
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Disposition", f'attachment; filename="{name}"')
+        self.send_header("Cache-Control", "no-cache")
+        if status == 206:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.end_headers()
+        try:
+            with open(target, "rb") as fh:
+                fh.seek(start)
+                remaining = length
+                while remaining > 0:
+                    chunk = fh.read(min(262144, remaining))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    remaining -= len(chunk)
+        except (BrokenPipeError, ConnectionResetError):
+            return
+
     def _static(self, path: str):
+        path = PAGE_ALIASES.get(path, path)
         # Production-compatible landing/workbench split:
         #   /, /index.html, /home  -> marketing home
         #   /app, /console         -> workbench (local product only)
@@ -1291,6 +1401,8 @@ class Handler(BaseHTTPRequestHandler):
                 path = "/en/app/index.html"
             if path.startswith("/api/"):
                 return self._api_get(path, parse_qs(url.query))
+            if path in DL_FILES:
+                return self._download(path)
             return self._static(path)
         except Exception as exc:  # noqa: BLE001
             return self._err(f"{type(exc).__name__}: {exc}", "internal", 500)
@@ -1319,6 +1431,35 @@ class Handler(BaseHTTPRequestHandler):
                                     "ocr": ocr_ok,
                                     "paywall": PAYWALL_ENABLED,
                                     "desktop": bool(os.environ.get("V3_DESKTOP"))})
+        if path == "/api/products":
+            return self._send_json(_checkout_products())
+        if path == "/api/checkout":
+            product = str((query.get("product") or [""])[0]).strip().lower()
+            if product not in CHECKOUT_URLS:
+                return self._send_json(
+                    {"error": {"code": "unknown_product",
+                               "message": "Unknown checkout product."}}, 400)
+            target = CHECKOUT_URLS.get(product) or ""
+            if not target:
+                self.send_response(302)
+                self.send_header("Location", "/en/purchase?error=unavailable")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            self.send_response(302)
+            self.send_header("Location", target)
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        if path == "/api/order":
+            # No order data is exposed until a Creem webhook and order store are
+            # configured. Never return a synthetic "paid" state.
+            checkout_id = str((query.get("checkout_id") or [""])[0]).strip()
+            if not checkout_id:
+                return self._err("checkout_id_required", "bad_request", 400)
+            return self._send_json({"status": "unknown", "configured": False,
+                                    "licence_issued": False})
         if path == "/api/license/status":
             return self._send_json(_license_state())
         if path == "/api/license/machine-code":
@@ -1497,6 +1638,15 @@ class Handler(BaseHTTPRequestHandler):
                                         "error": {"code": -32601,
                                                    "message": "method_not_found"}}, 400)
             return self._send_json({"jsonrpc": "2.0", "id": rid, "result": result})
+        if path == "/api/webhook":
+            # The public checkout pages can ship before Creem credentials/order
+            # processing are available. Fail closed rather than accepting a
+            # payment callback we cannot verify or fulfil.
+            if not CREEM_WEBHOOK_SECRET:
+                return self._err("webhook_not_configured",
+                                 "not_configured", 503)
+            return self._err("webhook_processing_not_implemented",
+                             "not_implemented", 501)
         if path == "/api/audit/verify":
             return self._send_json(_audit_verify())
         if path == "/api/trial/start":

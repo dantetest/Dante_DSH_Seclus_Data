@@ -1,0 +1,624 @@
+/* Seclus Data checkout v2
+   Scope: /en/purchase, /en/order-complete, /en/order-cancelled, design/states.
+   Uses the existing V3 shell (app.css / v5.css / en.css / site-functional.css). */
+
+body.site-functional--checkout {
+  --co-bg: #070708;
+  --co-panel: #101012;
+  --co-panel-2: #0B0B0C;
+  --co-line: #2A2A2C;
+  --co-line-soft: #1D1D1F;
+  --co-fg: #F2EFE6;
+  --co-fg-2: #B9B4AA;
+  --co-fg-3: #8A857A;
+  --co-lime: #C8FF3D;
+  --co-red: #FF8A76;
+  --co-paper: #FBF7EC;
+  --co-ink: #17130F;
+  background: var(--co-bg);
+  color: var(--co-fg);
+}
+
+/* The HTML relies on [hidden] for S2/S5 and for the inactive licence card.
+   Author display rules below would otherwise override the UA hidden rule. */
+body.site-functional--checkout [hidden] {
+  display: none !important;
+}
+body.site-functional--checkout .co-page {
+  width: min(1120px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 40px 0 0;
+}
+body.site-functional--checkout .co-eyebrow {
+  font-family: "IBM Plex Mono", "Consolas", monospace;
+  font-size: 10px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: var(--co-lime);
+}
+body.site-functional--checkout .co-kicker {
+  font-family: "IBM Plex Mono", "Consolas", monospace;
+  font-size: 9.5px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--co-fg-3);
+}
+body.site-functional--checkout .co-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr);
+  gap: 44px;
+  align-items: end;
+  padding: 26px 0 32px;
+  border-bottom: 1px solid var(--co-line);
+}
+body.site-functional--checkout .co-h1 {
+  margin: 12px 0 12px;
+  font-size: clamp(42px, 5.2vw, 64px);
+  line-height: 1.02;
+  letter-spacing: -.04em;
+  color: var(--co-fg);
+}
+body.site-functional--checkout .co-lead {
+  margin: 0;
+  max-width: 38em;
+  color: var(--co-fg-2);
+  font-size: 16px;
+  line-height: 1.7;
+}
+body.site-functional--checkout .co-lead b { color: var(--co-fg); }
+body.site-functional--checkout .co-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 18px;
+}
+body.site-functional--checkout .co-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border: 1px solid var(--co-line);
+  border-radius: 2px;
+  color: var(--co-fg-2);
+  font-family: "IBM Plex Mono", "Consolas", monospace;
+  font-size: 9px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+body.site-functional--checkout .co-chip i {
+  width: 5px;
+  height: 5px;
+  background: var(--co-lime);
+  border-radius: 50%;
+  display: inline-block;
+}
+body.site-functional--checkout .co-summary {
+  padding: 18px 20px;
+  background: var(--co-panel);
+  border: 1px solid var(--co-line);
+  border-radius: 3px;
+}
+body.site-functional--checkout .co-summary .co-kicker { color: var(--co-lime); }
+body.site-functional--checkout .co-summary__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--co-line-soft);
+}
+body.site-functional--checkout .co-summary__row:last-of-type { border-bottom: 0; }
+body.site-functional--checkout .co-summary__row b {
+  font-family: "Space Grotesk", "Inter", sans-serif;
+  font-size: 23px;
+  font-weight: 600;
+  color: var(--co-fg);
+  letter-spacing: -.02em;
+}
+body.site-functional--checkout .co-summary__row span {
+  color: var(--co-fg-3);
+  font-size: 10px;
+  line-height: 1.5;
+  text-align: right;
+  font-family: "IBM Plex Mono", "Consolas", monospace;
+}
+body.site-functional--checkout .co-summary p {
+  margin: 10px 0 0;
+  color: var(--co-fg-3);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+body.site-functional--checkout .co-section {
+  padding: 30px 0 0;
+  margin-top: 30px;
+  border-top: 1px solid var(--co-line);
+}
+body.site-functional--checkout .co-section:first-of-type { margin-top: 0; }
+body.site-functional--checkout .co-sec-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 16px;
+}
+body.site-functional--checkout .co-sec-head h2 {
+  margin: 0;
+  font-size: 22px;
+  color: var(--co-fg);
+  letter-spacing: -.02em;
+}
+body.site-functional--checkout .co-sec-head .co-kicker { white-space: nowrap; }
+
+/* Status card: rendered only when the local licence state is readable. */
+body.site-functional--checkout .co-status-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 13px 16px;
+  background: var(--co-panel-2);
+  border: 1px solid var(--co-line);
+  border-left: 2px solid var(--co-lime);
+  border-radius: 2px;
+}
+body.site-functional--checkout .co-status-card[data-licence="licensed"] { border-left-color: #6C8F1A; }
+body.site-functional--checkout .co-status-card[data-licence="trial"] { border-left-color: #E6C77A; }
+body.site-functional--checkout .co-status-card b { color: var(--co-fg); font-size: 13px; }
+body.site-functional--checkout .co-status-card span { color: var(--co-fg-2); font-size: 12px; }
+body.site-functional--checkout .co-status-card a { color: var(--co-lime); font-size: 11px; }
+
+/* Plan cards */
+body.site-functional--checkout .co-plans {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+body.site-functional--checkout .co-plan {
+  display: flex;
+  flex-direction: column;
+  min-height: 270px;
+  padding: 20px;
+  background: var(--co-panel);
+  border: 1px solid var(--co-line);
+  border-radius: 3px;
+}
+body.site-functional--checkout .co-plan--annual {
+  border-color: var(--co-lime);
+  box-shadow: inset 0 1px 0 rgba(200, 255, 61, .25);
+}
+body.site-functional--checkout .co-plan__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+body.site-functional--checkout .co-plan__badge {
+  padding: 4px 7px;
+  background: var(--co-lime);
+  color: #070708;
+  border-radius: 2px;
+  font-family: "IBM Plex Mono", "Consolas", monospace;
+  font-size: 9px;
+  letter-spacing: .08em;
+}
+body.site-functional--checkout .co-price {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 16px 0 0;
+}
+body.site-functional--checkout .co-price .co-cur {
+  font-family: "IBM Plex Mono", "Consolas", monospace;
+  color: var(--co-fg-2);
+  font-size: 12px;
+  letter-spacing: .06em;
+}
+body.site-functional--checkout .co-price b {
+  font-family: "Space Grotesk", "Inter", sans-serif;
+  font-size: 54px;
+  line-height: .9;
+  letter-spacing: -.05em;
+  color: var(--co-fg);
+  font-weight: 600;
+}
+body.site-functional--checkout .co-price span:last-child { color: var(--co-fg-3); font-size: 11px; }
+body.site-functional--checkout .co-plan__term {
+  margin: 9px 0 0;
+  color: var(--co-fg-2);
+  font-size: 11px;
+  line-height: 1.55;
+}
+body.site-functional--checkout .co-plan__term b { color: var(--co-fg); }
+body.site-functional--checkout .co-plan__note {
+  margin: 8px 0 16px;
+  color: var(--co-fg-3);
+  font-size: 10.5px;
+  line-height: 1.6;
+}
+body.site-functional--checkout .co-plan__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+}
+body.site-functional--checkout .co-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 15px;
+  border-radius: 2px;
+  border: 1px solid var(--co-line);
+  color: var(--co-fg);
+  background: transparent;
+  font-family: "Space Grotesk", "Inter", sans-serif;
+  font-size: 12px;
+  text-decoration: none;
+  line-height: 1.2;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+body.site-functional--checkout .co-btn--primary {
+  background: var(--co-lime);
+  border-color: var(--co-lime);
+  color: #070708;
+  font-weight: 600;
+}
+body.site-functional--checkout .co-btn--primary:hover { background: #D8FF72; border-color: #D8FF72; }
+body.site-functional--checkout .co-btn--ghost:hover { border-color: var(--co-lime); color: var(--co-lime); }
+body.site-functional--checkout .co-btn:focus-visible,
+body.site-functional--checkout a:focus-visible,
+body.site-functional--checkout summary:focus-visible {
+  outline: 2px solid var(--co-lime);
+  outline-offset: 3px;
+}
+body.site-functional--checkout .co-plan--buyout .co-btn--primary {
+  background: transparent;
+  border-color: var(--co-fg-2);
+  color: var(--co-fg);
+}
+body.site-functional--checkout .co-plan--buyout .co-btn--primary:hover {
+  border-color: var(--co-lime);
+  color: var(--co-lime);
+}
+
+body.site-functional--checkout .co-legal {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  background: var(--co-panel-2);
+  border: 1px solid var(--co-line);
+  border-radius: 2px;
+}
+body.site-functional--checkout .co-legal p {
+  margin: 0;
+  color: var(--co-fg-3);
+  font-size: 10px;
+  line-height: 1.75;
+}
+body.site-functional--checkout .co-legal p + p { margin-top: 4px; }
+body.site-functional--checkout .co-legal a { color: var(--co-fg-2); }
+
+/* Payment panel */
+body.site-functional--checkout .co-payment {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(260px, .8fr);
+  gap: 22px;
+  padding: 18px 20px;
+  background: var(--co-panel);
+  border: 1px solid var(--co-line);
+  border-radius: 3px;
+}
+body.site-functional--checkout .co-payment h3 {
+  margin: 0 0 6px;
+  color: var(--co-fg);
+  font-size: 16px;
+}
+body.site-functional--checkout .co-payment p {
+  margin: 0;
+  color: var(--co-fg-2);
+  font-size: 12px;
+  line-height: 1.7;
+}
+body.site-functional--checkout .co-payment__right {
+  border-left: 1px solid var(--co-line);
+  padding-left: 22px;
+}
+body.site-functional--checkout .co-payment__right .co-kicker { display: block; margin-bottom: 6px; }
+body.site-functional--checkout .co-state {
+  min-height: 40px;
+  color: var(--co-fg-2);
+  font-size: 11px;
+  line-height: 1.6;
+}
+body.site-functional--checkout .co-state[data-tone="error"] { color: var(--co-red); }
+body.site-functional--checkout .co-state[data-tone="ok"] { color: var(--co-lime); }
+body.site-functional--checkout .co-spinner {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--co-line);
+  border-top-color: var(--co-lime);
+  border-radius: 50%;
+  animation: co-spin .8s linear infinite;
+  vertical-align: -1px;
+  margin-right: 6px;
+}
+@keyframes co-spin { to { transform: rotate(360deg); } }
+
+/* After payment */
+body.site-functional--checkout .co-after {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+body.site-functional--checkout .co-after__item {
+  padding: 15px 16px;
+  background: var(--co-panel-2);
+  border: 1px solid var(--co-line);
+  border-radius: 2px;
+}
+body.site-functional--checkout .co-after__item .co-kicker { display: block; margin-bottom: 7px; }
+body.site-functional--checkout .co-after__item h3 {
+  margin: 0 0 5px;
+  font-size: 14px;
+  color: var(--co-fg);
+}
+body.site-functional--checkout .co-after__item p {
+  margin: 0;
+  color: var(--co-fg-2);
+  font-size: 11px;
+  line-height: 1.7;
+}
+body.site-functional--checkout .co-after__item a { color: var(--co-lime); }
+
+/* Manual import / recover */
+body.site-functional--checkout .co-import {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+body.site-functional--checkout .co-import__col {
+  padding: 17px 18px;
+  background: var(--co-panel);
+  border: 1px solid var(--co-line);
+  border-radius: 3px;
+}
+body.site-functional--checkout .co-import__col h3 { margin: 0 0 6px; color: var(--co-fg); font-size: 15px; }
+body.site-functional--checkout .co-import__col p,
+body.site-functional--checkout .co-import__col li { color: var(--co-fg-2); font-size: 11.5px; line-height: 1.7; }
+body.site-functional--checkout .co-import__col ol { margin: 8px 0 12px; padding-left: 18px; }
+body.site-functional--checkout .co-import__col a { color: var(--co-lime); }
+body.site-functional--checkout .co-recover {
+  margin-top: 12px;
+  color: var(--co-fg-3);
+  font-size: 11px;
+  line-height: 1.7;
+}
+body.site-functional--checkout .co-recover a { color: var(--co-lime); }
+
+/* FAQ */
+body.site-functional--checkout .co-faq { border-top: 1px solid var(--co-line); }
+body.site-functional--checkout .co-faq details {
+  border-bottom: 1px solid var(--co-line-soft);
+  padding: 12px 0;
+}
+body.site-functional--checkout .co-faq summary {
+  cursor: pointer;
+  list-style: none;
+  color: var(--co-fg);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+body.site-functional--checkout .co-faq summary::-webkit-details-marker { display: none; }
+body.site-functional--checkout .co-faq summary::after { content: "+"; float: right; color: var(--co-fg-3); }
+body.site-functional--checkout .co-faq details[open] summary::after { content: "−"; }
+body.site-functional--checkout .co-faq p {
+  margin: 8px 0 0;
+  max-width: 52em;
+  color: var(--co-fg-2);
+  font-size: 11.5px;
+  line-height: 1.75;
+}
+body.site-functional--checkout .co-faq a { color: var(--co-lime); }
+body.site-functional--checkout .co-legal-line {
+  margin: 22px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--co-line);
+  color: var(--co-fg-3);
+  font-size: 10px;
+  line-height: 1.8;
+}
+body.site-functional--checkout .co-legal-line a { color: var(--co-fg-2); }
+
+/* Focused result pages */
+body.site-functional--checkout .co-result {
+  width: min(720px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 72px 0 54px;
+  text-align: center;
+}
+body.site-functional--checkout .co-result__mark {
+  width: 44px;
+  height: 44px;
+  margin: 0 auto 20px;
+  border: 1px solid var(--co-line);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--co-lime);
+  font-size: 20px;
+}
+body.site-functional--checkout .co-result--cancelled .co-result__mark { color: var(--co-red); }
+body.site-functional--checkout .co-result h1 {
+  margin: 12px 0 12px;
+  font-size: clamp(36px, 5vw, 54px);
+  line-height: 1.08;
+  letter-spacing: -.04em;
+  color: var(--co-fg);
+}
+body.site-functional--checkout .co-result__lead {
+  margin: 0 auto;
+  max-width: 34em;
+  color: var(--co-fg-2);
+  font-size: 15px;
+  line-height: 1.7;
+}
+body.site-functional--checkout .co-result__lead b { color: var(--co-fg); }
+body.site-functional--checkout .co-result__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 24px;
+}
+body.site-functional--checkout .co-result__panel {
+  margin-top: 30px;
+  padding: 16px 18px;
+  text-align: left;
+  background: var(--co-panel);
+  border: 1px solid var(--co-line);
+  border-radius: 3px;
+}
+body.site-functional--checkout .co-result__panel p,
+body.site-functional--checkout .co-result__panel li {
+  color: var(--co-fg-2);
+  font-size: 11.5px;
+  line-height: 1.75;
+}
+body.site-functional--checkout .co-result__panel ol { margin: 8px 0 0; padding-left: 18px; }
+body.site-functional--checkout .co-result__panel a { color: var(--co-lime); }
+body.site-functional--checkout .co-result__fine {
+  margin-top: 16px;
+  color: var(--co-fg-3);
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+/* Checkout footer: dark, compact, legal links. */
+body.site-functional--checkout .co-footer {
+  margin-top: 44px;
+  border-top: 1px solid var(--co-line);
+  background: #0B0B0C;
+  padding: 26px 0 22px;
+}
+body.site-functional--checkout .co-footer__in {
+  width: min(1120px, calc(100% - 48px));
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 26px;
+}
+body.site-functional--checkout .co-footer__brand {
+  color: var(--co-fg);
+  font-size: 15px;
+  letter-spacing: -.01em;
+}
+body.site-functional--checkout .co-footer__brand small {
+  display: block;
+  margin-top: 4px;
+  color: var(--co-fg-3);
+  font-family: "IBM Plex Mono", "Consolas", monospace;
+  font-size: 8.5px;
+  letter-spacing: .12em;
+}
+body.site-functional--checkout .co-footer__note {
+  margin: 12px 0 0;
+  max-width: 42em;
+  color: var(--co-fg-3);
+  font-size: 10.5px;
+  line-height: 1.7;
+}
+body.site-functional--checkout .co-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  align-content: start;
+  justify-content: flex-end;
+}
+body.site-functional--checkout .co-footer__links a {
+  color: var(--co-fg-2);
+  font-family: "IBM Plex Mono", "Consolas", monospace;
+  font-size: 9.5px;
+  letter-spacing: .04em;
+  text-decoration: none;
+}
+body.site-functional--checkout .co-footer__links a:hover { color: var(--co-lime); }
+body.site-functional--checkout .co-footer__bottom {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--co-line-soft);
+  color: var(--co-fg-3);
+  font-family: "IBM Plex Mono", "Consolas", monospace;
+  font-size: 9px;
+  line-height: 1.7;
+}
+body.site-functional--checkout .co-footer__bottom a { color: var(--co-fg-2); }
+
+/* Design-only state lab; not linked from the production pages. */
+body.site-functional--checkout .co-lab { width: min(1240px, calc(100% - 40px)); margin: 0 auto; padding: 32px 0 60px; }
+body.site-functional--checkout .co-lab h1 { font-size: 38px; margin: 6px 0 8px; }
+body.site-functional--checkout .co-lab > p { color: var(--co-fg-2); font-size: 13px; }
+body.site-functional--checkout .co-lab__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 24px; }
+body.site-functional--checkout .co-lab__item { padding: 16px; border: 1px solid var(--co-line); border-radius: 3px; background: var(--co-panel); }
+body.site-functional--checkout .co-lab__item h2 { font-size: 12px; margin: 0 0 8px; color: var(--co-lime); font-family: "IBM Plex Mono", monospace; letter-spacing: .08em; }
+body.site-functional--checkout .co-lab__item p { color: var(--co-fg-2); font-size: 11px; line-height: 1.7; }
+body.site-functional--checkout .co-lab__item .co-plan { min-height: 0; }
+body.site-functional--checkout .co-lab__item .co-plan__actions { margin-top: 14px; }
+
+@media (max-width: 900px) {
+  body.site-functional--checkout .co-hero { grid-template-columns: 1fr; gap: 24px; align-items: start; }
+  body.site-functional--checkout .co-summary { max-width: 520px; }
+  body.site-functional--checkout .co-payment { grid-template-columns: 1fr; }
+  body.site-functional--checkout .co-payment__right { border-left: 0; padding-left: 0; border-top: 1px solid var(--co-line); padding-top: 14px; }
+  body.site-functional--checkout .co-after { grid-template-columns: 1fr 1fr; }
+  body.site-functional--checkout .co-footer__in { grid-template-columns: 1fr; }
+  body.site-functional--checkout .co-footer__links { justify-content: flex-start; }
+  body.site-functional--checkout .co-lab__grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  body.site-functional--checkout .co-page { width: calc(100% - 30px); padding-top: 26px; }
+  body.site-functional--checkout .co-h1 { font-size: clamp(36px, 10vw, 48px); }
+  body.site-functional--checkout .co-plans { grid-template-columns: 1fr; }
+  body.site-functional--checkout .co-plan { min-height: 0; }
+  body.site-functional--checkout .co-after { grid-template-columns: 1fr; }
+  body.site-functional--checkout .co-import { grid-template-columns: 1fr; }
+  body.site-functional--checkout .co-sec-head { display: block; }
+  body.site-functional--checkout .co-sec-head .co-kicker { display: block; margin-bottom: 4px; }
+  body.site-functional--checkout .co-plan__actions .co-btn { flex: 1 1 auto; }
+  body.site-functional--checkout .co-footer__in { width: calc(100% - 30px); }
+  body.site-functional--checkout .co-result { padding-top: 50px; }
+  body.site-functional--checkout .co-result__actions .co-btn { flex: 1 1 auto; }
+}
+
+
+/* Checkout header on small screens: keep brand, language and CTA on one line. */
+@media (max-width: 720px) {
+  body.site-functional--checkout .nav__in {
+    height: 64px !important;
+    gap: 10px !important;
+  }
+  body.site-functional--checkout .brand__name {
+    font-size: 14px !important;
+    white-space: nowrap;
+  }
+  body.site-functional--checkout .brand__en { display: none !important; }
+  body.site-functional--checkout .nav__links { display: none !important; }
+  body.site-functional--checkout .nav__status { display: none !important; }
+  body.site-functional--checkout .nav__lang {
+    white-space: nowrap;
+    font-size: 9px !important;
+    padding: 4px 5px !important;
+  }
+  body.site-functional--checkout .nav .btn {
+    font-size: 10px !important;
+    padding: 7px 8px !important;
+    white-space: nowrap;
+  }
+}
+
+
+/* Keep the summary from becoming a narrow left column on tablet. */
+@media (max-width: 900px) {
+  body.site-functional--checkout .co-summary { max-width: none !important; }
+}

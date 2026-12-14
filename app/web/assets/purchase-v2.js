@@ -1,0 +1,79 @@
+/* Checkout interactions. No external dependencies; S0 remains fully usable without JS. */
+(function () {
+  'use strict';
+
+  function showCheckoutState(kind, message) {
+    var base = document.getElementById('checkout-state');
+    if (base) base.hidden = true;
+    var nodes = document.querySelectorAll('[data-checkout-state]');
+    var found = null;
+    nodes.forEach(function (node) {
+      node.hidden = node.getAttribute('data-checkout-state') !== kind;
+      if (node.getAttribute('data-checkout-state') === kind) found = node;
+    });
+    if (found && message) found.textContent = message;
+    return found;
+  }
+
+  var params = new URLSearchParams(window.location.search);
+  var error = (params.get('error') || '').toLowerCase();
+  if (error === 'unavailable' || error === 'not_configured') {
+    showCheckoutState('unavailable');
+  } else if (error === 'failed' || error === 'cancelled' || error === 'declined') {
+    showCheckoutState('error');
+  }
+
+  document.querySelectorAll('a[data-checkout]').forEach(function (link) {
+    link.addEventListener('click', function () {
+      // Deliberately do not preventDefault: the real href is the fallback.
+      // The server will either 302 to Creem or 302 back with ?error=unavailable.
+      showCheckoutState('opening');
+      document.querySelectorAll('a[data-checkout]').forEach(function (el) {
+        el.setAttribute('aria-disabled', 'true');
+      });
+    });
+  });
+
+  function licenceStatus() {
+    var panel = document.getElementById('current-licence');
+    if (!panel) return;
+    fetch('/api/license/status', { cache: 'no-store' })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (status) {
+        if (!status) return;
+        var state = String(status.state || '').toLowerCase();
+        var trial = status.trial || {};
+        var card = panel.querySelector('[data-licence="trial"]');
+        var licensed = panel.querySelector('[data-licence="licensed"]');
+        if (state === 'trial' || state === 'free' && trial.used) {
+          var days = Number(trial.days_left);
+          var label = isFinite(days) ? Math.max(0, Math.ceil(days)) : null;
+          if (card) {
+            var title = card.querySelector('b');
+            if (title) title.textContent = label === null
+              ? 'Trial · active'
+              : 'Trial · ' + label + ' day' + (label === 1 ? '' : 's') + ' left';
+            card.hidden = false;
+          }
+          if (licensed) licensed.hidden = true;
+          panel.hidden = false;
+        } else if (state === 'paid' || state === 'licensed' || state === 'grace') {
+          var code = String(status.machine_display || status.machine_code || '');
+          var suffix = code.length > 8 ? '…' + code.slice(-8) : code;
+          var expires = String(status.expires || (status.license || {}).expires_at || '');
+          if (licensed) {
+            var title = licensed.querySelector('b');
+            if (title) title.textContent = suffix ? 'Licensed to ' + suffix : 'Licensed';
+            var note = licensed.querySelector('span');
+            if (note) note.textContent = expires ? 'Licensed until ' + expires + ' · one device.' : 'Perpetual licence · one device.';
+            licensed.hidden = false;
+          }
+          if (card) card.hidden = true;
+          panel.hidden = false;
+        }
+      })
+      .catch(function () { /* keep S5 hidden when local status is unavailable */ });
+  }
+
+  licenceStatus();
+})();
