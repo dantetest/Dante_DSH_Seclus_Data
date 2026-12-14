@@ -639,3 +639,34 @@ body.site-functional--checkout .co-licence {
   border: 1px solid var(--co-line);
   border-radius: 3px;
 }
+
+
+/* Bind step on the order-complete page */
+body.site-functional--checkout .co-bind-label {
+  display: block;
+  margin-top: 14px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--co-fg-3);
+}
+body.site-functional--checkout .co-bind-input {
+  display: block;
+  width: 100%;
+  max-width: 380px;
+  margin-top: 6px;
+  padding: 11px 13px;
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: .02em;
+  color: var(--co-fg);
+  background: var(--co-panel-2);
+  border: 1px solid var(--co-line);
+  border-radius: 3px;
+}
+body.site-functional--checkout .co-bind-input:focus { outline: none; border-color: var(--co-lime); }
+body.site-functional--checkout .co-bind-error {
+  margin-top: 12px !important;
+  color: var(--co-red) !important;
+}

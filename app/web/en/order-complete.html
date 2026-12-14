@@ -66,6 +66,15 @@
   <p class="co-result__lead"><b>Payment received.</b> Your licence key appears below as soon as the payment is confirmed.</p>
   <p class="co-result__lead" style="margin-top:8px">This page updates by itself &mdash; no need to refresh. Do not pay again. If the key does not appear, email contact@blctek.com with your Creem order ID. We do not display your email address on this page.</p>
   <div class="co-result__panel" data-order-state="pending" hidden><p><b>We're confirming your payment…</b> This can take a moment. Keep this page open or refresh in a few seconds; do not pay again.</p></div>
+  <div class="co-result__panel" data-bind-panel hidden>
+    <p><b>One step left: bind this licence to your device.</b> Open the app, go to the <a href="/en/license">Licence</a> page and copy the <b>machine code</b> (it looks like V3-XXXX-XXXX-XXXX-XXXX). Paste it here.</p>
+    <label class="co-bind-label" for="bind-machine">Machine code</label>
+    <input class="co-bind-input" id="bind-machine" name="machine_code" type="text" autocomplete="off" spellcheck="false" placeholder="V3-XXXX-XXXX-XXXX-XXXX" maxlength="40">
+    <div class="co-result__actions" style="margin-top:14px">
+      <button class="co-btn co-btn--primary" type="button" data-bind-submit>Bind licence to this device</button>
+    </div>
+    <p class="co-bind-error" data-bind-error hidden></p>
+  </div>
   <div class="co-result__panel" data-licence-panel hidden>
     <p><b>Your licence key.</b> Copy it and import it in the app's Licence page. Keep a backup copy of the key.</p>
     <code class="co-licence" data-licence-key></code>
@@ -80,7 +89,7 @@
   </div>
   <div class="co-result__panel">
     <ol>
-      <li><b>Copy your licence key.</b> It is shown above once payment is confirmed. Keep a copy in a safe place.</li>
+      <li><b>Bind and copy your licence key.</b> Paste the machine code from the app's Licence page; the bound key is shown above. Keep a copy in a safe place.</li>
       <li><b>Import it locally.</b> In the app, open <a href="/en/license">Licence</a> and choose the file. No account is needed.</li>
       <li><b>Need help?</b> Email <a href="mailto:contact@blctek.com">contact@blctek.com</a> with your Creem order ID. Do not send files.</li>
     </ol>

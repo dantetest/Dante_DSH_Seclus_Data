@@ -227,14 +227,15 @@ def _creem_find_order(data: dict, ref: str) -> dict:
     return {}
 
 
-def _issue_licence_key(plan: str) -> str:
-    """Sign an offline Ed25519 licence key: annual = 365 days, buyout = perpetual, unbound to a device."""
+def _issue_licence_key(plan: str, machine: str = "") -> str:
+    """Sign an offline Ed25519 licence key bound to one machine code.
+    annual = 365 days, buyout = perpetual."""
     import datetime as _dt
     from cryptography.hazmat.primitives import serialization
     private_path = ROOT / "license" / "issuer_private.pem"
     if not private_path.is_file():
         raise RuntimeError("issuer_private_key_missing")
-    payload = {"product": "V3_APP", "plan": plan, "machine": ""}
+    payload = {"product": "V3_APP", "plan": plan, "machine": machine}
     if plan == "annual":
         payload["expires"] = (_dt.datetime.now() + _dt.timedelta(days=365)).isoformat(timespec="seconds")
     else:
@@ -1551,7 +1552,8 @@ class Handler(BaseHTTPRequestHandler):
                                         "configured": bool(CREEM_WEBHOOK_SECRET),
                                         "licence_issued": False})
             out = {"status": rec.get("status", "paid"), "configured": True,
-                   "licence_issued": bool(rec.get("licence")), "plan": rec.get("plan", "")}
+                   "licence_issued": bool(rec.get("licence")), "bound": bool(rec.get("licence")),
+                   "plan": rec.get("plan", "")}
             if rec.get("licence"):
                 out["licence"] = rec["licence"]
             return self._send_json(out)
@@ -1702,6 +1704,43 @@ class Handler(BaseHTTPRequestHandler):
             return
         return self._err("not_found", "not_found", 404)
 
+    def _creem_bind(self):
+        """Bind a paid order to the machine code shown in the app's Licence page, then sign the licence."""
+        body = self._json()
+        checkout_id = str(body.get("checkout_id") or "").strip()
+        machine = str(body.get("machine_code") or "").strip().upper().replace(" ", "")
+        if not checkout_id:
+            return self._err("checkout_id_required", "bad_request", 400)
+        if not machine:
+            return self._err("machine_code_required", "bad_request", 400)
+        if re.fullmatch(r"[0-9A-F]{4}(?:-[0-9A-F]{4}){3}", machine):
+            machine = "V3-" + machine
+        if not re.fullmatch(r"V3-[0-9A-F]{4}(?:-[0-9A-F]{4}){3}", machine):
+            return self._err("machine_code_invalid", "bad_request", 400)
+        with _CREEM_ORDERS_LOCK:
+            data = _creem_orders_load()
+            rec = _creem_find_order(data, checkout_id)
+            if not rec:
+                return self._err("order_not_found", "not_found", 404)
+            if str(rec.get("status") or "") != "paid":
+                return self._err("order_not_paid", "conflict", 409)
+            if rec.get("licence"):
+                if rec.get("machine") == machine:
+                    return self._send_json({"ok": True, "licence": rec["licence"],
+                                            "plan": rec.get("plan", ""), "bound": True})
+                return self._err("licence_already_bound", "conflict", 409)
+            try:
+                licence = _issue_licence_key(str(rec.get("plan") or ""), machine)
+            except Exception as exc:  # noqa: BLE001
+                return self._err(f"licence_issue_failed: {type(exc).__name__}", "internal", 500)
+            rec["licence"] = licence
+            rec["licence_issued"] = True
+            rec["machine"] = machine
+            rec["bound_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            _creem_orders_save(data)
+        return self._send_json({"ok": True, "licence": licence,
+                                "plan": rec.get("plan", ""), "bound": True})
+
     def _creem_webhook(self):
         """Creem webhook: verify HMAC-SHA256, store the paid order, issue the offline licence."""
         if not CREEM_WEBHOOK_SECRET:
@@ -1736,14 +1775,10 @@ class Handler(BaseHTTPRequestHandler):
                 if evt_id and evt_id in data["events"]:
                     return self._send_json({"ok": True, "duplicate": True})
                 existing = _creem_find_order(data, checkout_id)
-                if existing and existing.get("licence"):
+                if existing and existing.get("status") == "paid":
                     data["events"][evt_id] = time.time()
                     _creem_orders_save(data)
-                    return self._send_json({"ok": True, "idempotent": True, "licence_issued": True})
-                try:
-                    licence = _issue_licence_key(plan)
-                except Exception as exc:  # noqa: BLE001
-                    return self._err(f"licence_issue_failed: {type(exc).__name__}", "internal", 500)
+                    return self._send_json({"ok": True, "idempotent": True})
                 customer = obj.get("customer") or {}
                 data["orders"][checkout_id] = {
                     "checkout_id": checkout_id,
@@ -1754,13 +1789,14 @@ class Handler(BaseHTTPRequestHandler):
                     "email": str(customer.get("email") or ""),
                     "amount": order.get("amount"),
                     "currency": order.get("currency") or "USD",
-                    "licence": licence,
-                    "licence_issued": True,
+                    "licence": "",
+                    "licence_issued": False,
+                    "machine": "",
                     "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                 }
                 data["events"][evt_id] = time.time()
                 _creem_orders_save(data)
-            return self._send_json({"ok": True, "licence_issued": True})
+            return self._send_json({"ok": True})
 
         if event_type in ("refund.created", "dispute.created"):
             ref = str((obj.get("checkout") or {}).get("id") or "")
@@ -1807,6 +1843,8 @@ class Handler(BaseHTTPRequestHandler):
                                         "error": {"code": -32601,
                                                    "message": "method_not_found"}}, 400)
             return self._send_json({"jsonrpc": "2.0", "id": rid, "result": result})
+        if path == "/api/order/bind":
+            return self._creem_bind()
         if path == "/api/webhook":
             return self._creem_webhook()
         if path == "/api/audit/verify":
