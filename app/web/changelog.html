@@ -8,17 +8,17 @@
 <link rel="preload" href="/assets/fonts/IBMPlexMono-400.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.className += " js";</script>
 <title>更新日志 · 数据隐站</title>
-<meta name="description" content="数据隐站版本更新日志：v1.5.5 当前版本，Windows 与 macOS 双平台、16 个 MCP 工具、双出口、正射 TIF 与照片元数据处理。">
+<meta name="description" content="数据隐站版本更新日志：v3.1.2 当前版本，Windows 与 macOS 双平台、16 个 MCP 工具、双出口、正射 TIF 与照片元数据处理。">
 <link rel="canonical" href="https://seclus.blctek.com/changelog">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="数据隐站">
 <meta property="og:title" content="更新日志 · 数据隐站">
-<meta property="og:description" content="数据隐站版本更新日志：v1.5.5 当前版本，Windows 与 macOS 双平台、16 个 MCP 工具、双出口、正射 TIF 与照片元数据处理。">
+<meta property="og:description" content="数据隐站版本更新日志：v3.1.2 当前版本，Windows 与 macOS 双平台、16 个 MCP 工具、双出口、正射 TIF 与照片元数据处理。">
 <meta property="og:url" content="https://seclus.blctek.com/changelog">
 <meta property="og:image" content="https://seclus.blctek.com/og.png?v=3">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="更新日志 · 数据隐站">
-<meta name="twitter:description" content="数据隐站版本更新日志：v1.5.5 当前版本，Windows 与 macOS 双平台、16 个 MCP 工具、双出口、正射 TIF 与照片元数据处理。">
+<meta name="twitter:description" content="数据隐站版本更新日志：v3.1.2 当前版本，Windows 与 macOS 双平台、16 个 MCP 工具、双出口、正射 TIF 与照片元数据处理。">
 <meta name="twitter:image" content="https://seclus.blctek.com/og.png?v=3">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/fonts.css">
@@ -67,9 +67,9 @@
   <div class="shell page-hero__in">
     <p class="page-hero__k mono">CHANGELOG / 版本记录</p>
     <h1 class="page-hero__title">更新日志。</h1>
-    <p class="page-hero__lead">只记录对外可见的版本变化。历史版本以安装包内 release notes 为准；本页对应当前版本 v1.5.5（2026-11-14）。</p>
+    <p class="page-hero__lead">只记录对外可见的版本变化。历史版本以安装包内 release notes 为准；本页对应当前版本 v3.1.2（2026-12-14）。</p>
     <div class="page-hero__strip">
-      <div class="page-hero__cell"><div class="k mono">当前版本</div><div class="v">v1.5.5 · 2026-11-14</div></div>
+      <div class="page-hero__cell"><div class="k mono">当前版本</div><div class="v">v3.1.2 · 2026-12-14</div></div>
       <div class="page-hero__cell"><div class="k mono">平台</div><div class="v">Windows 10 / 11 · macOS 11+</div></div>
       <div class="page-hero__cell"><div class="k mono">MCP 工具</div><div class="v"><em>16</em>个 · 本机 stdio</div></div>
       <div class="page-hero__cell"><div class="k mono">记录范围</div><div class="v">对外可见的版本变化</div></div>
@@ -82,7 +82,7 @@
   <a class="link-arrow" href="#history">历史版本 →</a>
   <a class="link-arrow" href="/faq">常见问题 →</a>
   <a class="link-arrow" href="/docs">使用文档 →</a>
-  <span class="mono">05 RELEASES · 2026-11</span>
+  <span class="mono">06 RELEASES · 2026-12</span>
 </div></div>
 
 <section class="psec psec--light" id="current">
@@ -91,39 +91,38 @@
       <span class="psec__idx">01</span>
       <div>
         <h2 class="psec__title">当前版本。</h2>
-        <p class="psec__sub">v1.5.5 的对外变化：授权机器码 v2、旧授权继续兼容、离线换机重绑。</p>
+        <p class="psec__sub">v3.1.2 的对外变化：macOS DMG 内置 Applications 快捷方式与首次打开说明，下载页 / FAQ 补全 macOS Gatekeeper 放行步骤，CI 预留 Developer ID 签名与 Apple 公证流程。</p>
       </div>
-      <div class="psec__meta">v1.5.5<br>2026-11-14 · CURRENT</div>
+      <div class="psec__meta">v3.1.2<br>2026-12-14 · CURRENT</div>
     </div>
     <div class="plist">
       <div class="plist__row">
         <span class="plist__no">01</span>
-        <span class="plist__t">授权机器码 v2</span>
-        <p class="plist__d">改用 SMBIOS UUID / 主板序列号 / CPU 型号（macOS 用 IOPlatformUUID 与硬件序列号），不再依赖 MachineGuid 与 C 盘卷序列号；重装系统或重建虚拟机后，不会再因机器码变化报 license_machine_mismatch。</p>
-        <span class="plist__m">授权<br>机器码 v2</span>
+        <span class="plist__t">macOS 首次打开可自助放行</span>
+        <p class="plist__d">macOS DMG 新增 <b>Applications 快捷方式</b> 与 <code>How to open on macOS.txt</code> 首次打开说明；下载页与 FAQ 补充 macOS 15 Sequoia 的放行路径（系统设置 → 隐私与安全性 → 仍要打开）及终端 <code>xattr</code> 兜底命令。</p>
+        <span class="plist__m">MACOS<br>首次打开</span>
       </div>
       <div class="plist__row">
         <span class="plist__no">02</span>
-        <span class="plist__t">旧授权继续兼容</span>
-        <p class="plist__d">校验时同时识别 v2 与 v1 机器码；已激活用户升级后无需重新激活。</p>
-        <span class="plist__m">兼容<br>免重复激活</span>
+        <span class="plist__t">签名 / 公证流水线已预留</span>
+        <p class="plist__d">配置签名 Secrets 后，macOS CI 自动用 Developer ID Application 证书签名，并提交 Apple 公证 + staple；未配置时自动回退 ad-hoc，不阻塞测试构建。</p>
+        <span class="plist__m">DEVELOPER ID<br>公证</span>
       </div>
       <div class="plist__row">
         <span class="plist__no">03</span>
-        <span class="plist__t">离线换机 / 重绑</span>
-        <p class="plist__d">换机、重装系统的用户可用 deploy/license_transfer.py 在本地重签授权，全程不联网。</p>
-        <span class="plist__m">离线<br>换机重绑</span>
+        <span class="plist__t">macOS 打包更可靠</span>
+        <p class="plist__d">hdiutil 遇到 “Resource busy” 自动重试；CI 在上传前挂载 DMG 校验 App、Applications 快捷方式与说明文件。Windows 与 macOS 统一为 3.1.2，功能与 3.1.1 相同。</p>
+        <span class="plist__m">DMG<br>验收</span>
       </div>
     </div>
     <div class="kv">
-      <div class="kv__row"><span class="kv__k">版本号</span><div class="kv__v"><b>v1.5.5</b></div></div>
-      <div class="kv__row"><span class="kv__k">发布日期</span><div class="kv__v">2026-11-14</div></div>
-      <div class="kv__row"><span class="kv__k">支持平台</span><div class="kv__v">Windows 10 / 11 · macOS 11+</div></div>
+      <div class="kv__row"><span class="kv__k">版本号</span><div class="kv__v"><b>v3.1.2</b></div></div>
+      <div class="kv__row"><span class="kv__k">发布日期</span><div class="kv__v">2026-12-14</div></div>
+      <div class="kv__row"><span class="kv__k">支持平台</span><div class="kv__v">Windows 10 / 11 · macOS 11+（Apple 芯片 / Intel）</div></div>
       <div class="kv__row"><span class="kv__k">MCP 工具</span><div class="kv__v">16 个 · 本机 stdio</div></div>
       <div class="kv__row"><span class="kv__k">授权机器码</span><div class="kv__v">v2；校验同时识别 v1，老授权不受影响</div></div>
     </div>
-  </div>
-</section>
+    <p class="psec__sub" style="margin-top:22px">上一版本：v3.1.1（2026-12-10）—— 安装包附带完整视觉链路（ONNX 印章 / 签名模型、MediaPipe 人脸、MCP stdio 入口）、界面跟随系统语言、MCP 启动修复、AI 版下载与回件还原修复。</p>
 
 <section class="psec" id="history">
   <div class="shell">
@@ -131,13 +130,23 @@
       <span class="psec__idx">02</span>
       <div>
         <h2 class="psec__title">历史版本。</h2>
-        <p class="psec__sub">从 v1.5.2 到 v1.5.4，以及 2026-10 及更早的变更摘要。</p>
+        <p class="psec__sub">从 v3.1.1 到 v1.5.2，以及 2026-10 及更早的变更摘要。</p>
       </div>
-      <div class="psec__meta">04 ROWS<br>历史版本</div>
+      <div class="psec__meta">06 ROWS<br>历史版本</div>
     </div>
     <table class="ptable">
       <thead><tr><th>版本</th><th>日期</th><th>对外变化</th></tr></thead>
       <tbody>
+        <tr>
+          <td>v3.1.1</td>
+          <td data-th="日期" style="white-space:nowrap">2026-12-10</td>
+          <td data-th="对外变化">安装包附带完整视觉链路（ONNX 印章 / 签名模型、MediaPipe 人脸、本地 MCP stdio 入口）；界面跟随系统语言；MCP 启动路径修复；AI 版下载与回件还原修复；桌面默认值与源码构建对齐。</td>
+        </tr>
+        <tr>
+          <td>v3.1.0</td>
+          <td data-th="日期" style="white-space:nowrap">2026-12-10</td>
+          <td data-th="对外变化">全功能安装包：印章 YOLOS 与签名 RF-DETR 模型导出为 ONNX Runtime、MediaPipe 人脸检测、<code>Seclus_Data_MCP.exe</code> 与视觉自检；不再依赖 PyTorch 运行时。</td>
+        </tr>
         <tr>
           <td>v1.5.4</td>
           <td data-th="日期" style="white-space:nowrap">2026-11-13</td>
@@ -177,14 +186,14 @@
       <div class="kv__row"><span class="kv__k">记录范围</span><div class="kv__v">只记录对外可见的版本变化；内部构建与未发布变更不在本页。</div></div>
       <div class="kv__row"><span class="kv__k">历史版本</span><div class="kv__v">以安装包内 release notes 为准；本页只做摘要。</div></div>
       <div class="kv__row"><span class="kv__k">更新内容</span><div class="kv__v">更新可能包含功能变更、修复或安全补丁，具体以对应版本的安装包说明为准。</div></div>
-      <div class="kv__row"><span class="kv__k">适用版本</span><div class="kv__v">本页对应 v1.5.5（2026-11-14）；当前版本以下载页与安装包为准。</div></div>
+      <div class="kv__row"><span class="kv__k">适用版本</span><div class="kv__v">本页对应 v3.1.2（2026-12-14）；当前版本以下载页与安装包为准。</div></div>
     </div>
     <div class="page-actions" style="border-bottom:0;padding-top:34px;">
       <a class="btn btn--signal" href="/download">下载最新版</a>
       <a class="link-arrow" href="/docs">使用文档 →</a>
       <a class="link-arrow" href="/support-matrix">支持矩阵 →</a>
       <a class="link-arrow" href="/faq">常见问题 →</a>
-      <span class="mono">v1.5.5 · 2026-11-14</span>
+      <span class="mono">v3.1.2 · 2026-12-14</span>
     </div>
   </div>
 </section>
@@ -193,7 +202,7 @@
   <div class="shell page-cta__in">
     <div>
       <p class="page-cta__t">先更新，再处理。</p>
-      <p class="page-cta__s">当前版本 v1.5.5；历史版本以安装包内 release notes 为准。</p>
+      <p class="page-cta__s">当前版本 v3.1.2；历史版本以安装包内 release notes 为准。</p>
     </div>
     <div style="display:flex;gap:16px;flex-wrap:wrap;">
       <a class="btn btn--signal btn--lg" href="/download">下载最新版 <span aria-hidden="true">→</span></a>
@@ -219,7 +228,7 @@
           <rect x="7" y="18" width="9" height="3" rx="1.5" fill="#F2EFE6" opacity=".55"/>
           <circle cx="24" cy="23.5" r="2.9" fill="#C8FF3D"/>
         </svg>
-        <p class="footer__tag">文件在本机处理，名字不出这台机器。<br>Windows / macOS 文件脱敏软件，v1.5.5。</p>
+        <p class="footer__tag">文件在本机处理，名字不出这台机器。<br>Windows / macOS 文件脱敏软件，v3.1.2。</p>
         <a class="btn btn--ghost btn--sm" href="/download">获取桌面版</a>
       </div>
       <div class="footer__col"><h4 class="mono">产品</h4><a href="/#pipeline">处理链路</a><a href="/#exits">两个出口</a><a href="/#formats">支持格式</a><a href="/pricing">价格</a></div>
@@ -236,7 +245,7 @@
       <a href="/cases">案例</a>
     </div>
     <div class="footer__bottom mono">
-      <span>SECLUS_DATA v3.1.1 · 四川步络骞科技有限公司</span>
+      <span>SECLUS_DATA v3.1.2 · 四川步络骞科技有限公司</span>
       <span>蜀ICP备19033433号 · 川B2-20261782 · contact@blctek.com</span>
       <span>最后更新 2026-12-14</span>
     </div>

@@ -61,10 +61,10 @@ PAGE_ALIASES = {
 # 450 MB file is never read by the static handler; served here with HTTP Range support.
 DL = ROOT / "dl"
 DL_FILES = {
-    "/dl/installer": "Seclus_Data_Setup_3.1.1_x64.exe",
-    "/dl/portable": "Seclus_Data-3.1.1-win64-portable.zip",
-    "/dl/mac-arm64": "Seclus_Data-3.1.1-arm64.dmg",
-    "/dl/mac-x64": "Seclus_Data-3.1.1-x64.dmg",
+    "/dl/installer": "Seclus_Data_Setup_3.1.2_x64.exe",
+    "/dl/portable": "Seclus_Data-3.1.2-win64-portable.zip",
+    "/dl/mac-arm64": "Seclus_Data-3.1.2-arm64.dmg",
+    "/dl/mac-x64": "Seclus_Data-3.1.2-x64.dmg",
 }
 ENGINE = ROOT / "engine"
 sys.path.insert(0, str(ENGINE))

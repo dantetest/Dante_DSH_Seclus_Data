@@ -57,7 +57,24 @@ http://127.0.0.1:8771/
 - 桌面安装包（Windows exe / 绿色版 / macOS DMG）：见 `docs/PACKAGING.md`
   - `desktop\build_win.ps1` → `dist_installer\Seclus_Data_Setup_<ver>_x64.exe` + 绿色版 ZIP
   - `.github/workflows/build-macos.yml` → macOS arm64/x64 DMG（GitHub Actions）
-  - 版本单一来源：仓库根 `VERSION`
+  - `desktop/build_mac.sh` → 真 Mac 手工构建（同一套 DMG 布局）
+  - 版本单一来源：仓库根 `VERSION`（当前 3.1.2）
+
+## macOS 首次打开（v3.1.2 起）
+
+macOS 包目前是 **ad-hoc 签名、未 Apple 公证**，首次双击会被 Gatekeeper 拦截
+（「未打开 / Apple 无法验证」）——不是安装包损坏，按下面放行一次：
+
+1. 打开 DMG，把 `Seclus Data.app` 拖进「应用程序」；DMG 内也带 `How to open on macOS.txt`。
+2. 双击打开 → 弹窗点「完成」→「系统设置 → 隐私与安全性」→ 往下滚到「安全性」→
+   点「仍要打开」→ 输入开机密码 / Touch ID → 再点「打开」。
+3. macOS 13/14 也可以右键 App →「打开」→「仍要打开」；找不到按钮时终端执行：
+   `xattr -dr com.apple.quarantine "/Applications/Seclus Data.app"` 再打开。
+4. 芯片：Apple 芯片用 arm64，Intel 用 x64（`uname -m`）。
+
+站点侧：`/en/download`、`/download`、FAQ Q11、`/en/docs`、`/docs` 均已写明步骤。
+CI 已预留 Developer ID 签名 + Apple 公证流程（配好 Secrets 自动启用，未配则回退 ad-hoc）：
+见 `docs/ops/macos-gatekeeper-notarization.md` 与 `docs/ops/macos-signing-setup.md`。
 
 ## 端口
 

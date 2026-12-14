@@ -46,19 +46,21 @@ macOS 用户数据：`~/Library/Application Support/Seclus_Data/data`。
 
 1. **Windows 可以在本机构建**；**macOS 不能在 Windows 上出包**（PyInstaller 不跨平台，
    DMG 还要 `codesign` + `hdiutil`）→ 走 GitHub Actions。
-2. **V3 不需要 PyMuPDF/AGPL**：PDF 用 pikepdf/pypdf/pypdfium2，OCR 用 rapidocr +
-   onnxruntime，视觉启发式用 OpenCV；打包排除 `torch/transformers/rfdetr/mediapipe`
-   （如需 PyTorch 视觉模型包，另做发行版，包体会 +1 GB）。
+2. **V3 不需要 PyMuPDF/AGPL，也不带 PyTorch 运行时**：PDF 用 pikepdf/pypdf/pypdfium2，
+   OCR 用 rapidocr + onnxruntime；印章 YOLOS / 签名 RF-DETR 已 1:1 导出为 ONNX，
+   运行时走包内 onnxruntime（`engine/zy_v3/models/visual/*/model.onnx`）；人脸用 MediaPipe
+   （+ OpenCV Haar 兜底）。`torch/transformers/rfdetr` 只是开发期导出工具，不进包。
 3. **OCR 模型**：简体走 `rapidocr` wheel 内置 PP-OCRv6；繁体模型
    `engine/zy_v3/models/ocr/chinese_cht`（LFS，约 11 MB）随包。`ppocrv5_server`
-   两个大模型（165 MB）只有 `ZY_V3_OCR_PROFILE=v5` 才用，默认不进包。
+   两个大模型（165 MB）只有 `ZY_V3_OCR_PROFILE=v5` 才用，默认不进包（默认 v6）。
 4. **frozen 模式三处适配**（已改）：
    - `app/server.py`：`ROOT` 取 `sys._MEIPASS`；新增 `create_server()`；
      `V3_DATA_DIR` 决定用户数据目录；`/api/health` 增加 `version/ocr/desktop`；
    - `app/daemon_pool.py`：打包版 spawn 同目录 `Seclus_Data_Worker --daemon`；
    - `app/worker.py` / `app/worker_daemon.py`：frozen 路径按 `_MEIPASS` 解析。
-5. 桌面版 `ZY_V3_VISUAL_MODELS=0`（默认），人脸回退 OpenCV Haar；印章/签名走
-   `visual.py` 的 CV 启发式（红章连通域 + 墨迹团块）。
+5. 桌面版默认 `ZY_V3_VISUAL_MODELS=1`（视觉模型随包，ONNX Runtime 后端），
+   `ZY_V3_OCR_PROFILE=v6`，`ZY_V3_VERIFY_OCR_MAX_PAGES=12`、`ZY_V3_VISUAL_MAX_PAGES_LONG=2`
+   与 `start.bat` 对齐；`--selftest-visual` 可自检视觉链路。
 
 ---
 
@@ -114,34 +116,50 @@ Invoke-RestMethod -Method Post `
 ```
 
 - `macos-15` = arm64；`macos-15-intel` = x64（2026-10 runner 口径；标签变了按报错换）。
-- 模型：`checkout` 时 `lfs: false`，只 `git lfs pull --include="engine/zy_v3/models/ocr/chinese_cht/**"`
-  （省 LFS 带宽；视觉权重不进包）。
-- 每个 job：pip（`--only-binary`）→ PyInstaller → **ad-hoc 签名** → `hdiutil` DMG →
-  `--serve-only` 冒烟 + E2E → `upload-artifact`。
-- **未公证**：用户首次打开会被 Gatekeeper 拦截 → 右键「打开」，或
-  `xattr -dr com.apple.quarantine "/Applications/Seclus Data.app"`。
+- 模型：`checkout` 时 `lfs: false`，只 `git lfs pull` OCR `chinese_cht` 与视觉 ONNX
+  （`engine/zy_v3/models/visual/**/*.onnx`），省 LFS 带宽。
+- 每个 job：pip（`--only-binary`）→ PyInstaller → **签名 App**（有 `MACOS_CERT_P12_BASE64`
+  → Developer ID Application + hardened runtime + 时间戳；无 → ad-hoc）→ `--serve-only` 冒烟 +
+  E2E → 视觉/MCP 自检 → `hdiutil` 打 DMG（staging：`Seclus Data.app` + `Applications` 快捷方式 +
+  `How to open on macOS.txt`，`Resource busy` 重试 3 次）→ 有证书则 `notarytool` 公证 + `stapler`
+  + `spctl` → **挂载 DMG 验收**（快捷方式/说明/Info.plist 版本/从挂载卷启动健康检查）→
+  `upload-artifact`。
+- **首次打开（ad-hoc 时）**：用户按 DMG 内 `How to open on macOS.txt` 或下载页 `#mac-first-open`：
+  macOS 15 Sequoia →「系统设置 → 隐私与安全性 → 仍要打开」；macOS 13/14 可右键 →「打开」；
+  兜底 `xattr -dr com.apple.quarantine "/Applications/Seclus Data.app"`。
+- 详细原因、客户回复模板、Apple 签名/公证办理见 `docs/ops/macos-gatekeeper-notarization.md`
+  与 `docs/ops/macos-signing-setup.md`。
 
-真 Mac 手工构建：`bash desktop/build_mac.sh`（产物同命名，`<arch>` 取本机）。
+真 Mac 手工构建：`bash desktop/build_mac.sh`（产物同命名，`<arch>` 取本机；同样生成
+Applications 快捷方式 + `How to open on macOS.txt`；设置 `MACOS_SIGN_IDENTITY` 可启用本地
+Developer ID 签名，公证仍走 CI）。
 
 ---
 
 ## 5. 发布前检查（每次）
 
-- [ ] `VERSION` 与发布说明/下载页/`latest.json` 一致；
+- [ ] `VERSION` 与发布说明/下载页/`/dl/*` 映射一致（当前 3.1.2）；
 - [ ] Windows：安装包 E2E 通过（装→启动→`/api/health`→卸载 0 残留）；
-- [ ] macOS：双 DMG 的 SHA256 与 `SHA256SUMS-macos.txt` 一致；
-- [ ] 上传到站点 `/dl/*` 与 `/updates/*` 后，下载页声明的体积/SHA 与实际一致；
-- [ ] 未签名/未公证、包内不含 PyTorch 视觉模型两条写进 Release 说明。
+- [ ] macOS：双 DMG 的 SHA256 与 `SHA256SUMS-macos.txt` 一致；挂载后顶层含
+      `Seclus Data.app`、`Applications` 快捷方式、`How to open on macOS.txt`；`Info.plist` 版本一致；
+- [ ] 上传到站点 `/srv/seclus/V3_APP/dl/` 后，`/dl/installer`、`/dl/portable`、`/dl/mac-arm64`、
+      `/dl/mac-x64` 均 206/200，且下载页声明的文件名/体积/SHA 与实际一致；
+- [ ] `python scripts/site_dates.py --check` PASS；`python -m pytest -q tests/test_site_dates.py` PASS；
+- [ ] 发布说明写清：Windows 未代码签名、macOS 是否 ad-hoc/已公证、是否含 v5 OCR 模型；
+- [ ] macOS 首次打开指引三处齐全：DMG 内 `How to open on macOS.txt`、下载页 `#mac-first-open`、
+      FAQ Q11（+ JSON-LD）。
 
 ## 6. 已知限制
 
 1. **Windows 未代码签名**：SmartScreen「未知发布者」；正式分发前买 OV/EV 证书。
-2. **macOS 只有 ad-hoc 签名、未公证**：首次需右键打开 / `xattr -dr`。
-3. **桌面版不含 PyTorch 视觉模型包**：印章/签名只有 CV 启发式候选，人脸用 OpenCV Haar；
-   如需模型路径，另做 full 发行版（+250 MB 权重 + torch 运行时）。
-4. 桌面版不含 `ppocrv5_server` 大模型：`ZY_V3_OCR_PROFILE=v5` 在包内会回退 v6。
-5. 首启需解包/写用户目录/预热 OCR，冷启动约 5–10 秒。
-6. 包内 `app/web` 已剔除 `_backup_*` 与 `downloads/`（旧安装包），但营销页仍在（桌面窗口默认开 `/app/`）。
+2. **macOS 当前 ad-hoc 签名、未公证**（除非已配置 Apple Secrets）：首次打开会被 Gatekeeper 拦截；
+   按 DMG 内说明 / 下载页 / FAQ Q11 放行一次（macOS 15：系统设置 → 隐私与安全性 → 仍要打开；
+   兜底 `xattr -dr com.apple.quarantine "/Applications/Seclus Data.app"`）。根治见
+   `docs/ops/macos-signing-setup.md`。
+3. **ppocrv5_server 大模型不进包**：`ZY_V3_OCR_PROFILE=v5` 在包内会回退 v6（默认 v6 不受影响）。
+4. 首启需解包/写用户目录/预热 OCR 与视觉模型，冷启动约 5–10 秒。
+5. 包内 `app/web` 已剔除 `_backup_*` 与 `downloads/`（旧安装包），但营销页仍在（桌面窗口默认开 `/app/`）。
+6. 客户机缺 WebView2 运行时：主程序自动回退默认浏览器打开工作台（生产包同策略）。
 
 ---
 
