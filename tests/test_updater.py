@@ -120,13 +120,13 @@ def test_version_compare():
 def test_platform_isolation_selection():
     assets = {
         "windows_portable": {"name": "Seclus_Data-3.1.3-win64-portable.zip",
-                             "url": "/dl/portable", "size": 10, "sha256": "A" * 64},
+                             "url": "/updates/Seclus_Data-3.1.3-win64-portable.zip", "size": 10, "sha256": "A" * 64},
         "windows_installer": {"name": "Seclus_Data_Setup_3.1.3_x64.exe",
-                              "url": "/dl/installer", "size": 10, "sha256": "A" * 64},
+                              "url": "/updates/Seclus_Data_Setup_3.1.3_x64.exe", "size": 10, "sha256": "A" * 64},
         "macos_arm64": {"name": "Seclus_Data-3.1.3-arm64.dmg",
-                        "url": "/dl/mac-arm64", "size": 10, "sha256": "A" * 64},
+                        "url": "/updates/Seclus_Data-3.1.3-arm64.dmg", "size": 10, "sha256": "A" * 64},
         "macos_x64": {"name": "Seclus_Data-3.1.3-x64.dmg",
-                      "url": "/dl/mac-x64", "size": 10, "sha256": "A" * 64},
+                      "url": "/updates/Seclus_Data-3.1.3-x64.dmg", "size": 10, "sha256": "A" * 64},
     }
     assert updater._select_update_asset(assets, "windows", "x64")[:2] == ("windows_portable", "portable")
     assert updater._select_update_asset(assets, "macos", "arm64")[:2] == ("macos_arm64", "dmg")
@@ -141,19 +141,21 @@ def test_platform_isolation_selection():
     assert updater._select_update_asset({"windows_installer": assets["windows_installer"]}, "macos", "x64") is None
     # 架构错配：arm64 机不拿 x64 DMG；文件名带错平台标记也拒绝
     assert updater._select_update_asset({"macos_x64": assets["macos_x64"]}, "macos", "arm64") is None
-    bad = {"windows_portable": {"name": "Seclus_Data-3.1.3-macos-arm64.zip", "url": "/dl/portable",
+    bad = {"windows_portable": {"name": "Seclus_Data-3.1.3-macos-arm64.zip", "url": "/updates/Seclus_Data-3.1.3-win64-portable.zip",
                                 "size": 10, "sha256": "A" * 64}}
     assert updater._select_update_asset(bad, "windows", "x64") is None
-    bad_mac = {"macos_arm64": {"name": "Seclus_Data-3.1.3-x64.dmg", "url": "/dl/mac-x64",
+    bad_mac = {"macos_arm64": {"name": "Seclus_Data-3.1.3-x64.dmg", "url": "/updates/Seclus_Data-3.1.3-x64.dmg",
                                "size": 10, "sha256": "A" * 64}}
     assert updater._select_update_asset(bad_mac, "macos", "arm64") is None
 
 
 def test_relative_url_resolution():
-    assert updater._resolve_asset_url("https://seclus.blctek.com/updates/latest.json", "/dl/portable") == \
-        "https://seclus.blctek.com/dl/portable"
-    assert updater._resolve_asset_url("http://127.0.0.1:9000/latest.json", "/dl/mac-arm64") == \
-        "http://127.0.0.1:9000/dl/mac-arm64"
+    assert updater._resolve_asset_url("https://seclus.blctek.com/updates/latest.json",
+                                      "/updates/Seclus_Data-3.1.3-win64-portable.zip") == \
+        "https://seclus.blctek.com/updates/Seclus_Data-3.1.3-win64-portable.zip"
+    assert updater._resolve_asset_url("http://127.0.0.1:9000/updates/latest.json",
+                                      "/updates/Seclus_Data-3.1.3-arm64.dmg") == \
+        "http://127.0.0.1:9000/updates/Seclus_Data-3.1.3-arm64.dmg"
     assert updater._resolve_asset_url("https://seclus.blctek.com/updates/latest.json",
                                       "https://cdn.example.com/a.zip") == "https://cdn.example.com/a.zip"
     for bad in ("file:///etc/passwd", "javascript:alert(1)", "ftp://x/y"):

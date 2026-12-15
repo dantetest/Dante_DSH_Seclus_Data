@@ -138,14 +138,19 @@ Developer ID 签名，公证仍走 CI）。
 
 ## 5. 发布前检查（每次）
 
-- [ ] `VERSION` 与发布说明/下载页/`/dl/*` 映射/`updates/latest.json` 一致（当前 3.1.3）；
+- [ ] `VERSION` 与发布说明/下载页/`updates/latest.json` 一致（当前 3.1.3）；`app/server.py` 不再硬编码 `/dl/*` 文件名；
 - [ ] Windows：安装包 E2E 通过（装→启动→`/api/health`→卸载 0 残留）；
 - [ ] macOS：双 DMG 的 SHA256 与 `SHA256SUMS-macos.txt` 一致；挂载后顶层含
       `Seclus Data.app`、`Applications` 快捷方式、`How to open on macOS.txt`；`Info.plist` 版本一致；
-- [ ] 上传到站点 `/srv/seclus/V3_APP/dl/` 后，`/dl/installer`、`/dl/portable`、`/dl/mac-arm64`、
-      `/dl/mac-x64` 均 206/200，且下载页声明的文件名/体积/SHA 与实际一致；
-- [ ] 更新清单：`python scripts\make_latest.py` 生成 `app/web/updates/latest.json`；
-      `python scripts\check_latest.py --artifacts-dir <交付目录>` PASS；`/updates/latest.json` 线上可访问；
+- [ ] 更新目录：`updates/latest.json` + 4 个包**同目录**；`updates/` 在 `.gitignore` 中、`git ls-files updates` 为空；
+      `app/web/updates/latest.json` 不存在（见 §15）；
+- [ ] 上传到站点 `/srv/seclus/V3_APP/updates/`（**先 4 包、后 latest.json**）后，
+      `/updates/<4 个文件名>` 与旧 `/dl/installer|portable|mac-arm64|mac-x64` 别名均 206/200，
+      且下载页声明的文件名/体积/SHA 与实际一致；
+- [ ] 更新清单：`python scripts\make_latest.py --artifacts-dir <交付目录> --copy-to <交付目录>` 生成
+      `<交付目录>/latest.json`（默认同时写 `updates/latest.json`，不进 git）；
+      `python scripts\check_latest.py --manifest <交付目录>\latest.json --artifacts-dir <交付目录>` PASS；
+      `/updates/latest.json` 线上可访问且 `no-store`；
 - [ ] 更新自检：`python desktop\update_selftest.py <app>`（macOS CI 已自动跑）+ 上一版客户端点「检查更新」实测；
 - [ ] `python scripts/site_dates.py --check` PASS；`python -m pytest -q tests` PASS；
 - [ ] 发布说明写清：Windows 未代码签名、macOS 是否 ad-hoc/已公证、是否含 v5 OCR 模型；
@@ -486,6 +491,51 @@ macOS 15 Sequoia 起右键「打开」不再直接绕过。V3 海外版同步整
 - 站点未部署：需把 `app/web`（含 `updates/latest.json`）+ `app/server.py` + 4 包（`/dl/`）同步到
   `/srv/seclus/V3_APP/` 并重启；上线后先用上一版客户端点「检查更新」实测一次。
 - 包内 `app/web` 是构建快照（latest.json 在打包后才回填），线上以 `https://seclus.blctek.com/updates/latest.json` 为准。
+- **部署目录已于 2026-12-15 解耦：`latest.json` 与 4 个包同放 `updates/`（不进 git），见 §15。**
+
+---
+
+## 15. 部署解耦：latest.json 与离线包同目录 `updates/`（2026-12-15，技术员反馈）
+
+**反馈**：
+- `app/web/updates/latest.json` 进了 git：服务器 `git pull` 后清单已是新版本，但新包还没上传 →
+  下载页/自动更新指向不存在的文件 → **404**。
+- `latest.json` 与离线包分处 `app/web/updates/` 和 `dl/` 两个目录，不符合国内版 `sd` 的
+  「清单 + 包在同一 `/updates/` 目录」模型。
+
+**修复**（与 `sd` 对齐；**二进制不变**，不发新包）：
+- 删除 `app/web/updates/latest.json`（不再进 git）；`.gitignore` 增加 `/updates/`；
+  `updates/` 目录存放 `latest.json` + 4 个包（交付目录 `V3_安装包_v3.1.3_2026-12-14/` 即其内容）。
+- `app/server.py`：
+  - `GET /updates/latest.json` → 实时读 `updates/latest.json`（`no-store`；不在 git）；
+  - `GET /updates/<文件名>` → 只放行当前清单列出的 4 个资产（Range；与清单同目录）；
+  - 旧 `/dl/installer|portable|mac-arm64|mac-x64` 保留为兼容别名：按清单解析到 `updates/` 同目录文件；
+    无清单时退回旧 `dl/` 与按 `VERSION` 推导的文件名；
+  - 移除 `DL_FILES` 硬编码 3.1.3 文件名，`git pull` 升 `VERSION` 不再影响下载映射。
+- 清单/URL：`scripts/make_latest.py` 默认写 `updates/latest.json`；资产 URL 改为与包同目录的
+  `/updates/<文件名>`；`scripts/check_latest.py` 强制校验 `/updates/<文件名>`、拒绝旧 `/dl/*` 清单与页面链接。
+- 下载页（EN/ZH）：静态兜底链接改为 `/updates/<文件名>`（`href="/dl/` 清零）；JS 仍以线上
+  `latest.json` 为准覆盖版本/文件名/体积/SHA/链接（git pull 后旧清单仍指向旧包 → 不 404）。
+- 测试/文档：`test_latest.py` 新增「旧 `/dl/` 被拒」与「latest.json 不进 git/不在 app/web、`updates/` 被忽略」
+  回归守卫；`test_updater.py` 示例 URL 改 `/updates/`；`docs/ops/auto-update.md`、`PUBLIC_DEPLOY.md`、
+  README、交付目录 `部署清单_v3.1.3.md` 全部改为「先传包、后传 latest.json；`git pull` 安全」。
+
+**部署顺序（新）**：
+1. `git pull`（只更新代码/页面/文档；`updates/` 不受影响）；
+2. 先传 4 个包到 `/srv/seclus/V3_APP/updates/`，最后传 `latest.json`；
+3. `sudo systemctl restart seclus-v3`（仅改包/清单无需重启；服务按请求实时读清单）；
+4. 验收：`/updates/latest.json` 200+`no-store`；`/updates/<4 文件>` 206；旧 `/dl/*` 别名 206；
+   `/en/download`、`/download` 含 `/updates/<文件名>`（无 `/dl/` 链接）；`/api/update/check` 正常。
+
+**验证（2026-12-15）**：
+- `pytest -q tests` **38 passed**；`check_latest --manifest <交付目录>/latest.json --artifacts-dir <交付目录>` **PASS**；
+- 本地公网模式（`_v313_verify_site.py`）全 PASS：`git ls-files updates` 为空、`updates/` 被忽略、
+  `app/web/updates/latest.json` 不存在、`updates/` 同时含 latest.json + 4 包、`/updates/latest.json` 200+`no-store`、
+  `/updates/<4 文件>` 206 且总大小匹配、`/updates/nope.bin`、`/updates/..%2FVERSION`、`/updates/latest.json.bak` 均 404、
+  旧 `/dl/*` 4 别名 206、`POST /api/update/check` → `no_update`；
+- **模拟“清单未发布/刚 git pull”**：移走 `updates/latest.json` → `/updates/latest.json` 404、`/updates/<pkg>` 404
+  （不再对外宣称未上传的包）、旧 `/dl/portable` 仍按 `VERSION` 兜底 206、下载页仍 200；恢复清单后 `/updates/*` 恢复 200。
+- 结论：`git pull` 不再改动清单/包；清单与包同一批上传，下载页与自动更新不会因 pull 而 404。
 
 
 

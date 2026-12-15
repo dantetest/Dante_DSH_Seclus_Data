@@ -1,15 +1,21 @@
 # -*- coding: utf-8 -*-
 """校验 /updates/latest.json 与下载页静态兜底、发布产物是否一致。
 
+目录约定（与国内版 sd 一致）：`updates/latest.json` 与 4 个离线包放在同一个 `updates/` 目录，
+该目录**不进 git**（见 .gitignore）；部署时先传 4 个包、最后传 latest.json。`git pull` 不会改动
+`updates/`，所以不会出现「git pull 后清单是新的、包还没上传 → 下载 404」。
+（交付目录 `V3_安装包_v<ver>_<date>/` 的内容就是 `updates/` 的内容：4 包 + latest.json。）
+
 用法（发版后）：
     python scripts/check_latest.py
-    python scripts/check_latest.py --artifacts-dir "../V3_安装包_v3.1.3_2026-12-14"
+    python scripts/check_latest.py --manifest ../V3_安装包_v3.1.3_2026-12-14/latest.json \
+        --artifacts-dir ../V3_安装包_v3.1.3_2026-12-14
 
 检查项：
-1. manifest：version == VERSION；4 个平台资产齐全；名称/扩展名/平台隔离/URL slug 正确；
+1. manifest：version == VERSION；4 个平台资产齐全；名称/扩展名/平台隔离/URL `/updates/<name>` 正确；
 2. 产物：给了 --artifacts-dir（或 --win-setup 等）时，逐项核对实际文件体积与 SHA-256；
-3. 下载页静态兜底（en/download.html、download.html）：版本、4 个文件名、SHA-256、体积、`/dl/*` 链接
-   与 manifest 一致（JS 可用时页面用 manifest 覆盖；JS 不可用时静态兜底必须正确）。
+3. 下载页静态兜底（en/download.html、download.html）：版本、4 个文件名、SHA-256、体积、`/updates/<name>`
+   链接与 manifest 一致（JS 可用时页面用 manifest 覆盖；JS 不可用时静态兜底必须正确）。
 """
 from __future__ import annotations
 
@@ -21,17 +27,25 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_MANIFEST = ROOT / "app" / "web" / "updates" / "latest.json"
+DEFAULT_MANIFEST = ROOT / "updates" / "latest.json"
 DEFAULT_HTMLS = [ROOT / "app" / "web" / "en" / "download.html",
                  ROOT / "app" / "web" / "download.html"]
 
-# 资产键 → (名称模板, 期望 URL slug)
+# 资产键 → (名称模板, URL 模板)；URL 与 latest.json/包同目录：/updates/<文件名>
 ASSET_SPECS: dict[str, tuple[str, str]] = {
-    "windows_installer": ("Seclus_Data_Setup_{version}_x64.exe", "/dl/installer"),
-    "windows_portable": ("Seclus_Data-{version}-win64-portable.zip", "/dl/portable"),
-    "macos_arm64": ("Seclus_Data-{version}-arm64.dmg", "/dl/mac-arm64"),
-    "macos_x64": ("Seclus_Data-{version}-x64.dmg", "/dl/mac-x64"),
+    "windows_installer": ("Seclus_Data_Setup_{version}_x64.exe", "/updates/{name}"),
+    "windows_portable": ("Seclus_Data-{version}-win64-portable.zip", "/updates/{name}"),
+    "macos_arm64": ("Seclus_Data-{version}-arm64.dmg", "/updates/{name}"),
+    "macos_x64": ("Seclus_Data-{version}-x64.dmg", "/updates/{name}"),
 }
+
+
+def asset_name(version: str, key: str) -> str:
+    return ASSET_SPECS[key][0].format(version=version)
+
+
+def asset_url(version: str, key: str) -> str:
+    return ASSET_SPECS[key][1].format(name=asset_name(version, key))
 
 FORBIDDEN = {
     "windows": ("macos", "darwin", ".dmg", "apple"),
@@ -114,7 +128,7 @@ def validate(manifest_path: Path | str = DEFAULT_MANIFEST,
     if extra:
         errors.append(f"assets 有未知键：{extra}")
     resolved: dict[str, dict] = {}
-    for key, (name_tpl, slug) in ASSET_SPECS.items():
+    for key, (name_tpl, _url_tpl) in ASSET_SPECS.items():
         asset = assets.get(key)
         if not isinstance(asset, dict):
             errors.append(f"assets.{key} 缺失或不是对象")
@@ -127,6 +141,7 @@ def validate(manifest_path: Path | str = DEFAULT_MANIFEST,
             size = 0
         sha = str(asset.get("sha256") or "").strip().upper()
         expected_name = name_tpl.format(version=got_version)
+        expected_url = asset_url(got_version, key)
         if name != expected_name:
             errors.append(f"assets.{key}.name={name!r} != {expected_name!r}")
         if size <= 0:
@@ -139,8 +154,9 @@ def validate(manifest_path: Path | str = DEFAULT_MANIFEST,
             parsed = __import__("urllib.parse", fromlist=["urlparse"]).urlparse(url)
             if parsed.scheme and parsed.scheme not in ("http", "https"):
                 errors.append(f"assets.{key}.url 只允许 http(s) 或相对路径：{url!r}")
-            if parsed.path != slug and parsed.path != f"/updates/{name}":
-                errors.append(f"assets.{key}.url 路径={parsed.path!r}，期望 {slug!r}（或 /updates/<name>）")
+            # 包与 latest.json 同目录：必须是 /updates/<name>（或同路径绝对 URL）
+            if parsed.path != expected_url:
+                errors.append(f"assets.{key}.url 路径={parsed.path!r}，期望 {expected_url!r}（与包同目录 updates/）")
         # 平台隔离（名称 + URL 交叉校验）
         platform = PLATFORM_OF[key]
         haystack = (name + " " + url).lower()
@@ -155,7 +171,7 @@ def validate(manifest_path: Path | str = DEFAULT_MANIFEST,
             if other in name.lower():
                 errors.append(f"assets.{key}.name 含相反架构标记 {other}")
         resolved[key] = {"name": name, "size": size, "sha256": sha, "url": url,
-                         "slug": slug, "path": None}
+                         "slug": expected_url, "path": None}
 
     # 产物核对
     art_map: dict[str, Path] = {}
@@ -211,6 +227,8 @@ def validate(manifest_path: Path | str = DEFAULT_MANIFEST,
                 errors.append(f"{label}: 静态兜底缺下载链接 {meta['slug']}")
         if "/updates/latest.json" not in text:
             errors.append(f"{label}: 未引用 /updates/latest.json 动态增强")
+        if 'href="/dl/' in text:
+            errors.append(f"{label}: 仍引用旧 /dl/ 路径（应与 latest.json 同目录的 /updates/<文件名>）")
     return errors
 
 

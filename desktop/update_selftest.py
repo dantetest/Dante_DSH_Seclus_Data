@@ -34,12 +34,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-SLUGS = {
-    "windows_installer": "/dl/installer",
-    "windows_portable": "/dl/portable",
-    "macos_arm64": "/dl/mac-arm64",
-    "macos_x64": "/dl/mac-x64",
-}
+# 更新清单的 4 个资产键（实际 URL 由 latest.json 决定；自检里用本地 /files/<key> 模拟）
+ASSET_KEYS = ("windows_installer", "windows_portable", "macos_arm64", "macos_x64")
 
 MANIFEST_STATE: dict = {"manifest": {}}
 FILE_STATE: dict = {"files": {}}
@@ -276,7 +272,7 @@ def main(argv: list[str] | None = None) -> int:
                "asset url resolved absolute", str(asset.get("url")))
 
             # 2) 跨平台清单：只有对方平台的资产 -> 必须拒绝（绝不回退）
-            other_keys = [k for k in SLUGS if (k.startswith("macos") if plat == "windows" else k.startswith("windows"))]
+            other_keys = [k for k in ASSET_KEYS if (k.startswith("macos") if plat == "windows" else k.startswith("windows"))]
             MANIFEST_STATE["manifest"] = _manifest(future, mport, other_keys)
             st, data = _http("POST", base + "/api/update/check", b"{}")
             ok(data.get("phase") == "error" and data.get("available") is False and not data.get("asset"),
@@ -293,7 +289,7 @@ def main(argv: list[str] | None = None) -> int:
                    "macOS install refused (manual DMG only)", f"phase={data.get('phase')} err={str(data.get('error'))[:80]}")
             elif plat == "windows":
                 # portable：下载 -> 本地文件 1234B 但 SHA 不符 -> 必须报错
-                FILE_STATE["files"] = {k: b"x" * 1234 for k in SLUGS}
+                FILE_STATE["files"] = {k: b"x" * 1234 for k in ASSET_KEYS}
                 _http("POST", base + "/api/update/check", b"{}")
                 st, data = _http("POST", base + "/api/update/download", b"{}")
                 ok(data.get("phase") == "downloading", "Windows portable download starts", f"phase={data.get('phase')}")

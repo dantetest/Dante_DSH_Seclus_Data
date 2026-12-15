@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 """生成 /updates/latest.json（V3 客户端自动更新清单）。
 
+目录约定（与国内版 sd 一致）：`latest.json` 与 4 个离线包放在同一个 `updates/` 目录，**不进 git**；
+部署时先传 4 个包、最后传 latest.json。交付目录 `V3_安装包_v<ver>_<date>/` 即 `updates/` 的内容。
+
 用法：
     python scripts/make_latest.py --artifacts-dir "../V3_安装包_v3.1.3_2026-12-14" \
         --notes "..." --copy-to "../V3_安装包_v3.1.3_2026-12-14"
@@ -8,8 +11,8 @@
     # 或逐个指定产物
     python scripts/make_latest.py --win-setup ... --win-portable ... --mac-arm64 ... --mac-x64 ...
 
-输出：app/web/updates/latest.json（随 app/web 部署到 https://seclus.blctek.com/updates/latest.json）。
-资产 URL 用同源相对路径 /dl/*（客户端按 manifest URL 解析；下载页直接使用）。
+输出：updates/latest.json（默认；gitignored；部署到 https://seclus.blctek.com/updates/latest.json）。
+资产 URL 为同目录相对路径 /updates/<文件名>（客户端按 manifest URL 解析；下载页直接使用）。
 生成后请运行 scripts/check_latest.py 复检（含静态兜底与产物体积/SHA-256）。
 """
 from __future__ import annotations
@@ -26,7 +29,7 @@ ROOT = HERE.parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
-from check_latest import ASSET_SPECS, DEFAULT_MANIFEST, mib_round, sha256_file  # noqa: E402
+from check_latest import ASSET_SPECS, DEFAULT_MANIFEST, asset_url, mib_round, sha256_file  # noqa: E402
 
 RELEASE_URL = "https://seclus.blctek.com/en/download"
 DEFAULT_NOTES = (
@@ -51,7 +54,7 @@ def build_manifest(version: str, notes: str, artifacts: dict[str, Path | str],
     if not version:
         raise ValueError("version 不能为空")
     assets: dict[str, dict] = {}
-    for key, (name_tpl, slug) in ASSET_SPECS.items():
+    for key, (name_tpl, _url_tpl) in ASSET_SPECS.items():
         raw_path = artifacts.get(key)
         if not raw_path:
             raise ValueError(f"缺少产物：{key}")
@@ -64,7 +67,7 @@ def build_manifest(version: str, notes: str, artifacts: dict[str, Path | str],
                              f"（版本号/命名必须一致，避免 latest.json 指向旧包）")
         assets[key] = {
             "name": expected_name,
-            "url": slug,
+            "url": asset_url(version, key),
             "size": path.stat().st_size,
             "sha256": sha256_file(path),
         }
@@ -90,8 +93,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--notes-file", default="")
     ap.add_argument("--published-at", default="")
     ap.add_argument("--release-url", default=RELEASE_URL)
-    ap.add_argument("--out", default=str(DEFAULT_MANIFEST))
-    ap.add_argument("--copy-to", default="", help="可选：把 latest.json 复制到交付目录")
+    ap.add_argument("--out", default=str(DEFAULT_MANIFEST),
+                    help="输出路径（默认 updates/latest.json；该目录不进 git）")
+    ap.add_argument("--copy-to", default="", help="可选：把 latest.json 复制到交付目录（与 4 个包放一起）")
     args = ap.parse_args(argv)
 
     version = args.version.strip() or (ROOT / "VERSION").read_text(encoding="utf-8").strip().splitlines()[0]

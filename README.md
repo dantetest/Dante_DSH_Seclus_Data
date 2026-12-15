@@ -60,15 +60,18 @@ http://127.0.0.1:8771/
   - `desktop/build_mac.sh` → 真 Mac 手工构建（同一套 DMG 布局）
   - 版本单一来源：仓库根 `VERSION`（当前 3.1.3）
 
-## 自动更新（v3.1.3 起）
+## 自动更新（v3.1.3 起；2026-12-15 部署解耦）
 
-- 更新清单：`app/web/updates/latest.json` → 线上 `https://seclus.blctek.com/updates/latest.json`
-  （随 `app/web` 部署；`no-store`；4 个资产：Windows installer/portable、macOS arm64/x64，URL 走 `/dl/*`）。
+- 更新清单：`updates/latest.json` → 线上 `https://seclus.blctek.com/updates/latest.json`。
+  **`updates/` 与 4 个离线包同目录、不进 git**（`.gitignore`；交付目录 `V3_安装包_v*` 即其内容）；
+  部署时先传 4 包、最后传 `latest.json`。`git pull` 不会改清单/包，避免“清单新、包没传 → 404”。
+  资产 URL 为同目录 `/updates/<文件名>`；旧 `/dl/<kind>` 保留为兼容别名（按清单解析）。
 - 客户端：`app/updater.py`（`/api/update/{status,check,download,install}`）——工作台启动约 4 秒后与点
   「检查更新」时拉清单；**只取当前平台/架构的包**；Windows 绿色版应用内下载 → 大小 + SHA-256 校验 →
   自替换并重启；Windows 安装包与 macOS DMG 给手动下载链接；不静默安装、不动数据目录。
-- 发版：`python scripts\make_latest.py --artifacts-dir <4 个包目录> --copy-to <交付目录>` +
-  `python scripts\check_latest.py --artifacts-dir <目录>`；CI 与本地跑 `desktop/update_selftest.py`。
+- 发版：`python scripts\make_latest.py --artifacts-dir <交付目录> --copy-to <交付目录>` +
+  `python scripts\check_latest.py --manifest <交付目录>\latest.json --artifacts-dir <交付目录>`；
+  CI 与本地跑 `desktop/update_selftest.py`。
 - 文档：`docs/ops/auto-update.md`；FAQ Q12；`docs/ops/macos-gatekeeper-notarization.md`（macOS 首次打开）。
 
 ## macOS 首次打开（v3.1.2 起）

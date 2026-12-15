@@ -111,27 +111,35 @@ http://127.0.0.1:8771/app
 
 或使用 `start.bat`。
 
-## v3.1.3 上线清单（2026-12-14，自动更新 + macOS 首次打开）
+## v3.1.3 上线清单（2026-12-14；2026-12-15 部署解耦修订）
 
 > 当前线上仍是 v1.5.5；本次为手动部署。完整命令、验收与回滚见交付目录
-> `V3_安装包_v3.1.3_2026-12-14/部署清单_v3.1.3.md`；构建与验证记录见 `docs/PACKAGING.md` §14。
+> `V3_安装包_v3.1.3_2026-12-14/部署清单_v3.1.3.md`；构建与验证记录见 `docs/PACKAGING.md` §14/§15。
 > 自动更新设计见 `docs/ops/auto-update.md`。
+
+**目录约定（与国内版 sd 一致，2026-12-15 起）**：`latest.json` 与 4 个离线包放在服务器同一个
+`/srv/seclus/V3_APP/updates/` 目录，**不进 git**（`.gitignore` 忽略 `updates/`；`app/web` 不再有
+`latest.json`）。部署顺序：`git pull`（只更新代码/页面/文档）→ 先传 4 个包 → 最后传 `latest.json`
+→ 重启 `seclus-v3`。`git pull` 不会再改动清单，因此不会出现「清单是新的、包没上传 → 下载 404」。
 
 必须同步：
 
-1. `app/web/`（新下载页 `#mac-first-open`、latest.json 渐进增强、FAQ Q11/Q12、docs、changelog、
-   3.1.3 哈希，以及 **`app/web/updates/latest.json`**）；
-2. `app/server.py`（`/dl/*` 映射 3.1.3；`/api/update/*` 新更新逻辑；`/updates/latest.json` no-store）；
-3. 4 个包放入 `/srv/seclus/V3_APP/dl/`：
+1. `git pull`：`app/web/`（新下载页 `#mac-first-open`、`/updates/<文件名>` 链接、FAQ Q11/Q12、
+   docs、changelog、3.1.3 哈希）与 `app/server.py`（`/updates/latest.json` + `/updates/<文件名>`
+   + 旧 `/dl/*` 兼容别名；`/api/update/*` 新逻辑；清单 `no-store`）；
+2. 把交付目录 `V3_安装包_v3.1.3_2026-12-14/` 的内容上传到 `/srv/seclus/V3_APP/updates/`
+   （**4 个包先传，`latest.json` 最后传**）：
    - `Seclus_Data_Setup_3.1.3_x64.exe`
    - `Seclus_Data-3.1.3-win64-portable.zip`
    - `Seclus_Data-3.1.3-arm64.dmg`
    - `Seclus_Data-3.1.3-x64.dmg`
-4. `sudo systemctl restart seclus-v3`，再按清单做线上验证：
+   - `latest.json`（含 4 资产、体积、SHA-256；URL `/updates/<文件名>`）
+3. `sudo systemctl restart seclus-v3`，再按清单做线上验证：
    - `/updates/latest.json` 返回 3.1.3 且 `Cache-Control: no-store`；
-   - `/en/download`、`/download` 含 `updates/latest.json` 与 4 个包哈希；
-   - `/dl/*` 206；`/api/update/check`（POST）在服务器本机/桌面端可用；
-   - 用上一版客户端（3.1.2）升级到 3.1.3 后点「检查更新」验证。
+   - `/updates/<4 个文件名>` 均 206/200（总大小与清单一致）；
+   - 旧 `/dl/installer|portable|mac-arm64|mac-x64` 兼容别名 206（按清单解析到 `updates/`）；
+   - `/en/download`、`/download` 含 `updates/latest.json`、`/updates/<文件名>` 与 4 个包哈希（无 `/dl/` 链接）；
+   - `/api/update/check`（POST）在服务器本机/桌面端可用；用上一版客户端升级后点「检查更新」验证。
 
 macOS 首次打开原因、客户回复模板、Apple 签名/公证办理：`docs/ops/macos-gatekeeper-notarization.md`
 与 `docs/ops/macos-signing-setup.md`。

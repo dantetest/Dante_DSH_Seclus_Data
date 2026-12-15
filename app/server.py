@@ -57,15 +57,20 @@ PAGE_ALIASES = {
     "/for/geo": "/for_geo.html",
 }
 
-# Public binary artifacts (installer / portable build). Kept outside app/web so a
-# 450 MB file is never read by the static handler; served here with HTTP Range support.
-DL = ROOT / "dl"
-DL_FILES = {
-    "/dl/installer": "Seclus_Data_Setup_3.1.3_x64.exe",
-    "/dl/portable": "Seclus_Data-3.1.3-win64-portable.zip",
-    "/dl/mac-arm64": "Seclus_Data-3.1.3-arm64.dmg",
-    "/dl/mac-x64": "Seclus_Data-3.1.3-x64.dmg",
+# 发布/更新目录：latest.json 与 4 个安装包放在同一个 updates/ 目录（与国内版 sd 一致）。
+# 该目录不进 git（见 .gitignore）；部署时先传 4 个包、最后传 latest.json。git pull 不改动它，
+# 所以页面/服务端即使已更新，更新清单仍指向服务器上实际存在的包，不会出现「git pull 后下载 404」。
+UPDATES = ROOT / "updates"
+# 兼容旧部署（v3.1.3 初期把包放在 dl/）：/dl/<kind> 仍可用，按 updates/latest.json 的资产名解析，
+# 找不到清单时再退回按 VERSION 推导的旧 dl/ 文件名。新部署只需 updates/。
+LEGACY_DL = ROOT / "dl"
+DL_ALIASES = {
+    "/dl/installer": "windows_installer",
+    "/dl/portable": "windows_portable",
+    "/dl/mac-arm64": "macos_arm64",
+    "/dl/mac-x64": "macos_x64",
 }
+_UPDATE_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 ENGINE = ROOT / "engine"
 sys.path.insert(0, str(ENGINE))
 
@@ -133,6 +138,39 @@ def _app_version() -> str:
 from updater import UpdateManager  # noqa: E402
 
 UPDATE = UpdateManager(DATA, _app_version())
+
+
+def _load_updates_manifest() -> dict | None:
+    """读取 updates/latest.json（与离线包同目录，不进 git，随部署上传）。"""
+    try:
+        data = json.loads((UPDATES / "latest.json").read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    if not isinstance(data, dict) or not isinstance(data.get("assets"), dict):
+        return None
+    return data
+
+
+def _update_asset_name_from_manifest(manifest: dict | None, key: str) -> str:
+    if not manifest or not key:
+        return ""
+    raw = (manifest.get("assets") or {}).get(key)
+    if not isinstance(raw, dict):
+        return ""
+    name = str(raw.get("name") or "").strip()
+    return name if _UPDATE_NAME_RE.match(name) else ""
+
+
+def _legacy_dl_name(alias: str) -> str:
+    """旧 /dl/* 在没有 latest.json 时的兜底文件名（按 VERSION 推导，仅过渡兼容）。"""
+    version = _app_version()
+    table = {
+        "/dl/installer": f"Seclus_Data_Setup_{version}_x64.exe",
+        "/dl/portable": f"Seclus_Data-{version}-win64-portable.zip",
+        "/dl/mac-arm64": f"Seclus_Data-{version}-arm64.dmg",
+        "/dl/mac-x64": f"Seclus_Data-{version}-x64.dmg",
+    }
+    return table.get(alias, "")
 
 
 def _frozen_worker_exe() -> Path | None:
@@ -1325,15 +1363,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.end_headers()
 
-    def _download(self, path: str):
-        name = DL_FILES.get(path)
-        target = (DL / name).resolve() if name else None
-        try:
-            inside = target is not None and str(target).startswith(str(DL.resolve()))
-        except OSError:
-            inside = False
-        if not inside or not target.is_file():
-            return self._err("download_not_available", "not_found", 404)
+    def _send_file(self, target: Path, name: str, cache: str = "public, max-age=86400"):
+        """流式发送文件（支持 Range），用于 /updates/<包> 与旧 /dl/<kind>。"""
         size = target.stat().st_size
         start, end, status = 0, size - 1, 200
         rng = (self.headers.get("Range") or "").strip()
@@ -1360,7 +1391,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(length))
         self.send_header("Accept-Ranges", "bytes")
         self.send_header("Content-Disposition", f'attachment; filename="{name}"')
-        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Cache-Control", cache)
         if status == 206:
             self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
         self.end_headers()
@@ -1376,6 +1407,61 @@ class Handler(BaseHTTPRequestHandler):
                     remaining -= len(chunk)
         except (BrokenPipeError, ConnectionResetError):
             return
+
+    def _updates_manifest(self):
+        """GET /updates/latest.json：读 updates/ 目录里的 latest.json（不在 git 里）。"""
+        try:
+            raw = (UPDATES / "latest.json").read_bytes()
+        except OSError:
+            return self._err("update_manifest_missing", "not_found", 404)
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        try:
+            self.wfile.write(raw)
+        except (BrokenPipeError, ConnectionResetError):
+            return
+
+    def _updates_file(self, path: str):
+        """GET /updates/<filename>：只允许当前 latest.json 列出的 4 个包（防止目录穿越/乱下）。"""
+        name = unquote(path[len("/updates/"):])
+        if name == "latest.json":
+            return self._updates_manifest()
+        manifest = _load_updates_manifest()
+        allowed = {_update_asset_name_from_manifest(manifest, k) for k in
+                   ("windows_installer", "windows_portable", "macos_arm64", "macos_x64")}
+        if not name or name not in allowed or not _UPDATE_NAME_RE.match(name):
+            return self._err("update_file_not_found", "not_found", 404)
+        base = UPDATES.resolve()
+        target = (UPDATES / name).resolve()
+        if not str(target).startswith(str(base) + os.sep) or not target.is_file():
+            return self._err("update_file_not_found", "not_found", 404)
+        return self._send_file(target, name)
+
+    def _download(self, path: str):
+        """旧 /dl/<kind> 兼容入口：优先按 updates/latest.json 解析到 updates/ 同目录文件；
+        无清单/无文件时退回旧 dl/ 目录（按 VERSION 推导文件名）。"""
+        manifest = _load_updates_manifest()
+        key = DL_ALIASES.get(path)
+        manifest_name = _update_asset_name_from_manifest(manifest, key) if key else ""
+        legacy_name = _legacy_dl_name(path)
+        for base in (UPDATES, LEGACY_DL):
+            try:
+                base_res = base.resolve()
+            except OSError:
+                continue
+            for name in (manifest_name, legacy_name):
+                if not name or not _UPDATE_NAME_RE.match(name):
+                    continue
+                try:
+                    target = (base / name).resolve()
+                except OSError:
+                    continue
+                if str(target).startswith(str(base_res) + os.sep) and target.is_file():
+                    return self._send_file(target, target.name)
+        return self._err("download_not_available", "not_found", 404)
 
     def _static(self, path: str):
         path = PAGE_ALIASES.get(path, path)
@@ -1483,13 +1569,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
-        if path == "/updates/latest.json":
-            # 更新清单必须实时；下载页静态兜底仍可用。
-            self.send_header("Cache-Control", "no-store")
-        elif "/assets/" in path:
-            self.send_header("Cache-Control", "public, max-age=86400")
-        else:
-            self.send_header("Cache-Control", "public, max-age=300")
+        self.send_header("Cache-Control", "public, max-age=86400" if "/assets/" in path else "public, max-age=300")
         self.end_headers()
         self.wfile.write(data)
 
@@ -1511,7 +1591,11 @@ class Handler(BaseHTTPRequestHandler):
                 path = "/en/app/index.html"
             if path.startswith("/api/"):
                 return self._api_get(path, parse_qs(url.query))
-            if path in DL_FILES:
+            if path == "/updates/latest.json":
+                return self._updates_manifest()
+            if path.startswith("/updates/"):
+                return self._updates_file(path)
+            if path in DL_ALIASES:
                 return self._download(path)
             return self._static(path)
         except Exception as exc:  # noqa: BLE001

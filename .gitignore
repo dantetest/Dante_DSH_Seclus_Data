@@ -54,5 +54,8 @@ app/web/BingSiteAuth.xml
 # Public download artifacts (installer / portable build), served at /dl/*
 dl/
 
+# Release/update dir: latest.json + 4 packages together (deployed separately; NOT in git)
+/updates/
+
 # On-server Creem config (contains webhook secret)
 creem.json
