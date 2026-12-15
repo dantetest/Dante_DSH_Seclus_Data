@@ -463,7 +463,7 @@
       <div class="faq">
         <details class="faq__item" open><summary><span class="mono">Q1</span>Are files really not uploaded?</summary><p>No. The engine, OCR and rule packs are all in the installer; files are processed on the local disk and in memory. The processing path makes no outbound network requests.</p></details>
         <details class="faq__item"><summary><span class="mono">Q2</span>How is this different from a blur tool?</summary><p>Blurring only covers pixels. This changes the file itself: PDF redaction deletes the text layer, and an alias copy can be restored from the local mapping. Every export is checked again; if the original text is still there, delivery is refused.</p></details>
-        <details class="faq__item"><summary><span class="mono">Q3</span>Does it support Mac?</summary><p>Not yet. Windows 10 / 11 is available now; macOS is in preparation and not available for download. Linux can run from source.</p></details>
+        <details class="faq__item"><summary><span class="mono">Q3</span>Does it support Mac?</summary><p>Yes. Windows 10 / 11 and macOS 11+ (Apple silicon and Intel) are both available. Linux has no desktop installer and can run from source.</p></details>
         <details class="faq__item"><summary><span class="mono">Q4</span>How do I use it with an agent?</summary><p>A local stdio MCP server with 16 tools. WorkBuddy, Codex, Claude Desktop, Cursor and other local clients can connect; the web version and mobile app use the manual path.</p></details>
       </div>
 
