@@ -1425,20 +1425,34 @@ class Handler(BaseHTTPRequestHandler):
             return
 
     def _updates_file(self, path: str):
-        """GET /updates/<filename>：只允许当前 latest.json 列出的 4 个包（防止目录穿越/乱下）。"""
+        """GET /updates/<filename>：优先放行当前 latest.json 列出的 4 个资产；
+        清单尚未上传/尚未更新时，允许按当前 VERSION 推导的 4 个包名（回退旧 dl/），
+        保证 git pull 后、新清单上传前仍可按旧/静态链接下载（不 404）；其它文件名一律 404。"""
         name = unquote(path[len("/updates/"):])
         if name == "latest.json":
             return self._updates_manifest()
+        if not name or not _UPDATE_NAME_RE.match(name):
+            return self._err("update_file_not_found", "not_found", 404)
         manifest = _load_updates_manifest()
         allowed = {_update_asset_name_from_manifest(manifest, k) for k in
                    ("windows_installer", "windows_portable", "macos_arm64", "macos_x64")}
-        if not name or name not in allowed or not _UPDATE_NAME_RE.match(name):
+        version_names = {_legacy_dl_name(k) for k in
+                         ("/dl/installer", "/dl/portable", "/dl/mac-arm64", "/dl/mac-x64")}
+        if name in allowed:
+            bases = (UPDATES,)
+        elif name in version_names:
+            bases = (UPDATES, LEGACY_DL)
+        else:
             return self._err("update_file_not_found", "not_found", 404)
-        base = UPDATES.resolve()
-        target = (UPDATES / name).resolve()
-        if not str(target).startswith(str(base) + os.sep) or not target.is_file():
-            return self._err("update_file_not_found", "not_found", 404)
-        return self._send_file(target, name)
+        for base in bases:
+            try:
+                base_res = base.resolve()
+                target = (base / name).resolve()
+            except OSError:
+                continue
+            if str(target).startswith(str(base_res) + os.sep) and target.is_file():
+                return self._send_file(target, name)
+        return self._err("update_file_not_found", "not_found", 404)
 
     def _download(self, path: str):
         """旧 /dl/<kind> 兼容入口：优先按 updates/latest.json 解析到 updates/ 同目录文件；

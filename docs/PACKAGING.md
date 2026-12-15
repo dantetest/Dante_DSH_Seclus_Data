@@ -533,8 +533,9 @@ macOS 15 Sequoia 起右键「打开」不再直接绕过。V3 海外版同步整
   `app/web/updates/latest.json` 不存在、`updates/` 同时含 latest.json + 4 包、`/updates/latest.json` 200+`no-store`、
   `/updates/<4 文件>` 206 且总大小匹配、`/updates/nope.bin`、`/updates/..%2FVERSION`、`/updates/latest.json.bak` 均 404、
   旧 `/dl/*` 4 别名 206、`POST /api/update/check` → `no_update`；
-- **模拟“清单未发布/刚 git pull”**：移走 `updates/latest.json` → `/updates/latest.json` 404、`/updates/<pkg>` 404
-  （不再对外宣称未上传的包）、旧 `/dl/portable` 仍按 `VERSION` 兜底 206、下载页仍 200；恢复清单后 `/updates/*` 恢复 200。
+- **模拟“清单未发布/刚 git pull”**：移走 `updates/latest.json` → `/updates/latest.json` 404；当前 `VERSION`
+  的 4 个包名仍可按 `updates/`→`dl/` 回退 206（静态兜底链接不 404）；其它/旧版本文件名 404；旧 `/dl/portable`
+  仍 206；下载页仍 200；恢复清单后 `/updates/*` 恢复 200。
 - 结论：`git pull` 不再改动清单/包；清单与包同一批上传，下载页与自动更新不会因 pull 而 404。
 
 

@@ -39,7 +39,9 @@ V3_APP/
 
 - 线上：`https://seclus.blctek.com/updates/latest.json` 与 `https://seclus.blctek.com/updates/<文件名>`
   都由 `app/server.py` 从 `V3_APP/updates/` 目录提供（`latest.json` 为 `no-store`；包支持 Range）。
-- `/updates/<文件名>` 只允许当前 `latest.json` 列出的 4 个资产（防目录穿越/乱下）；清单缺失时返回 404。
+- `/updates/<文件名>` 优先放行当前 `latest.json` 列出的 4 个资产；清单缺失/尚未更新时，允许按当前
+  `VERSION` 推导的 4 个包名（回退 `updates/`、旧 `dl/`），保证 `git pull` 后、新清单上传前静态兜底链接
+  也能下载；其它文件名（含目录穿越）一律 404。
 - 旧 `/dl/installer`、`/dl/portable`、`/dl/mac-arm64`、`/dl/mac-x64` 仍保留为**兼容别名**：按
   `latest.json` 的资产名解析到同一个 `updates/` 目录；无清单时退回 `dl/` 旧目录与按 `VERSION` 推导的文件名。
 - 交付目录 `V3_安装包_v<ver>_<date>/` 的内容就是 `updates/` 的内容（4 包 + `latest.json` + SHA 清单）。
