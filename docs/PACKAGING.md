@@ -601,3 +601,13 @@ macOS 15 Sequoia 起右键「打开」不再直接绕过。V3 海外版同步整
 
 **仍未发布**：站点版本号/页脚仍 v3.1.3；`download` 页静态兜底与 `updates/latest.json` 仍是 3.1.3；
 macOS DMG 需 GitHub Actions。等实测通过后一起发 3.1.4。
+
+
+### 15.2 折扣码支持（2026-12-16，提交 `5aeb163`）
+
+- `creem.json` 可加 `"discount_code": "..."`（或环境变量 `V3_CREEM_DISCOUNT_CODE`）；`/api/checkout` 也可带 `?discount_code=...`。
+- API 创建的 checkout（app 自动解锁流程）会把 `discount_code` 传给 Creem；若折扣码对当前产品无效（如仅限年付却买断），自动**去掉折扣重试**，不阻断购买。
+- 无 machine/claim 的普通网页购买：把 `discount_code` 拼到静态 payment link 上（Creem 支持 `?discount_code=` 预填）。
+- 购买页 `purchase-v2.js` 会把页面 URL 的 `discount_code` 参数透传到 `/api/checkout`。
+- 测试用：折扣码 `SECLUSDATAANNUALLICENCE`（100% off，once，仅年付产品 `prod_252nxLgfi95cXw3pXzHPIu`）。
+  仅测试时在服务器 `creem.json` 加 `discount_code`，测完务必删除；正式环境不要常驻。
