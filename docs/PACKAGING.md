@@ -587,6 +587,7 @@ macOS 15 Sequoia 起右键「打开」不再直接绕过。V3 海外版同步整
 - 删除未再引用的国内支付脚本 `pricing.js` / `purchase.js`（根与 `assets/functional/`），删除 web 下未跟踪的
   `_backup_*` 目录（这些备份目录在服务器上是可被访问的）。
 - `en/license.html` 的「¥50/次」改为「support 安排（可能收费）」。
+- 中文/英文 pricing 页的购买按钮改为绝对地址 `https://seclus.blctek.com/purchase` / `/en/purchase`（在桌面 app 的本地页面里点击也会去公网结账，而不是本地未配置的 /api/checkout）。
 - 站点日期 `SITE_DATE` 升到 2026-12-16（`site_dates.py --set`）。
 
 **验证**
@@ -595,8 +596,8 @@ macOS 15 Sequoia 起右键「打开」不再直接绕过。V3 海外版同步整
 - `pytest -q tests` **38 passed**（本机 `updates/latest.json` 为 3.1.3 旧清单，已改名为 `latest.3.1.3.json` 并保留，
   避免与 VERSION 3.1.4 冲突；正式 3.1.4 清单待 macOS 产物后生成）。
 - 重建（2026-12-16 13:01–13:05，`-SkipInstall`）smoke/E2E + Inno 全部 PASS：
-  - `Seclus_Data_Setup_3.1.4_x64.exe` 452.6 MB，SHA-256 `65D622C4B27EA15981C1C3C0CE095F0B648C2E7E8A407043FC19B3BEE42F7D80`
-  - `Seclus_Data-3.1.4-win64-portable.zip`，SHA-256 `1B828CB680FA51B581B7F2D805967C09502C0367B99F3064EE83D2B3032D26AC`
+  - `Seclus_Data_Setup_3.1.4_x64.exe` 452.6 MB，SHA-256 `A6D4FE838B6760D98ADCDE45F334ACC8188D42558BFC846857595FEC44018C89`
+  - `Seclus_Data-3.1.4-win64-portable.zip`，SHA-256 `425812CD271FBAF089717A28FB62614508F88CD888F78BB51B87D762A502E884`
 
 **仍未发布**：站点版本号/页脚仍 v3.1.3；`download` 页静态兜底与 `updates/latest.json` 仍是 3.1.3；
 macOS DMG 需 GitHub Actions。等实测通过后一起发 3.1.4。
