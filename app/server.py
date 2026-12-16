@@ -1399,7 +1399,8 @@ def _checkout_products() -> dict:
         item["available"] = bool(CHECKOUT_URLS.get(item["id"]))
     return {"products": items,
             "api_configured": bool(CREEM_API_KEY),
-            "discount_configured": bool(CREEM_DISCOUNT_CODE)}
+            "discount_configured": bool(CREEM_DISCOUNT_CODE),
+            "issuer_key_present": (ROOT / "license" / "issuer_private.pem").is_file()}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -2060,6 +2061,14 @@ class Handler(BaseHTTPRequestHandler):
             rec["machine"] = machine
             rec["bound_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
             rec.setdefault("transfers", 0)
+            claim = str(rec.get("claim") or "").strip()
+            if claim:
+                c = data["claims"].get(claim)
+                if isinstance(c, dict):
+                    c.update({"status": "paid", "licence": licence, "licence_issued": True,
+                              "checkout_id": checkout_id, "machine": machine,
+                              "plan": str(rec.get("plan") or "")})
+                    c.setdefault("paid_at", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
             _creem_orders_save(data)
         return self._send_json({"ok": True, "licence": licence,
                                 "plan": rec.get("plan", ""), "bound": True})
@@ -2099,9 +2108,43 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send_json({"ok": True, "duplicate": True})
                 existing = _creem_find_order(data, checkout_id)
                 if existing and existing.get("status") == "paid":
+                    rec = existing
+                    if not rec.get("licence"):
+                        # recovery: an earlier delivery could not sign (key missing). If this
+                        # event carries claim+machine, try again now that the key may be back.
+                        meta0 = obj.get("metadata") if isinstance(obj.get("metadata"), dict) else {}
+                        cl0 = str(meta0.get("claim") or "").strip()[:128]
+                        m0 = str(meta0.get("machine") or "").strip().upper().replace(" ", "")
+                        if re.fullmatch(r"[0-9A-F]{4}(?:-[0-9A-F]{4}){3}", m0):
+                            m0 = "V3-" + m0
+                        if cl0 and re.fullmatch(r"V3-[0-9A-F]{4}(?:-[0-9A-F]{4}){3}", m0):
+                            try:
+                                lic0 = _issue_licence_key(str(rec.get("plan") or plan), m0)
+                            except Exception:  # noqa: BLE001
+                                lic0 = ""
+                            if lic0:
+                                rec["licence"] = lic0
+                                rec["licence_issued"] = True
+                                rec["machine"] = m0
+                                rec["claim"] = rec.get("claim") or cl0
+                                rec["bound_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+                                prev = data["claims"].get(cl0) or {}
+                                data["claims"][cl0] = {
+                                    "token": cl0,
+                                    "product": rec.get("product") or plan,
+                                    "plan": rec.get("plan") or plan,
+                                    "machine": m0,
+                                    "status": "paid",
+                                    "licence": lic0,
+                                    "licence_issued": True,
+                                    "checkout_id": checkout_id,
+                                    "created_at": prev.get("created_at") or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                                    "paid_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                                }
                     data["events"][evt_id] = time.time()
                     _creem_orders_save(data)
-                    return self._send_json({"ok": True, "idempotent": True})
+                    return self._send_json({"ok": True, "idempotent": True,
+                                            "licence_issued": bool(rec.get("licence"))})
                 customer = obj.get("customer") or {}
                 meta = obj.get("metadata") if isinstance(obj.get("metadata"), dict) else {}
                 claim = str(meta.get("claim") or "").strip()[:128]
@@ -2116,6 +2159,9 @@ class Handler(BaseHTTPRequestHandler):
                         licence = _issue_licence_key(plan, machine)
                     except Exception:  # noqa: BLE001
                         licence = ""
+                    if not licence:
+                        # signing key missing / broken: return 500 so Creem retries after a fix
+                        return self._err("licence_issue_failed", "internal", 500)
                 data["orders"][checkout_id] = {
                     "checkout_id": checkout_id,
                     "order_id": str(order.get("id") or ""),
