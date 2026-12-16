@@ -615,6 +615,7 @@ macOS DMG 需 GitHub Actions。等实测通过后一起发 3.1.4。
 
 ### 15.3 服务器运行依赖（2026-12-16）
 
+- 仓库根目录新增 **`requirements.txt`**（server / MCP / engine 运行时依赖，与 `desktop/requirements-desktop.txt` 同集合）。
 - 服务器进程签发 Ed25519 授权需要 **`cryptography`**（`app/server.py` 里 `_issue_licence_key` / `_verify_license_key` 用到）。
   缺包会导致绑定接口报 `licence_issue_failed: ModuleNotFoundError`。
 - 安装到服务实际用的 Python：`systemctl cat seclus-v3 | grep ExecStart` → apt 装 `python3-cryptography`，

@@ -1,0 +1,36 @@
+# Seclus Data V3 — Python runtime dependencies (server, MCP and engine)
+#
+# Python 3.10+. Install on the server:
+#   python3 -m pip install -r requirements.txt
+#
+# Used by app/server.py (public site + licence API), app/mcp_server.py and the
+# engine in engine/zy_v3. The Windows/macOS desktop build uses
+# desktop/requirements-desktop.txt (same runtime set, packaged with PyInstaller).
+#
+# Licence signing / verification (Creem orders, /api/license/import) requires
+# cryptography. Without it the bind endpoint fails with
+# "licence_issue_failed: ModuleNotFoundError".
+
+Pillow>=10.0
+lxml>=4.9
+python-docx>=1.1
+openpyxl>=3.1
+python-pptx>=1.0
+pypdf>=5.0
+pypdfium2>=4.30
+pikepdf>=9.0
+reportlab>=4.0
+rapidocr>=3.10
+onnxruntime>=1.17
+opencv-python-headless>=4.8,<4.12
+# mediapipe depends on opencv-contrib-python; pin to the same major line
+opencv-contrib-python>=4.8,<4.12
+numpy>=1.26,<2
+tifffile>=2024.1,<2026
+PyYAML>=6.0
+cryptography>=41.0
+# Face detection (MediaPipe, Apache-2.0); visual models are ONNX Runtime, no PyTorch.
+# <1.0 keeps the legacy mp.solutions API.
+mediapipe>=0.10.15,<1.0
+# Pin protobuf to the mediapipe 0.10.x-compatible range.
+protobuf>=4.25.3,<5

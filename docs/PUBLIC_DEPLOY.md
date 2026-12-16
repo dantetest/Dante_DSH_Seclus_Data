@@ -35,6 +35,20 @@ python -m pytest -q tests\test_site_dates.py
 - 规则、法务页清单、无页脚独立页清单见 [SITE_DATES.md](SITE_DATES.md)。
 - `--check` 未通过不要部署；线上验证时确认 `/` 的 `Last updated` 与 `/zh/` 的 `最后更新` 为 `SITE_DATE`。
 
+## 依赖（Python 3.10+）
+
+仓库根目录的 `requirements.txt` 是 server / MCP / engine 的运行时依赖（与 `desktop/requirements-desktop.txt` 同一集合）：
+
+```bash
+cd /srv/seclus/V3_APP
+python3 -m pip install -r requirements.txt
+```
+
+- **至少要有 `cryptography`**：签发 / 校验授权（Creem 订单、`/api/license/import`）需要它；缺包时绑定接口会返回
+  `licence_issue_failed: ModuleNotFoundError`。
+- 如果服务用 venv，请装到那个解释器：`/path/to/venv/bin/python -m pip install -r requirements.txt`。
+- Ubuntu 系统 Python 若提示 externally-managed-environment，可用 `python3-cryptography` 包（apt）或建 venv。
+
 ## 启动
 
 ```text
