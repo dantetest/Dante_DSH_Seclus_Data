@@ -569,3 +569,34 @@ macOS 15 Sequoia 起右键「打开」不再直接绕过。V3 海外版同步整
   待实测通过后再统一升站点版本、更新下载页与清单（macOS DMG 需 GitHub Actions 构建）。
 - 部署：服务器 `git pull` 至 `c144948`/`5b129cd` 并补 `creem.json` 的 `api_key`，重启 `seclus-v3`；
   新安装包给测试机。服务器配置包见 `V3_Creem预审_2026-12-09`。
+
+
+### 15.1 v3.1.4 中文站对齐 + 重建（2026-12-16 下午，提交 `ef12144`）
+
+**规则**：V3 以英文站为主；中文页与 SD 国内生产完全隔离（无 ¥ / 支付宝 / 国内发票与退款口径）。
+
+**改动**
+- 中文页价格统一为美元：年付 US$149（12 个月，不自动续费）/ 买断 US$499（永久，含 12 个月更新），1 台设备；
+  涉及 `home.html`、`pricing.html`、`license.html`、`faq.html`、`for_geo/for_lawyers/for_medical.html`、
+  `what_is_*.html`（5 个）、`support_matrix.html`、`demo.html`（JSON-LD Offer）。
+- 中文 `purchase.html` 重做为中文版 Creem 购买页（复用 `assets/purchase-v2.js`，额度链接 `/api/checkout`、
+  可带 `machine_code`+`claim`）；中文授权页去掉支付宝扫码按钮；授权页脚本对中文环境把购买 URL 指向 `/purchase`
+  （英文 `/en/purchase`）。
+- 中文站移除「7 天无理由退款 / 增值税发票」等国内口径：`pricing.html` FAQ 改为 all-sales-final + 法定救济；
+  `privacy.html` / `eula.html` 是法务审阅稿（含占位/内部备注），改为跳转英文定稿（服务端 301 + 页面 meta refresh）。
+- 删除未再引用的国内支付脚本 `pricing.js` / `purchase.js`（根与 `assets/functional/`），删除 web 下未跟踪的
+  `_backup_*` 目录（这些备份目录在服务器上是可被访问的）。
+- `en/license.html` 的「¥50/次」改为「support 安排（可能收费）」。
+- 站点日期 `SITE_DATE` 升到 2026-12-16（`site_dates.py --set`）。
+
+**验证**
+- 本地公网模式：`/pricing` 出现 US$149/US$499、无「支付宝」；`/purchase` 中文购买页 + claim 参数改写（无头 Chrome）；
+  `/privacy`、`/eula` → 301 `/en/privacy`、`/en/eula`；`/zh/` 首页 US$149。
+- `pytest -q tests` **38 passed**（本机 `updates/latest.json` 为 3.1.3 旧清单，已改名为 `latest.3.1.3.json` 并保留，
+  避免与 VERSION 3.1.4 冲突；正式 3.1.4 清单待 macOS 产物后生成）。
+- 重建（2026-12-16 13:01–13:05，`-SkipInstall`）smoke/E2E + Inno 全部 PASS：
+  - `Seclus_Data_Setup_3.1.4_x64.exe` 452.6 MB，SHA-256 `65D622C4B27EA15981C1C3C0CE095F0B648C2E7E8A407043FC19B3BEE42F7D80`
+  - `Seclus_Data-3.1.4-win64-portable.zip`，SHA-256 `1B828CB680FA51B581B7F2D805967C09502C0367B99F3064EE83D2B3032D26AC`
+
+**仍未发布**：站点版本号/页脚仍 v3.1.3；`download` 页静态兜底与 `updates/latest.json` 仍是 3.1.3；
+macOS DMG 需 GitHub Actions。等实测通过后一起发 3.1.4。
