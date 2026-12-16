@@ -611,3 +611,14 @@ macOS DMG 需 GitHub Actions。等实测通过后一起发 3.1.4。
 - 购买页 `purchase-v2.js` 会把页面 URL 的 `discount_code` 参数透传到 `/api/checkout`。
 - 测试用：折扣码 `SECLUSDATAANNUALLICENCE`（100% off，once，仅年付产品 `prod_252nxLgfi95cXw3pXzHPIu`）。
   仅测试时在服务器 `creem.json` 加 `discount_code`，测完务必删除；正式环境不要常驻。
+
+
+### 15.3 服务器运行依赖（2026-12-16）
+
+- 服务器进程签发 Ed25519 授权需要 **`cryptography`**（`app/server.py` 里 `_issue_licence_key` / `_verify_license_key` 用到）。
+  缺包会导致绑定接口报 `licence_issue_failed: ModuleNotFoundError`。
+- 安装到服务实际用的 Python：`systemctl cat seclus-v3 | grep ExecStart` → apt 装 `python3-cryptography`，
+  或 venv 里 `pip install cryptography`；然后重启。
+- `/api/products` 顶层增加诊断：`api_configured` / `discount_configured` / `issuer_key_present` / `crypto_available`（提交 `c0b33ee`）。
+- 另外：绑定成功会同步 claim 为 paid（app 可自动取授权）；自动流程 webhook 签发失败时返回 500 让 Creem 重试；
+  已存在“已付无授权”的订单在重发 webhook 时可恢复（提交 `862a874`）。
