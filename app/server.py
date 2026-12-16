@@ -242,6 +242,8 @@ CREEM_API_BASE = (os.environ.get("V3_CREEM_API_BASE", "").strip()
                       else "https://api.creem.io"))
 CREEM_RETURN_URL = (os.environ.get("V3_CREEM_RETURN_URL", "").strip()
                     or "https://seclus.blctek.com/en/order-complete")
+CREEM_DISCOUNT_CODE = (os.environ.get("V3_CREEM_DISCOUNT_CODE", "").strip()
+                       or str(_CREEM_CONF.get("discount_code", "")).strip())
 DEFAULT_PURCHASE_URL = "https://seclus.blctek.com/en/purchase"
 CREEM_ORDERS_FILE = DATA / "creem_orders.json"
 _CREEM_ORDERS_LOCK = threading.Lock()
@@ -254,14 +256,16 @@ def _creem_plan_product_id(plan: str) -> str:
     return ""
 
 
-def _creem_create_checkout(plan: str, token: str, machine: str) -> tuple[str, str]:
+def _creem_create_checkout(plan: str, token: str, machine: str, discount_code: str = "") -> tuple[str, str]:
     """Create a hosted Creem checkout with machine + claim metadata.
-    Returns (checkout_url, checkout_id); ('', '') when not configured or on failure."""
+    Returns (checkout_url, checkout_id); ('', '') when not configured or on failure.
+    If a discount code is rejected (e.g. not valid for this product) retry without it."""
     if not CREEM_API_KEY:
         return "", ""
     product_id = _creem_plan_product_id(plan)
     if not product_id:
         return "", ""
+    import urllib.error
     import urllib.request
     body = {
         "product_id": product_id,
@@ -269,17 +273,35 @@ def _creem_create_checkout(plan: str, token: str, machine: str) -> tuple[str, st
         "success_url": CREEM_RETURN_URL,
         "metadata": {"claim": token, "machine": machine, "product": plan},
     }
-    req = urllib.request.Request(
-        CREEM_API_BASE.rstrip("/") + "/v1/checkouts",
-        data=json.dumps(body).encode("utf-8"),
-        headers={"x-api-key": CREEM_API_KEY, "Content-Type": "application/json",
-                 "Accept": "application/json", "User-Agent": "SeclusData/3.1.3"},
-        method="POST",
-    )
-    try:
+
+    def _post(code_used: str) -> dict:
+        payload = dict(body)
+        if code_used:
+            payload["discount_code"] = code_used
+        req = urllib.request.Request(
+            CREEM_API_BASE.rstrip("/") + "/v1/checkouts",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"x-api-key": CREEM_API_KEY, "Content-Type": "application/json",
+                     "Accept": "application/json", "User-Agent": "SeclusData/3.1.4"},
+            method="POST",
+        )
         with urllib.request.urlopen(req, timeout=20) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
+            return json.loads(resp.read().decode("utf-8"))
+
+    data = None
+    try:
+        data = _post(discount_code)
+    except urllib.error.HTTPError:
+        if discount_code:
+            try:
+                data = _post("")
+            except Exception:  # noqa: BLE001
+                return "", ""
+        else:
+            return "", ""
     except Exception:  # noqa: BLE001
+        return "", ""
+    if not isinstance(data, dict):
         return "", ""
     return (str(data.get("checkout_url") or data.get("checkoutUrl") or ""),
             str(data.get("id") or ""))
@@ -1720,9 +1742,18 @@ class Handler(BaseHTTPRequestHandler):
                 machine = ""
             if not re.fullmatch(r"[A-Za-z0-9_-]{16,64}", token):
                 token = ""
+            discount_code = str((query.get("discount_code") or query.get("discount") or [""])[0]).strip()
+            if not re.fullmatch(r"[A-Za-z0-9_.-]{2,64}", discount_code):
+                discount_code = ""
+            if not discount_code:
+                discount_code = CREEM_DISCOUNT_CODE
+            if not re.fullmatch(r"[A-Za-z0-9_.-]{2,64}", discount_code):
+                discount_code = ""
             target = ""
+            via_api = False
             if machine and token:
-                target, checkout_id = _creem_create_checkout(product, token, machine)
+                target, checkout_id = _creem_create_checkout(product, token, machine, discount_code)
+                via_api = bool(target)
                 if target:
                     with _CREEM_ORDERS_LOCK:
                         data = _creem_orders_load()
@@ -1730,10 +1761,15 @@ class Handler(BaseHTTPRequestHandler):
                             "token": token, "product": product, "plan": product,
                             "machine": machine, "status": "pending",
                             "checkout_id": checkout_id,
+                            "discount_code": discount_code,
                             "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                         }
                         _creem_orders_save(data)
             target = target or CHECKOUT_URLS.get(product) or ""
+            if target and discount_code and not via_api:
+                from urllib.parse import quote
+                sep = "&" if "?" in target else "?"
+                target = target + sep + "discount_code=" + quote(discount_code, safe="")
             if not target:
                 self.send_response(302)
                 self.send_header("Location", "/en/purchase?error=unavailable")

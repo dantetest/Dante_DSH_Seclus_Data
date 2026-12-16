@@ -25,21 +25,28 @@
 
   // Opened from the desktop app: carry the machine code and a claim token into
   // /api/checkout so the server can bind the licence and the app can auto-unlock.
+  // A discount code in the page URL is forwarded as well (works with or without the app).
   var appMachine = (params.get('machine_code') || params.get('machine') || '').trim();
   var appClaim = (params.get('claim') || '').trim();
-  if (appMachine && appClaim) {
+  var discountCode = (params.get('discount_code') || params.get('discount') || '').trim();
+  if ((appMachine && appClaim) || discountCode) {
     document.querySelectorAll('a[data-checkout]').forEach(function (link) {
       var product = link.getAttribute('data-checkout') || 'annual';
-      link.setAttribute('href', '/api/checkout?product=' + encodeURIComponent(product)
-        + '&machine=' + encodeURIComponent(appMachine)
-        + '&claim=' + encodeURIComponent(appClaim));
+      var href = '/api/checkout?product=' + encodeURIComponent(product);
+      if (appMachine && appClaim) {
+        href += '&machine=' + encodeURIComponent(appMachine) + '&claim=' + encodeURIComponent(appClaim);
+      }
+      if (discountCode) href += '&discount_code=' + encodeURIComponent(discountCode);
+      link.setAttribute('href', href);
     });
-    var baseState = document.getElementById('checkout-state');
-    if (baseState) {
-      var en = /^en/i.test(document.documentElement.lang || '');
-      baseState.textContent = en
-        ? 'Opened from the app. After payment this device unlocks automatically — you can close this tab and return to the app.'
-        : '已从应用打开：付款完成后本机会自动解锁，可关闭此页返回应用。';
+    if (appMachine && appClaim) {
+      var baseState = document.getElementById('checkout-state');
+      if (baseState) {
+        var en = /^en/i.test(document.documentElement.lang || '');
+        baseState.textContent = en
+          ? 'Opened from the app. After payment this device unlocks automatically — you can close this tab and return to the app.'
+          : '已从应用打开：付款完成后本机会自动解锁，可关闭此页返回应用。';
+      }
     }
   }
 
