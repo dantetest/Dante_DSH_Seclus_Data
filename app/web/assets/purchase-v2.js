@@ -36,7 +36,10 @@
     });
     var baseState = document.getElementById('checkout-state');
     if (baseState) {
-      baseState.textContent = 'Opened from the app. After payment this device unlocks automatically — you can close this tab and return to the app.';
+      var en = /^en/i.test(document.documentElement.lang || '');
+      baseState.textContent = en
+        ? 'Opened from the app. After payment this device unlocks automatically — you can close this tab and return to the app.'
+        : '已从应用打开：付款完成后本机会自动解锁，可关闭此页返回应用。';
     }
   }
 

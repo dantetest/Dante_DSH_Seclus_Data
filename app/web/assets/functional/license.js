@@ -152,7 +152,8 @@
       $('trialRow').style.display = 'none';
     }
     const buy = $('buyLink');
-    const url = s.purchase_url || '';
+    let url = s.purchase_url || '';
+    if (!EN && /\/en\/purchase(\?|$)/.test(url)) url = url.replace('/en/purchase', '/purchase');
     if (/^https?:\/\//i.test(url)) {
       const qs = new URLSearchParams({
         sku: 'personal',
@@ -164,21 +165,9 @@
       buy.rel = 'noopener';
       $('buyHint').textContent = L('将在系统浏览器打开 Creem 结账页；付款完成后本机会自动解锁，无需复制识别码。', 'Opens the Creem checkout in your system browser. This machine unlocks automatically after payment — no code to copy.');
     } else {
-      buy.href = '/pricing';
+      buy.href = EN ? '/en/pricing' : '/pricing';
       $('buyHint').textContent = L('购买入口尚未配置；可先查看价格页，或联系交付顾问人工开通。', 'Purchase entry is not configured yet. View pricing or contact support.');
     }
-    // L3 扫码升级：本机购买页内完成支付宝支付 → 自动导入授权。
-    // 商业服务未配置时购买页会显示兜底（官网链接 / 人工联系），入口仍然可用。
-    const commercial = String(s.commercial_url || '').trim().replace(/\/+$/, '');
-    const hasCommercial = /^https?:\/\//i.test(commercial);
-    const scan = $('scanBuyLink');
-    if (scan) scan.href = hasCommercial ? '/purchase?from=license' : '/purchase';
-    if ($('scanHint')) {
-      $('scanHint').textContent = hasCommercial
-        ? L('支付宝扫码支付成功后自动导入授权，不需要手动复制；本机文件不会上传。', 'Scan-to-pay imports the licence automatically — no copying needed. Files never leave this machine.')
-        : L('扫码升级需要先配置商业服务入口；未配置时请在购买页使用购买链接或联系交付顾问。', 'Scan-to-pay needs the commercial service configured; use the purchase page or contact support.');
-    }
-
     // 已授权用户不再展示购买/升级入口，避免续费卡片干扰。
     const paid = !testMode && st === 'paid';
     const grid = document.querySelector('.license-grid');
@@ -324,7 +313,8 @@
     const buy = $('buyLink');
     if (buy) {
       buy.addEventListener('click', (ev) => {
-        const url = (state.status && state.status.purchase_url) || '';
+        let url = (state.status && state.status.purchase_url) || '';
+        if (!EN && /\/en\/purchase(\?|$)/.test(url)) url = url.replace('/en/purchase', '/purchase');
         if (!/^https?:\/\//i.test(url)) return;
         ev.preventDefault();
         const machine = (state.status && (state.status.machine_display || state.status.machine_code)) || '';

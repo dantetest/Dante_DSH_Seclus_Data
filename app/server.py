@@ -1557,6 +1557,8 @@ class Handler(BaseHTTPRequestHandler):
             "/en/for/geo/": "/en/for_geo.html",
         }
         redirects = {
+            "/privacy": "/en/privacy",
+            "/eula": "/en/eula",
             "/what-is": "/en/what-is",
             "/what-is/": "/en/what-is",
             "/what-is/two-exits": "/en/what-is/two-exits",
