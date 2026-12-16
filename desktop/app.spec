@@ -87,7 +87,7 @@ binaries = []
 hiddenimports = collect_submodules("zy_v3")
 print(f"[spec] zy_v3 submodules: {len(hiddenimports)}")
 hiddenimports += ["server", "worker", "worker_daemon", "watchdog_run",
-                  "daemon_pool", "win_job", "mcp_server", "updater"]
+                  "daemon_pool", "win_job", "mcp_server", "updater", "proc_util"]
 
 # 动态导入/二进制扩展：静态分析会漏，显式 collect。
 for pkg in ("rapidocr", "onnxruntime", "pikepdf", "mediapipe"):

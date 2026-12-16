@@ -17,6 +17,8 @@ from pathlib import Path
 
 from win_job import JobObject
 
+from proc_util import hidden_process_kwargs
+
 
 def main() -> int:
     timeout = float(sys.argv[1])
@@ -34,8 +36,14 @@ def main() -> int:
     with stdout_path.open("w", encoding="utf-8", errors="replace") as out_fh, \
             stderr_path.open("w", encoding="utf-8", errors="replace") as err_fh:
         flags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0) if os.name == "nt" else 0
+        spawn_kwargs = hidden_process_kwargs()
+        if os.name == "nt":
+            # Keep the dedicated process group flag (used for cleanup) and add
+            # CREATE_NO_WINDOW so the one-shot worker does not flash/open a console.
+            flags |= int(spawn_kwargs.get("creationflags", 0))
+            spawn_kwargs["creationflags"] = flags
         proc = subprocess.Popen(cmd, stdout=out_fh, stderr=err_fh,
-                                stdin=subprocess.DEVNULL, creationflags=flags)
+                                stdin=subprocess.DEVNULL, **spawn_kwargs)
         job = None
         if os.name == "nt":
             try:

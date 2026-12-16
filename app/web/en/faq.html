@@ -70,14 +70,14 @@
     <svg viewBox="0 0 900 900"><circle cx="450" cy="450" r="220" fill="none" stroke="currentColor"/><circle cx="450" cy="450" r="360" fill="none" stroke="currentColor"/><path d="M450 40v820M40 450h820" stroke="currentColor" stroke-dasharray="5 12"/></svg>
   </div>
   <div class="shell page-hero__in">
-    <p class="page-hero__k mono">FAQ / 12 QUESTIONS</p>
+    <p class="page-hero__k mono">FAQ / 13 QUESTIONS</p>
     <h1 class="page-hero__title">Common questions.</h1>
     <p class="page-hero__lead">Where files go first, then the two exits, formats and boundaries. Every answer covers <b>product behaviour only</b>; no detection-rate promises.</p>
     <div class="page-hero__strip">
       <div class="page-hero__cell"><div class="k mono">Questions</div><div class="v"><em>12</em> answered</div></div>
       <div class="page-hero__cell"><div class="k mono">Rule packs</div><div class="v"><em>8</em> packs · 114 rules</div></div>
       <div class="page-hero__cell"><div class="k mono">MCP tools</div><div class="v"><em>16</em> · local stdio</div></div>
-      <div class="page-hero__cell"><div class="k mono">Current version</div><div class="v">v3.1.3 · 2026-12-14</div></div>
+      <div class="page-hero__cell"><div class="k mono">Current version</div><div class="v">v3.1.4 · 2026-12-16</div></div>
     </div>
   </div>
 </header>
@@ -171,6 +171,10 @@
         <summary><span class="mono">Q12</span>How do updates work?</summary>
         <p>The workbench checks <code>https://seclus.blctek.com/updates/latest.json</code> about 4 seconds after it opens, and whenever you click <b>Check updates</b>. It only offers the package for your OS and CPU. On Windows portable, the update downloads in-app, is verified by size and SHA-256, and can replace the app and restart (your data folder is not touched). The Windows installer and macOS DMG open a manual download link instead — on macOS, open the DMG and drag <b>Seclus Data.app</b> into Applications. Updates are never installed silently, and you can always download the latest build from this page.</p>
       </details>
+      <details class="faq__item" id="payment-auto-unlock">
+        <summary><span class="mono">Q13</span>How do I unlock after paying? Do I need to copy the machine code?</summary>
+        <p>Click <b>Buy</b> on the app's Licence page and complete the Creem checkout: the licence binds to this device and imports automatically — <b>no machine code to copy and no key to paste</b>. The workbench polls for the payment every 3 seconds; if Creem's webhook is delayed or missing, the server checks the order with Creem using the claim token, and reopening the Licence page after an app restart finds the paid claim by machine code. Only a purchase started directly on the website (not from the app) asks for a one-time machine-code paste on the order-complete page. If anything still looks wrong, email <a href="mailto:contact@blctek.com">contact@blctek.com</a> with your Creem order ID.</p>
+      </details>
     </div>
     <div class="faq-note">
       <p><b>Pricing:</b> $149 per year or $499 one-time (includes one year of updates); one-time 3-day full-feature trial; no free version. Overseas display prices; the <a href="/en/pricing">pricing and licence page</a> and the purchase page show the live values, and final settlement is confirmed by sales.</p>
@@ -189,7 +193,7 @@
   <div class="shell page-cta__in">
     <div>
       <p class="page-cta__t">Still questions.</p>
-      <p class="page-cta__s">12 questions cover the common decisions; for anything else, email us — no support scripts.</p>
+      <p class="page-cta__s">13 questions cover the common decisions; for anything else, email us — no support scripts.</p>
     </div>
     <div style="display:flex;gap:14px;flex-wrap:wrap;">
       <a class="btn btn--signal btn--lg" href="mailto:contact@blctek.com">Email us <span aria-hidden="true">→</span></a>
@@ -213,7 +217,7 @@
           <rect x="5" y="12" width="18" height="3" fill="currentColor"/>
           <rect x="5" y="18" width="13" height="3" fill="currentColor" opacity=".55"/>
         </svg>
-        <p class="footer__tag">Files are processed on your machine. Names never leave it.<br>Local file redaction for Windows and macOS, v3.1.3.</p>
+        <p class="footer__tag">Files are processed on your machine. Names never leave it.<br>Local file redaction for Windows and macOS, v3.1.4.</p>
         <a class="btn btn--ghost btn--sm" href="/en/download">Get desktop app</a>
       </div>
       <div class="footer__col"><h4 class="mono">Product</h4><a href="/en/#pipeline">Pipeline</a><a href="/en/#exits">Two exits</a><a href="/en/#formats">Formats</a><a href="/en/pricing">Pricing</a></div>
@@ -230,7 +234,7 @@
       <a href="/en/cases">Cases</a>
     </div>
     <div class="footer__bottom mono">
-      <span>SECLUS_DATA v3.1.3 · Sichuan Buluoqian Technology Co., Ltd.</span>
+      <span>SECLUS_DATA v3.1.4 · Sichuan Buluoqian Technology Co., Ltd.</span>
       <span>ICP: 蜀ICP备19033433号 · 川B2-20261782 · contact@blctek.com</span>
       <span>Last updated 2026-12-16</span>
     </div>

@@ -29,6 +29,14 @@
   var appMachine = (params.get('machine_code') || params.get('machine') || '').trim();
   var appClaim = (params.get('claim') || '').trim();
   var discountCode = (params.get('discount_code') || params.get('discount') || '').trim();
+  // If the app only forwarded the machine code (plain link click / older build), create
+  // the claim here so the server can bind the licence and the app can pick it up by machine.
+  if (appMachine && /^V3-[0-9A-F]{4}(?:-[0-9A-F]{4}){3}$/i.test(appMachine) && !/^[A-Za-z0-9_-]{16,64}$/.test(appClaim)) {
+    var rb = new Uint8Array(16);
+    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(rb);
+    else for (var bi = 0; bi < rb.length; bi += 1) rb[bi] = Math.floor(Math.random() * 256);
+    appClaim = Array.prototype.map.call(rb, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+  }
   if ((appMachine && appClaim) || discountCode) {
     document.querySelectorAll('a[data-checkout]').forEach(function (link) {
       var product = link.getAttribute('data-checkout') || 'annual';

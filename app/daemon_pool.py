@@ -10,6 +10,8 @@ import threading
 import time
 from pathlib import Path
 
+from proc_util import hidden_process_kwargs
+
 APP = Path(__file__).resolve().parent if not getattr(sys, "frozen", False) else Path(
     getattr(sys, "_MEIPASS", Path(sys.executable).parent))
 PY = sys.executable
@@ -47,7 +49,8 @@ class DaemonWorker:
             _spawn_cmd(),
             stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=self._log, text=True, encoding="utf-8",
-            errors="replace", bufsize=1, env=env, cwd=str(APP.parent))
+            errors="replace", bufsize=1, env=env, cwd=str(APP.parent),
+            **hidden_process_kwargs())
         threading.Thread(target=self._reader, daemon=True).start()
         try:
             self.ready = bool(self._q.get(timeout=60).get("ready"))

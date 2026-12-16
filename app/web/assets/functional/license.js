@@ -16,6 +16,8 @@
   const CLAIM_KEY = 'seclus_pending_claim';
   let claimTimer = null;
   let claimToken = '';
+  let machineTimer = null;
+  let machineBusy = false;
 
   function newClaimToken() {
     const b = new Uint8Array(16);
@@ -52,29 +54,95 @@
     return res.json();
   }
 
+  async function lookupClaimByMachine(machine) {
+    const m = String(machine || '').trim();
+    if (!m) return null;
+    try {
+      const res = await fetch(CREEM_SITE + '/api/claim?machine_code=' + encodeURIComponent(m), { cache: 'no-store' });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (e) { return null; }
+  }
+
+  async function importRecoveredLicence(data) {
+    if (!data || data.status !== 'paid' || !data.licence) return false;
+    stopClaimPolling();
+    stopMachineRecovery();
+    clearPendingClaim();
+    $('statusMsg').textContent = L('支付成功，正在自动导入授权…', 'Payment received — importing the licence…');
+    $('statusMsg').className = 'msg ok';
+    await importLicense(data.licence);
+    await load();
+    const st = String((state.status && state.status.state) || '').toLowerCase();
+    if (st === 'paid' || st === 'licensed' || st === 'grace') {
+      $('statusMsg').textContent = L('支付成功，授权已自动导入并解锁。', 'Payment received. Licence imported and unlocked.');
+      $('statusMsg').className = 'msg ok';
+    } else {
+      $('statusMsg').textContent = L('支付成功，但自动导入未完成；请点「导入授权」重试或联系 contact@blctek.com。', 'Payment received, but the automatic import did not complete. Retry Import or contact contact@blctek.com.');
+      $('statusMsg').className = 'msg err';
+    }
+    return true;
+  }
+
+  function stopMachineRecovery() {
+    if (machineTimer) { clearInterval(machineTimer); machineTimer = null; }
+  }
+
+  async function recoverPendingFromServer() {
+    // Fallback when localStorage lost the pending claim (app restart) or the browser
+    // purchase page generated its own claim: look up the latest claim by machine code.
+    const status = state.status || {};
+    const machine = status.machine_display || status.machine_code || '';
+    const st = String(status.state || '').toLowerCase();
+    if (!machine || st === 'paid' || machineBusy) return;
+    machineBusy = true;
+    try {
+      const data = await lookupClaimByMachine(machine);
+      if (!data || data.status === 'unknown') return;
+      if (data.status === 'paid' && data.licence) {
+        await importRecoveredLicence(data);
+        return;
+      }
+      if (data.status === 'pending' && data.token && !claimTimer) {
+        if (!loadPendingClaim()) savePendingClaim(data.token);
+        startClaimPolling(data.token);
+      }
+    } catch (e) { /* ignore */ } finally { machineBusy = false; }
+  }
+
+  function startMachineRecovery() {
+    stopMachineRecovery();
+    recoverPendingFromServer();
+    machineTimer = setInterval(recoverPendingFromServer, 5000);
+  }
+
   function startClaimPolling(token) {
     if (!token) return;
     claimToken = token;
     stopClaimPolling();
     let tries = 0;
+    let unknown = 0;
     const tick = async () => {
       tries += 1;
       try {
         const data = await checkClaim(token);
         if (data && data.status === 'paid' && data.licence) {
-          stopClaimPolling();
-          clearPendingClaim();
-          $('statusMsg').textContent = L('支付成功，正在自动导入授权…', 'Payment received — importing the licence…');
-          $('statusMsg').className = 'msg ok';
-          await importLicense(data.licence);
-          await load();
-          $('statusMsg').textContent = L('支付成功，授权已自动导入并解锁。', 'Payment received. Licence imported and unlocked.');
-          $('statusMsg').className = 'msg ok';
+          await importRecoveredLicence(data);
           return;
         }
         if (data && data.status === 'pending') {
+          unknown = 0;
           $('statusMsg').textContent = L('等待支付结果… 付款后本机会自动解锁，无需复制识别码。', 'Waiting for payment… this machine unlocks automatically after payment. No code to copy.');
           $('statusMsg').className = 'msg';
+        } else if (data && data.status === 'unknown') {
+          unknown += 1;
+          if (unknown >= 5) {
+            // Server does not know this token (e.g. old local claim): forget it and fall
+            // back to the machine lookup, which can still find a paid claim.
+            stopClaimPolling();
+            clearPendingClaim();
+            recoverPendingFromServer();
+          }
         }
       } catch (err) { /* keep polling */ }
       if (tries > 600) stopClaimPolling();
@@ -353,5 +421,5 @@
   }
 
   bind();
-  load();
+  load().then(() => startMachineRecovery());
 })();

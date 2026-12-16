@@ -8,17 +8,17 @@
 <link rel="preload" href="/assets/fonts/IBMPlexMono-400.woff2" as="font" type="font/woff2" crossorigin>
 <script>document.documentElement.className += " js";</script>
 <title>更新日志 · 数据隐站</title>
-<meta name="description" content="数据隐站版本更新日志：v3.1.3 当前版本，Windows 与 macOS 双平台、16 个 MCP 工具、双出口、正射 TIF 与照片元数据处理。">
+<meta name="description" content="数据隐站版本更新日志：v3.1.4 当前版本，Windows 与 macOS 双平台、16 个 MCP 工具、双出口、正射 TIF 与照片元数据处理。">
 <link rel="canonical" href="https://seclus.blctek.com/changelog">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="数据隐站">
 <meta property="og:title" content="更新日志 · 数据隐站">
-<meta property="og:description" content="数据隐站版本更新日志：v3.1.3 当前版本，Windows 与 macOS 双平台、16 个 MCP 工具、双出口、正射 TIF 与照片元数据处理。">
+<meta property="og:description" content="数据隐站版本更新日志：v3.1.4 当前版本，Windows 与 macOS 双平台、16 个 MCP 工具、双出口、正射 TIF 与照片元数据处理。">
 <meta property="og:url" content="https://seclus.blctek.com/changelog">
 <meta property="og:image" content="https://seclus.blctek.com/og.png?v=3">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="更新日志 · 数据隐站">
-<meta name="twitter:description" content="数据隐站版本更新日志：v3.1.3 当前版本，Windows 与 macOS 双平台、16 个 MCP 工具、双出口、正射 TIF 与照片元数据处理。">
+<meta name="twitter:description" content="数据隐站版本更新日志：v3.1.4 当前版本，Windows 与 macOS 双平台、16 个 MCP 工具、双出口、正射 TIF 与照片元数据处理。">
 <meta name="twitter:image" content="https://seclus.blctek.com/og.png?v=3">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/fonts.css">
@@ -67,9 +67,9 @@
   <div class="shell page-hero__in">
     <p class="page-hero__k mono">CHANGELOG / 版本记录</p>
     <h1 class="page-hero__title">更新日志。</h1>
-    <p class="page-hero__lead">只记录对外可见的版本变化。历史版本以安装包内 release notes 为准；本页对应当前版本 v3.1.3（2026-12-14）。</p>
+    <p class="page-hero__lead">只记录对外可见的版本变化。历史版本以安装包内 release notes 为准；本页对应当前版本 v3.1.4（2026-12-16）。</p>
     <div class="page-hero__strip">
-      <div class="page-hero__cell"><div class="k mono">当前版本</div><div class="v">v3.1.3 · 2026-12-14</div></div>
+      <div class="page-hero__cell"><div class="k mono">当前版本</div><div class="v">v3.1.4 · 2026-12-16</div></div>
       <div class="page-hero__cell"><div class="k mono">平台</div><div class="v">Windows 10 / 11 · macOS 11+</div></div>
       <div class="page-hero__cell"><div class="k mono">MCP 工具</div><div class="v"><em>16</em>个 · 本机 stdio</div></div>
       <div class="page-hero__cell"><div class="k mono">记录范围</div><div class="v">对外可见的版本变化</div></div>
@@ -82,7 +82,7 @@
   <a class="link-arrow" href="#history">历史版本 →</a>
   <a class="link-arrow" href="/faq">常见问题 →</a>
   <a class="link-arrow" href="/docs">使用文档 →</a>
-  <span class="mono">07 RELEASES · 2026-12</span>
+  <span class="mono">08 RELEASES · 2026-12</span>
 </div></div>
 
 <section class="psec psec--light" id="current">
@@ -91,38 +91,38 @@
       <span class="psec__idx">01</span>
       <div>
         <h2 class="psec__title">当前版本。</h2>
-        <p class="psec__sub">v3.1.3 的对外变化：内置检查更新打通（读取 latest.json，按平台/架构选择资产、校验后下载安装），各包包含 3.1.2 的 macOS 首次打开修复。</p>
+        <p class="psec__sub">v3.1.4 的对外变化：Creem 付款后自动绑定本机并解锁（无需复制机器码）；Windows 后台工作进程改为隐藏窗口运行，不再弹出两个命令框；英文授权页与中文站口径对齐。</p>
       </div>
-      <div class="psec__meta">v3.1.3<br>2026-12-14 · CURRENT</div>
+      <div class="psec__meta">v3.1.4<br>2026-12-16 · CURRENT</div>
     </div>
     <div class="plist">
       <div class="plist__row">
         <span class="plist__no">01</span>
-        <span class="plist__t">内置更新已打通</span>
-        <p class="plist__d">工作台会自动检查 <code>https://seclus.blctek.com/updates/latest.json</code>（也可点「检查更新」）。Windows 绿色版在应用内下载更新包、按体积与 SHA-256 校验后替换并重启；Windows 安装包与 macOS DMG 给出手动下载链接。只提供当前系统 / 架构的包——Windows 不会拿到 DMG，macOS 不会拿到 .exe/.zip；不会静默安装。</p>
-        <span class="plist__m">自动更新<br>LATEST.JSON</span>
+        <span class="plist__t">付款后自动解锁</span>
+        <p class="plist__d">在应用「授权」页点「查看价格 / 购买」，Creem 结账页会自动带上本机识别码与一次性认领码。付款完成后，工作台自动取回绑定本机的授权并导入解锁，<b>无需复制机器码或粘贴 key</b>；网页回调延迟或丢失时，服务端会向 Creem 补查订单，重开应用也会按本机识别码找回已付款授权。</p>
+        <span class="plist__m">CREEM<br>自动解锁</span>
       </div>
       <div class="plist__row">
         <span class="plist__no">02</span>
-        <span class="plist__t">更新清单与下载页联动</span>
-        <p class="plist__d"><code>/updates/latest.json</code> 列出当前版本、更新说明与 4 个平台包（安装包 / 绿色版 / macOS arm64 / x64）的名称、体积与 SHA-256。两份下载页加载时读取它；接口不可用时静态兜底（文件名、体积、哈希、链接）仍然有效。</p>
-        <span class="plist__m">LATEST.JSON<br>静态兜底</span>
+        <span class="plist__t">Windows 不再弹后台命令框</span>
+        <p class="plist__d">Windows 绿色版与安装包的后台任务进程（<code>Seclus_Data_Worker.exe</code>）改为隐藏窗口运行。启动应用后不再出现两个黑色命令框，任务处理、超时与并发行为不变。</p>
+        <span class="plist__m">WINDOWS<br>隐藏窗口</span>
       </div>
       <div class="plist__row">
         <span class="plist__no">03</span>
-        <span class="plist__t">包含 macOS 首次打开修复</span>
-        <p class="plist__d">3.1.3 各包均含 3.1.2 修复：macOS DMG 内置 Applications 快捷方式与 <code>How to open on macOS.txt</code>；下载页、FAQ Q11 与文档写明 macOS 15 Sequoia「仍要打开」步骤；FAQ 新增 Q12 说明更新方式。</p>
-        <span class="plist__m">MACOS<br>首次打开</span>
+        <span class="plist__t">英文授权页与中文站对齐</span>
+        <p class="plist__d">英文工作台新增可交互授权页 <code>/en/app/license</code>（试用、购买、导入）；中文站统一美元价 US$149 / US$499 与 Creem 结账，新增中文购买页与折扣码支持；下载页继续提供 Windows 安装包 / 绿色版与 macOS DMG。</p>
+        <span class="plist__m">EN LICENCE<br>CREEM</span>
       </div>
     </div>
     <div class="kv">
-      <div class="kv__row"><span class="kv__k">版本号</span><div class="kv__v"><b>v3.1.3</b></div></div>
-      <div class="kv__row"><span class="kv__k">发布日期</span><div class="kv__v">2026-12-14</div></div>
+      <div class="kv__row"><span class="kv__k">版本号</span><div class="kv__v"><b>v3.1.4</b></div></div>
+      <div class="kv__row"><span class="kv__k">发布日期</span><div class="kv__v">2026-12-16</div></div>
       <div class="kv__row"><span class="kv__k">支持平台</span><div class="kv__v">Windows 10 / 11 · macOS 11+（Apple 芯片 / Intel）</div></div>
       <div class="kv__row"><span class="kv__k">MCP 工具</span><div class="kv__v">16 个 · 本机 stdio</div></div>
       <div class="kv__row"><span class="kv__k">授权机器码</span><div class="kv__v">v2；校验同时识别 v1，老授权不受影响</div></div>
     </div>
-    <p class="psec__sub" style="margin-top:22px">上一版本：v3.1.2（2026-12-14）—— macOS DMG 新增 Applications 快捷方式与首次打开说明，下载页 / FAQ / 文档补全 Sequoia 放行步骤，CI 预留 Developer ID 签名与公证流程。</p>
+    <p class="psec__sub" style="margin-top:22px">上一版本：v3.1.3（2026-12-14）—— 内置检查更新打通（读取 latest.json，按平台/架构选择资产、校验后下载安装），各包包含 3.1.2 的 macOS 首次打开修复。</p>
   </div>
 </section>
 
@@ -132,13 +132,18 @@
       <span class="psec__idx">02</span>
       <div>
         <h2 class="psec__title">历史版本。</h2>
-        <p class="psec__sub">从 v3.1.2 到 v1.5.2，以及 2026-10 及更早的变更摘要。</p>
+        <p class="psec__sub">从 v3.1.3 到 v1.5.2，以及 2026-10 及更早的变更摘要。</p>
       </div>
-      <div class="psec__meta">07 ROWS<br>历史版本</div>
+      <div class="psec__meta">08 ROWS<br>历史版本</div>
     </div>
     <table class="ptable">
       <thead><tr><th>版本</th><th>日期</th><th>对外变化</th></tr></thead>
       <tbody>
+        <tr>
+          <td>v3.1.3</td>
+          <td data-th="日期" style="white-space:nowrap">2026-12-14</td>
+          <td data-th="对外变化">内置检查更新打通（读取 latest.json，按平台/架构选择资产、校验后下载安装）；更新清单与下载页联动；各包包含 macOS 首次打开修复。</td>
+        </tr>
         <tr>
           <td>v3.1.2</td>
           <td data-th="日期" style="white-space:nowrap">2026-12-14</td>

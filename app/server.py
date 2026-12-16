@@ -136,6 +136,7 @@ def _app_version() -> str:
 
 # 客户端在线更新（/updates/latest.json）：见 app/updater.py 与 docs/ops/auto-update.md
 from updater import UpdateManager  # noqa: E402
+from proc_util import hidden_process_kwargs  # noqa: E402
 
 UPDATE = UpdateManager(DATA, _app_version())
 
@@ -371,6 +372,326 @@ def _issue_licence_key(plan: str, machine: str = "", expires: str | None = None)
     sig = private.sign(raw)
     return ("V3." + base64.urlsafe_b64encode(raw).decode().rstrip("=")
             + "." + base64.urlsafe_b64encode(sig).decode().rstrip("="))
+
+
+# ── Creem 自动解锁：健壮的 claim/machine 解析 + 补单（webhook 缺失/延迟时兜底） ──
+_CLAIM_TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{16,64}$")
+_MACHINE_RE = re.compile(r"^V3-[0-9A-F]{4}(?:-[0-9A-F]{4}){3}$")
+_CLAIM_RECOVER_LOCK = threading.Lock()
+_CLAIM_RECOVER_STATE: dict[str, dict] = {}
+_CREEM_WEBHOOK_LOG = DATA / "creem_webhook_log.jsonl"
+
+
+def _normalize_machine(value) -> str:
+    m = str(value or "").strip().upper().replace(" ", "")
+    if re.fullmatch(r"[0-9A-F]{4}(?:-[0-9A-F]{4}){3}", m):
+        m = "V3-" + m
+    return m if _MACHINE_RE.fullmatch(m) else ""
+
+
+def _normalize_claim(value) -> str:
+    c = str(value or "").strip()
+    return c if _CLAIM_TOKEN_RE.fullmatch(c) else ""
+
+
+def _creem_webhook_log(event: dict, obj: dict, ctx: dict) -> None:
+    """Append a compact shape summary of checkout.completed payloads (no PII values)
+    to DATA/creem_webhook_log.jsonl, so future payload changes are diagnosable."""
+    try:
+        order = obj.get("order") if isinstance(obj.get("order"), dict) else {}
+        meta = ctx.get("metadata") or {}
+        summary = {
+            "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "event": str(event.get("eventType") or ""),
+            "event_id": str(event.get("id") or ""),
+            "checkout_id": ctx.get("checkout_id") or "",
+            "request_id": ctx.get("request_id") or "",
+            "checkout_status": str(obj.get("status") or ""),
+            "order_status": str(order.get("status") or ""),
+            "top_keys": sorted(k for k in event.keys() if isinstance(k, str)),
+            "object_keys": sorted(k for k in obj.keys() if isinstance(k, str)),
+            "metadata_keys": sorted(k for k in meta.keys() if isinstance(k, str)),
+            "metadata_claim": bool(meta.get("claim")),
+            "metadata_machine": bool(meta.get("machine")),
+            "claim_source": ctx.get("claim_source") or "",
+            "machine_source": ctx.get("machine_source") or "",
+        }
+        line = json.dumps(summary, ensure_ascii=False)
+        with _CREEM_WEBHOOK_LOG.open("a", encoding="utf-8") as fh:
+            fh.write(line + "\n")
+        # bound the file (last ~200 deliveries)
+        try:
+            if _CREEM_WEBHOOK_LOG.stat().st_size > 200_000:
+                lines = _CREEM_WEBHOOK_LOG.read_text(encoding="utf-8", errors="replace").splitlines()
+                _CREEM_WEBHOOK_LOG.write_text("\n".join(lines[-200:]) + "\n", encoding="utf-8")
+        except Exception:  # noqa: BLE001
+            pass
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _creem_extract_claim_context(event: dict, obj: dict, claims: dict) -> dict:
+    """Resolve claim token + machine code from a checkout.completed payload.
+
+    Creem documents `metadata` on the checkout object, but real live deliveries have
+    been observed without it (the paid order is stored, the claim stays pending, and
+    the app never unlocks). So accept metadata from several nesting points, and fall
+    back to the checkout `request_id` (we set it to the claim token when creating the
+    checkout) plus the pending claim record written by /api/checkout (which already
+    stores the machine code)."""
+    order = obj.get("order") if isinstance(obj.get("order"), dict) else {}
+    product = obj.get("product") if isinstance(obj.get("product"), dict) else {}
+    nested = []
+    for key in ("checkout", "subscription", "customer"):
+        if isinstance(obj.get(key), dict):
+            nested.append(obj[key])
+    candidates = [obj, order, product] + nested + [event]
+    meta: dict = {}
+    for cand in candidates:
+        if not isinstance(cand, dict):
+            continue
+        md = cand.get("metadata")
+        if isinstance(md, dict):
+            for k, v in md.items():
+                meta.setdefault(str(k), v)
+    raw_meta_claim = str(meta.get("claim") or meta.get("claim_token") or meta.get("claimToken") or "").strip()
+    claim = _normalize_claim(raw_meta_claim)
+    claim_source = "metadata" if claim else ""
+    request_id = ""
+    for cand in (obj, order, event):
+        if isinstance(cand, dict):
+            rid = str(cand.get("request_id") or cand.get("requestId") or "").strip()
+            if rid:
+                request_id = _normalize_claim(rid)
+                if request_id:
+                    break
+    if not claim and request_id:
+        claim = request_id
+        claim_source = "request_id"
+    stored = claims.get(claim) if claim else {}
+    if not isinstance(stored, dict):
+        stored = {}
+    meta_machine = _normalize_machine(
+        meta.get("machine") or meta.get("machine_code") or meta.get("machineCode"))
+    stored_machine = _normalize_machine(stored.get("machine"))
+    machine_source = "metadata" if meta_machine else ""
+    machine = meta_machine or stored_machine
+    if machine_source == "metadata":
+        machine_source = "stored" if (stored_machine and not meta_machine) else "metadata"
+    if stored_machine and (not machine or machine != stored_machine):
+        # The checkout was created by the app for stored_machine; prefer that binding.
+        machine = stored_machine
+        machine_source = "stored"
+    elif machine and not meta_machine:
+        machine_source = "stored"
+    cleanup_plan = str(meta.get("product") or meta.get("plan") or stored.get("plan")
+                       or stored.get("product") or "").strip()
+    return {
+        "claim": claim,
+        "machine": machine,
+        "claim_source": claim_source,
+        "machine_source": machine_source if machine else "",
+        "stored": stored,
+        "request_id": request_id,
+        "checkout_id": str(obj.get("id") or order.get("checkout_id") or "").strip(),
+        "plan_hint": cleanup_plan,
+        "metadata": meta,
+    }
+
+
+def _creem_fetch_checkout(checkout_id: str) -> dict | None:
+    """GET /v1/checkouts?checkout_id=... from Creem (used to reconcile missed webhooks)."""
+    if not CREEM_API_KEY or not checkout_id:
+        return None
+    import urllib.parse
+    import urllib.request
+    url = (CREEM_API_BASE.rstrip("/") + "/v1/checkouts?checkout_id="
+           + urllib.parse.quote(str(checkout_id), safe=""))
+    req = urllib.request.Request(url, headers={
+        "x-api-key": CREEM_API_KEY, "Accept": "application/json",
+        "User-Agent": "SeclusData/3.1.4"}, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        return data if isinstance(data, dict) else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _creem_checkout_paid(chk: dict) -> bool:
+    """True when a Creem checkout is completed and its order is paid (incl. 100% discount)."""
+    if not isinstance(chk, dict):
+        return False
+    if str(chk.get("status") or "").lower() not in ("completed", "paid"):
+        return False
+    order = chk.get("order") if isinstance(chk.get("order"), dict) else {}
+    if str(order.get("status") or "").lower() in ("paid", "completed"):
+        return True
+    try:
+        amount = int(order.get("amount") or 0)
+        paid = int(order.get("amount_paid") or 0)
+        due = int(order.get("amount_due") or 0)
+        return amount > 0 and paid >= amount and due <= 0
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _creem_fulfil_paid(data: dict, *, checkout_id: str, plan: str, claim: str = "",
+                       machine: str = "", order_id: str = "", email: str = "",
+                       amount=None, currency: str = "USD", source: str = "webhook") -> tuple[str, str]:
+    """Issue (or reuse) a machine-bound licence for a paid checkout and update claims/orders.
+
+    Idempotent: an existing licence is reused (never re-signed, preserving expiry and
+    transfers). A claim is marked paid and given the licence so the app can pick it up
+    via /api/claim. Caller must hold _CREEM_ORDERS_LOCK and save `data` afterwards.
+    Returns (licence, error_code); error_code='licence_issue_failed' means the signing
+    key is missing/broken and the caller should ask Creem to retry (HTTP 500).
+    """
+    orders = data.setdefault("orders", {})
+    claims = data.setdefault("claims", {})
+    claim = _normalize_claim(claim)
+    machine = _normalize_machine(machine)
+    now = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+    existing = _creem_find_order(data, checkout_id) if checkout_id else {}
+    rec_key = checkout_id
+    if existing and orders.get(checkout_id) is not existing:
+        rec_key = next((k for k, v in orders.items() if v is existing), checkout_id)
+    rec = dict(existing) if existing else {}
+    if not claim:
+        claim = _normalize_claim(rec.get("claim"))
+    stored_claim = claims.get(claim) if claim else {}
+    if not isinstance(stored_claim, dict):
+        stored_claim = {}
+    if not machine:
+        machine = _normalize_machine(rec.get("machine")) or _normalize_machine(stored_claim.get("machine"))
+    plan = str(plan or rec.get("plan") or stored_claim.get("plan") or stored_claim.get("product") or "")
+    licence = str(rec.get("licence") or stored_claim.get("licence") or "")
+    if not licence and claim and machine and plan:
+        try:
+            licence = _issue_licence_key(plan, machine)
+        except Exception:  # noqa: BLE001
+            return "", "licence_issue_failed"
+    if rec or checkout_id:
+        rec.update({"status": "paid"})
+        if checkout_id:
+            rec.setdefault("checkout_id", checkout_id)
+        if order_id:
+            rec.setdefault("order_id", order_id)
+        if email and not rec.get("email"):
+            rec["email"] = email
+        if amount is not None and rec.get("amount") is None:
+            rec["amount"] = amount
+        if currency and not rec.get("currency"):
+            rec["currency"] = currency
+        if plan:
+            rec.setdefault("plan", plan)
+        if licence:
+            rec.update({"licence": licence, "licence_issued": True, "machine": machine,
+                        "claim": claim or rec.get("claim", ""), "plan": plan or rec.get("plan", "")})
+            rec.setdefault("bound_at", now)
+        else:
+            # manual-flow order (paid but not yet bound): keep explicit empty fields
+            rec.setdefault("licence", "")
+            rec.setdefault("licence_issued", False)
+            rec.setdefault("machine", "")
+            if claim and not rec.get("claim"):
+                rec["claim"] = claim
+        rec.setdefault("created_at", now)
+        rec["updated_at"] = now
+        if source != "webhook":
+            rec["fulfilled_by"] = source
+        if rec_key:
+            orders[rec_key] = rec
+    if claim and licence:
+        prev = claims.get(claim) or {}
+        claims[claim] = {
+            "token": claim,
+            "product": plan or prev.get("product") or "",
+            "plan": plan or prev.get("plan") or "",
+            "machine": machine,
+            "status": "paid",
+            "licence": licence,
+            "licence_issued": True,
+            "checkout_id": checkout_id or prev.get("checkout_id", ""),
+            "created_at": prev.get("created_at") or now,
+            "paid_at": prev.get("paid_at") or now,
+        }
+        if source != "webhook":
+            claims[claim]["fulfilled_by"] = source
+    elif claim and claim not in claims and machine:
+        # No claim record existed (e.g. lost data) but the payload carried claim+machine.
+        claims[claim] = {
+            "token": claim, "product": plan, "plan": plan, "machine": machine,
+            "status": "paid" if licence else "pending", "licence": licence,
+            "licence_issued": bool(licence), "checkout_id": checkout_id,
+            "created_at": now, "paid_at": now if licence else "",
+        }
+    return licence, ""
+
+
+def _creem_reconcile_claim(token: str) -> dict:
+    """Self-healing fallback for a pending claim: ask Creem for the checkout status and,
+    if it is paid, issue the machine-bound licence (used by GET /api/claim and /api/order
+    when a webhook was missed, delayed, or lacked metadata)."""
+    token = _normalize_claim(token)
+    if not token or not CREEM_API_KEY:
+        return {}
+    with _CREEM_ORDERS_LOCK:
+        data = _creem_orders_load()
+        claim = dict((data.get("claims") or {}).get(token) or {})
+    if not claim:
+        return {}
+    if claim.get("licence") and claim.get("status") == "paid":
+        with _CLAIM_RECOVER_LOCK:
+            _CLAIM_RECOVER_STATE.pop(token, None)
+        return claim
+    checkout_id = str(claim.get("checkout_id") or "").strip()
+    if not checkout_id:
+        return claim
+    now = time.monotonic()
+    with _CLAIM_RECOVER_LOCK:
+        st = _CLAIM_RECOVER_STATE.setdefault(token, {"n": 0, "last": 0.0})
+        interval = 3.0 if st["n"] < 6 else (8.0 if st["n"] < 15 else 30.0)
+        if now - st["last"] < interval:
+            return claim
+        st["last"] = now
+        st["n"] += 1
+    chk = _creem_fetch_checkout(checkout_id)
+    if not chk or not _creem_checkout_paid(chk):
+        return claim
+    order = chk.get("order") if isinstance(chk.get("order"), dict) else {}
+    customer = chk.get("customer") if isinstance(chk.get("customer"), dict) else {}
+    product = chk.get("product") if isinstance(chk.get("product"), dict) else {}
+    meta = chk.get("metadata") if isinstance(chk.get("metadata"), dict) else {}
+    product_id = str(product.get("id") if isinstance(product.get("id"), str)
+                     else order.get("product") or "").strip()
+    plan = (CREEM_PRODUCT_PLANS.get(product_id) or str(claim.get("plan") or "")
+            or str(meta.get("product") or ""))
+    if not plan:
+        plan = {14900: "annual", 49900: "buyout"}.get(order.get("amount"), "")
+    machine = (_normalize_machine(claim.get("machine"))
+               or _normalize_machine(meta.get("machine")) or _normalize_machine(meta.get("machine_code")))
+    with _CREEM_ORDERS_LOCK:
+        data = _creem_orders_load()
+        cur = dict((data.get("claims") or {}).get(token) or {})
+        if cur.get("licence") and cur.get("status") == "paid":
+            _CLAIM_RECOVER_STATE.pop(token, None)
+            return cur
+        if not machine:
+            return cur or claim
+        licence, err = _creem_fulfil_paid(
+            data, checkout_id=checkout_id, plan=plan, claim=token, machine=machine,
+            order_id=str(order.get("id") or ""), email=str(customer.get("email") or ""),
+            amount=order.get("amount"), currency=str(order.get("currency") or "USD"),
+            source="reconcile")
+        if err:
+            return cur or claim
+        _creem_orders_save(data)
+        _CLAIM_RECOVER_STATE.pop(token, None)
+        return dict((data.get("claims") or {}).get(token) or cur or claim)
+
+
 MACHINE_FILE = DATA / "machine.json"
 _MACHINE_CACHE: str | None = None
 
@@ -812,7 +1133,7 @@ def _run_worker(job: dict, src: Path, out: Path, mode: str | None = None) -> dic
     worker_env["ZY_V3_VISUAL_MODELS"] = "0"   # server enriches with cached models
     subprocess.run(cmd, timeout=int(os.environ.get("V3_WORKER_TIMEOUT", "300")) + 30,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                   env=worker_env)
+                   env=worker_env, **hidden_process_kwargs())
     if witness.is_file():
         try:
             wd = json.loads(witness.read_text(encoding="utf-8"))
@@ -1795,20 +2116,51 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             return
         if path == "/api/claim":
-            token = str((query.get("token") or [""])[0]).strip()
-            if not token:
+            token = _normalize_claim((query.get("token") or [""])[0])
+            machine_q = _normalize_machine(
+                (query.get("machine_code") or query.get("machine") or [""])[0])
+            if not token and not machine_q:
                 return self._send_json(
-                    {"error": {"code": "bad_request", "message": "token_required"}}, 400,
+                    {"error": {"code": "bad_request", "message": "token_or_machine_required"}}, 400,
                     {"Access-Control-Allow-Origin": "*"})
-            with _CREEM_ORDERS_LOCK:
-                data = _creem_orders_load()
-                claim = (data.get("claims") or {}).get(token) or {}
+            claim: dict = {}
+            if token:
+                with _CREEM_ORDERS_LOCK:
+                    data = _creem_orders_load()
+                    claim = dict((data.get("claims") or {}).get(token) or {})
+                if claim and not (claim.get("licence") and claim.get("status") == "paid"):
+                    recovered = _creem_reconcile_claim(token)
+                    if recovered:
+                        claim = recovered
+            else:
+                with _CREEM_ORDERS_LOCK:
+                    data = _creem_orders_load()
+                    claims = data.get("claims") or {}
+                cands = [dict(c) for c in claims.values()
+                         if isinstance(c, dict) and _normalize_machine(c.get("machine")) == machine_q]
+                paid = [c for c in cands if c.get("licence")]
+                pick = None
+                if paid:
+                    pick = max(paid, key=lambda c: str(c.get("paid_at") or c.get("created_at") or ""))
+                elif cands:
+                    pick = max(cands, key=lambda c: str(c.get("created_at") or ""))
+                if pick:
+                    token = _normalize_claim(pick.get("token")) or token
+                    claim = pick
+                    if not (claim.get("licence") and claim.get("status") == "paid"):
+                        recovered = _creem_reconcile_claim(token)
+                        if recovered:
+                            claim = recovered
             if claim:
                 out = {"status": claim.get("status", "pending"),
                        "plan": claim.get("plan", ""),
                        "licence_issued": bool(claim.get("licence"))}
                 if claim.get("licence"):
                     out["licence"] = claim["licence"]
+                if claim.get("machine"):
+                    out["machine"] = claim["machine"]
+                if claim.get("token"):
+                    out["token"] = claim["token"]
             else:
                 out = {"status": "unknown", "licence_issued": False}
             return self._send_json(out, 200, {"Access-Control-Allow-Origin": "*"})
@@ -1820,9 +2172,27 @@ class Handler(BaseHTTPRequestHandler):
                 return self._err("checkout_id_required", "bad_request", 400)
             with _CREEM_ORDERS_LOCK:
                 data = _creem_orders_load()
-                rec = _creem_find_order(data, checkout_id or order_id)
+                rec = dict(_creem_find_order(data, checkout_id or order_id) or {})
             if rec and email and str(rec.get("email") or "").strip().lower() != email:
                 rec = {}
+            if rec and rec.get("status") == "paid" and not rec.get("licence"):
+                # Self-healing: if the webhook missed/lacked metadata, reconcile via the
+                # related claim (or the claim recorded for this checkout).
+                claim_token = _normalize_claim(rec.get("claim"))
+                if not claim_token:
+                    with _CREEM_ORDERS_LOCK:
+                        data = _creem_orders_load()
+                        for c in (data.get("claims") or {}).values():
+                            if isinstance(c, dict) and str(c.get("checkout_id") or "") == str(rec.get("checkout_id") or checkout_id):
+                                claim_token = _normalize_claim(c.get("token"))
+                                if claim_token:
+                                    break
+                if claim_token:
+                    recovered = _creem_reconcile_claim(claim_token)
+                    if recovered and recovered.get("licence"):
+                        with _CREEM_ORDERS_LOCK:
+                            data = _creem_orders_load()
+                            rec = dict(_creem_find_order(data, checkout_id or order_id or rec.get("checkout_id", "")) or rec)
             if not rec:
                 return self._send_json({"status": "unknown",
                                         "configured": bool(CREEM_WEBHOOK_SECRET),
@@ -2097,9 +2467,9 @@ class Handler(BaseHTTPRequestHandler):
         obj = event.get("object") or {}
 
         if event_type == "checkout.completed":
-            checkout_id = str(obj.get("id") or "").strip()
-            order = obj.get("order") or {}
-            product = obj.get("product") or {}
+            order = obj.get("order") if isinstance(obj.get("order"), dict) else {}
+            product = obj.get("product") if isinstance(obj.get("product"), dict) else {}
+            checkout_id = str(obj.get("id") or order.get("checkout_id") or "").strip()
             product_id = str(product.get("id") or order.get("product") or "").strip()
             plan = CREEM_PRODUCT_PLANS.get(product_id)
             if not plan:
@@ -2108,96 +2478,49 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_json({"ok": False, "ignored": "unknown_product"})
             if str(order.get("status") or obj.get("status") or "").lower() not in ("paid", "completed"):
                 return self._send_json({"ok": True, "ignored": "not_paid"})
+            customer = obj.get("customer") if isinstance(obj.get("customer"), dict) else {}
             with _CREEM_ORDERS_LOCK:
                 data = _creem_orders_load()
                 if evt_id and evt_id in data["events"]:
                     return self._send_json({"ok": True, "duplicate": True})
+                ctx = _creem_extract_claim_context(event, obj, data.get("claims") or {})
+                _creem_webhook_log(event, obj, ctx)
                 existing = _creem_find_order(data, checkout_id)
+                claim = ctx["claim"]
+                machine = ctx["machine"]
                 if existing and existing.get("status") == "paid":
-                    rec = existing
-                    if not rec.get("licence"):
-                        # recovery: an earlier delivery could not sign (key missing). If this
-                        # event carries claim+machine, try again now that the key may be back.
-                        meta0 = obj.get("metadata") if isinstance(obj.get("metadata"), dict) else {}
-                        cl0 = str(meta0.get("claim") or "").strip()[:128]
-                        m0 = str(meta0.get("machine") or "").strip().upper().replace(" ", "")
-                        if re.fullmatch(r"[0-9A-F]{4}(?:-[0-9A-F]{4}){3}", m0):
-                            m0 = "V3-" + m0
-                        if cl0 and re.fullmatch(r"V3-[0-9A-F]{4}(?:-[0-9A-F]{4}){3}", m0):
-                            try:
-                                lic0 = _issue_licence_key(str(rec.get("plan") or plan), m0)
-                            except Exception:  # noqa: BLE001
-                                lic0 = ""
-                            if lic0:
-                                rec["licence"] = lic0
-                                rec["licence_issued"] = True
-                                rec["machine"] = m0
-                                rec["claim"] = rec.get("claim") or cl0
-                                rec["bound_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-                                prev = data["claims"].get(cl0) or {}
-                                data["claims"][cl0] = {
-                                    "token": cl0,
-                                    "product": rec.get("product") or plan,
-                                    "plan": rec.get("plan") or plan,
-                                    "machine": m0,
-                                    "status": "paid",
-                                    "licence": lic0,
-                                    "licence_issued": True,
-                                    "checkout_id": checkout_id,
-                                    "created_at": prev.get("created_at") or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                                    "paid_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                                }
-                    data["events"][evt_id] = time.time()
+                    if not claim:
+                        claim = _normalize_claim(existing.get("claim"))
+                    if not machine and claim:
+                        machine = _normalize_machine(
+                            ((data.get("claims") or {}).get(claim) or {}).get("machine"))
+                    licence, err = _creem_fulfil_paid(
+                        data, checkout_id=checkout_id,
+                        plan=str(existing.get("plan") or plan), claim=claim, machine=machine,
+                        order_id=str(order.get("id") or existing.get("order_id") or ""),
+                        email=str(customer.get("email") or existing.get("email") or ""),
+                        amount=order.get("amount", existing.get("amount")),
+                        currency=str(order.get("currency") or existing.get("currency") or "USD"),
+                        source="webhook")
+                    if err:
+                        return self._err("licence_issue_failed", "internal", 500)
+                    if evt_id:
+                        data["events"][evt_id] = time.time()
                     _creem_orders_save(data)
                     return self._send_json({"ok": True, "idempotent": True,
-                                            "licence_issued": bool(rec.get("licence"))})
-                customer = obj.get("customer") or {}
-                meta = obj.get("metadata") if isinstance(obj.get("metadata"), dict) else {}
-                claim = str(meta.get("claim") or "").strip()[:128]
-                machine = str(meta.get("machine") or "").strip().upper().replace(" ", "")
-                if re.fullmatch(r"[0-9A-F]{4}(?:-[0-9A-F]{4}){3}", machine):
-                    machine = "V3-" + machine
-                if not re.fullmatch(r"V3-[0-9A-F]{4}(?:-[0-9A-F]{4}){3}", machine):
-                    machine = ""
-                licence = ""
-                if claim and machine:
-                    try:
-                        licence = _issue_licence_key(plan, machine)
-                    except Exception:  # noqa: BLE001
-                        licence = ""
-                    if not licence:
-                        # signing key missing / broken: return 500 so Creem retries after a fix
-                        return self._err("licence_issue_failed", "internal", 500)
-                data["orders"][checkout_id] = {
-                    "checkout_id": checkout_id,
-                    "order_id": str(order.get("id") or ""),
-                    "product_id": product_id,
-                    "plan": plan,
-                    "status": "paid",
-                    "email": str(customer.get("email") or ""),
-                    "amount": order.get("amount"),
-                    "currency": order.get("currency") or "USD",
-                    "licence": licence,
-                    "licence_issued": bool(licence),
-                    "machine": machine if licence else "",
-                    "claim": claim,
-                    "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                }
-                if claim and licence:
-                    prev = data["claims"].get(claim) or {}
-                    data["claims"][claim] = {
-                        "token": claim,
-                        "product": plan,
-                        "plan": plan,
-                        "machine": machine,
-                        "status": "paid",
-                        "licence": licence,
-                        "licence_issued": True,
-                        "checkout_id": checkout_id,
-                        "created_at": prev.get("created_at") or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                        "paid_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                    }
-                data["events"][evt_id] = time.time()
+                                            "licence_issued": bool(licence)})
+                licence, err = _creem_fulfil_paid(
+                    data, checkout_id=checkout_id, plan=plan, claim=claim, machine=machine,
+                    order_id=str(order.get("id") or ""),
+                    email=str(customer.get("email") or ""),
+                    amount=order.get("amount"),
+                    currency=str(order.get("currency") or "USD"),
+                    source="webhook")
+                if err:
+                    # signing key missing / broken: return 500 so Creem retries after a fix
+                    return self._err("licence_issue_failed", "internal", 500)
+                if evt_id:
+                    data["events"][evt_id] = time.time()
                 _creem_orders_save(data)
             return self._send_json({"ok": True, "licence_issued": bool(licence)})
 
