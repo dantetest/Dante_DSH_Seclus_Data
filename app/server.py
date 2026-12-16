@@ -1397,10 +1397,16 @@ def _checkout_products() -> dict:
     ]
     for item in items:
         item["available"] = bool(CHECKOUT_URLS.get(item["id"]))
+    try:
+        import cryptography as _crypto_mod  # noqa: F401
+        crypto_available = True
+    except Exception:  # noqa: BLE001
+        crypto_available = False
     return {"products": items,
             "api_configured": bool(CREEM_API_KEY),
             "discount_configured": bool(CREEM_DISCOUNT_CODE),
-            "issuer_key_present": (ROOT / "license" / "issuer_private.pem").is_file()}
+            "issuer_key_present": (ROOT / "license" / "issuer_private.pem").is_file(),
+            "crypto_available": crypto_available}
 
 
 class Handler(BaseHTTPRequestHandler):
