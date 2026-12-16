@@ -58,7 +58,40 @@ http://127.0.0.1:8771/
   - `desktop\build_win.ps1` → `dist_installer\Seclus_Data_Setup_<ver>_x64.exe` + 绿色版 ZIP
   - `.github/workflows/build-macos.yml` → macOS arm64/x64 DMG（GitHub Actions）
   - `desktop/build_mac.sh` → 真 Mac 手工构建（同一套 DMG 布局）
-  - 版本单一来源：仓库根 `VERSION`（当前 3.1.3）
+  - 版本单一来源：仓库根 `VERSION`（当前 3.1.4）
+
+## 授权与付款（v3.1.4 起：Creem 付款自动解锁）
+
+- 应用「授权」页点「查看价格 / 购买」→ 生成 32 位一次性认领码（claim）→ 打开购买页时带
+  `machine_code` + `claim` → 购买页把 Creem 结账按钮改到 `/api/checkout?...&machine=...&claim=...`
+  → 服务端用 Creem API 创建 checkout（`metadata={claim, machine, product}`）。
+- Creem 付款回调 `checkout.completed`：优先读 `metadata`；真实回调缺失 metadata 时按
+  **`request_id`（= claim）+ `/api/checkout` 记下的 pending claim（含本机机器码）** 反查，
+  自动签发绑定该机器的 Ed25519 授权并把 claim 置为 paid。
+- 授权页每 3 秒轮询 `GET /api/claim?token=`（CORS），拿到 `paid + licence` 后自动
+  `POST /api/license/import` 完成解锁；**无需复制机器码、无需粘贴 key**。
+- 兜底（防漏单 / 重开应用 / 本地存储丢失）：
+  - `GET /api/claim` 对 pending claim 向 Creem 补查订单（`GET /v1/checkouts?checkout_id=`），
+    已付则补签授权（限频 3s→8s→30s）；
+  - `GET /api/claim?machine_code=V3-...` 按机器码找最近一笔已付/待付 claim（重开应用、网页购买页
+    自己生成 claim 也能找回）；授权页每 5 秒做一次机器码找回；
+  - `GET /api/order?checkout_id=` 发现已付未绑定且有对应 claim 时也会触发补单；
+  - 手动流程仍保留：网页直购 → 订单完成页粘贴一次机器码 → 绑定并显示 key。
+- 诊断：`/api/products` 返回 `api_configured / discount_configured / issuer_key_present /
+  crypto_available`；`data/creem_webhook_log.jsonl` 记录每次回调的字段形状（不含 PII 值）；
+  `data/creem_orders.json` 存订单/claim/授权。配置见 `docs/PUBLIC_DEPLOY.md` 与
+  `V3_Creem预审_2026-12-09/Creem自动解锁_实现说明.md`。
+- 测试：`tests/test_creem_autounlock.py`（webhook 无 metadata / 嵌套 metadata / 幂等 / 重发恢复 /
+  签名失败重试 / 补单 / 机器码找回 / 限频）；浏览器 E2E 与真实已完成测试订单验证补单+自动导入。
+
+## Windows 后台进程（v3.1.4 起：隐藏命令框）
+
+- `Seclus_Data_Worker.exe` 仍是 console 程序（daemon 通过 stdin/stdout 管交换 JSON），但
+  所有启动点（`app/daemon_pool.py`、`app/server.py` watchdog、`app/watchdog_run.py`）统一走
+  `app/proc_util.py::hidden_process_kwargs()`：Windows 下加 `CREATE_NO_WINDOW` +
+  隐藏 `STARTUPINFO(SW_HIDE)`。
+- 效果：启动应用后不再出现两个 `Seclus_Data_Worker.exe` 黑色命令框；任务执行、超时、Job Object
+  回收与并发不变。`tests/test_worker_hidden.py` 覆盖；构建 smoke/E2E 验证后台任务仍正常。
 
 ## 自动更新（v3.1.3 起；2026-12-15 部署解耦）
 

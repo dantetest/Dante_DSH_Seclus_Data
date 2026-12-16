@@ -623,3 +623,79 @@ macOS DMG 需 GitHub Actions。等实测通过后一起发 3.1.4。
 - `/api/products` 顶层增加诊断：`api_configured` / `discount_configured` / `issuer_key_present` / `crypto_available`（提交 `c0b33ee`）。
 - 另外：绑定成功会同步 claim 为 paid（app 可自动取授权）；自动流程 webhook 签发失败时返回 500 让 Creem 重试；
   已存在“已付无授权”的订单在重发 webhook 时可恢复（提交 `862a874`）。
+
+## 16. v3.1.4 正式发布：Windows 隐藏后台命令框 + Creem 自动解锁真实回归修复（2026-12-16）
+
+**触发（技术员/用户反馈，2026-12-16 14:21）**
+1. 安装 3.1.4 本地测试包启动后，出现**两个 `Seclus_Data_Worker.exe` 黑色命令框**一直显示，用户不敢关。
+2. 12-16 13:50 的**真实支付测试 #2 已付款成功**，但授权没有自动解锁，仍要手动复制机器码/绑定。
+
+**根因**
+1. 后台 worker 是 console 程序（daemon 通过 stdin/stdout 管交换 JSON），但 `daemon_pool.py` 启动
+   2 个 `--daemon`、`server.py` watchdog `subprocess.run`、`watchdog_run.py` 子进程都没带
+   `CREATE_NO_WINDOW`；从 GUI 父进程启动 console 子进程时每个都会新建一个黑色控制台窗口。
+2. 真实 `checkout.completed` 投递**没有携带 `metadata`**（Creem API 的 checkout 上 metadata 完整、
+   `request_id` = claim；线上订单 `ch_7KPWXvdSlkUu4UuPnUp7V1` 已付但 `licence_issued=false`、
+   claim 一直 pending）。旧 handler 只读 `object.metadata`；没有补单/机器码找回；于是 webhook 只存了
+   已付订单，授权未签发，授权页轮询永远 pending，只能回退手动绑定。
+
+**修复（提交 `cd0a6ff`）**
+- `app/proc_util.py`：`hidden_process_kwargs()` → Windows `CREATE_NO_WINDOW` + 隐藏 `STARTUPINFO`；
+  `daemon_pool.py`（2 个 daemon）、`server.py` watchdog、`watchdog_run.py`（保留
+  `CREATE_NEW_PROCESS_GROUP` 并合并 `CREATE_NO_WINDOW`）统一使用；`desktop/app.spec` 显式打包
+  `proc_util`。worker 仍为 console 程序（管道工作正常）。
+- `app/server.py`
+  - `_creem_extract_claim_context`：metadata 从 `object`/`object.order`/`object.checkout`/
+    `object.subscription`/`event` 收集；缺 claim 用 `request_id`（=claim）；缺 machine 用 pending
+    claim 记录的本机码（冲突时以已记机器码为准）。`_creem_webhook_log` 把每次回调字段形状写入
+    `data/creem_webhook_log.jsonl`（不含 PII 值）。
+  - `_creem_fulfil_paid`：统一签发/复用授权、回写 claim/订单；幂等；签名失败返回 500 让 Creem 重试。
+  - `_creem_reconcile_claim`：`GET /v1/checkouts?checkout_id=` 向 Creem 补查；已付则补签（限频
+    3s→8s→30s）；触发点 `GET /api/claim?token=`、`GET /api/order?checkout_id=`。
+  - `GET /api/claim?machine_code=V3-...`：按机器码找最近已付/待付 claim（重开应用、localStorage
+    丢失、网页购买页自生成 claim 均可找回）。
+- `app/web/assets/functional/license.js`（与根 `license.js` 同步）：授权页加载后与每 5 秒按机器码
+  找回；轮询遇到 `unknown` 自动清理并回退机器码找回。
+- `app/web/assets/purchase-v2.js`：URL 只有 `machine_code` 没有 `claim` 时浏览器端生成 32 位 claim。
+- 页面：3.1.4 全站版本/changelog/FAQ Q13（付款后自动解锁，13 个问题）；下载页 3.1.4 文件名/体积/哈希。
+- 测试：`tests/test_creem_autounlock.py`（17 项）、`tests/test_worker_hidden.py`（4 项）；合计 **59 passed**。
+
+**验证**
+- 真实数据补单 E2E（隔离 data 目录 + 真实 Creem API + 真实签发私钥，使用 12-16 已付测试单
+  `ch_7KPWXvdSlkUu4UuPnUp7V1` / claim `2499b328...` / 机器码 `V3-B98A-4E98-4F0A-6690`）：
+  pending claim → `GET /api/claim?token=` → `paid` + 年付授权（绑定该机器码，2027-12-16 到期）→
+  `/api/order` bound → 机器码找回 → 无 metadata（仅 `request_id`）webhook 自动签发 → 诊断日志记录
+  `metadata_keys:[] / claim_source:request_id / machine_source:stored`。
+- Playwright 无头 Chromium 三轮 E2E：A 卡住的线上状态经机器码找回+补单自动解锁（已授权 +
+  `license.json` paid）；B 授权页点购买 → 弹窗 URL 带 `machine_code`+`claim` → 购买页按钮改写
+  `/api/checkout?...&machine=...&claim=...` → 付款后轮询自动导入；C 全新浏览器上下文按机器码找回。
+- 隐藏命令框：旧安装 3.1.4 测试包基线 **2 个可见 `ConsoleWindowClass` 窗口**（worker 的
+  `MainWindowHandle` 非 0）→ 重建 dist 3.1.4 启动后 **2 个 worker daemon 可见窗口 0、`MainWindowHandle=0`**，
+  `smoke_check --e2e` PASS（daemon 池正常处理任务/导出）。
+- 站点公网模式验证（`V3_PUBLIC_SITE=1`）：`updates/` 同目录模型的全部检查 PASS（`/updates/latest.json`
+  3.1.4 + no-store、4 包 206、旧 `/dl/*` 别名、未知/旧版本 404、下载页与新哈希、changelog/FAQ Q13、
+  `/api/claim` CORS + 机器码查询、`/api/update/check` no_update、清单缺失回退、git 不跟踪 updates）。
+- `check_latest.py` PASS；`sha256`：见下表。
+
+**构建产物（2026-12-16）**
+
+| 平台 | 文件 | 字节 | SHA-256 |
+| - | - | -: | - |
+| Windows 安装包 | `Seclus_Data_Setup_3.1.4_x64.exe` | 474,608,641 | `A93B6BCA1F15C73FC3182064C1862B2F6DAC019B9192D5C7B6D6CB02F2506C79` |
+| Windows 绿色版 | `Seclus_Data-3.1.4-win64-portable.zip` | 525,352,452 | `1988191F1E17DAB200C168395BEF8A855A4E19007BD2B809A1C469F0E208142F` |
+| macOS arm64 | `Seclus_Data-3.1.4-arm64.dmg` | 490,185,622 | `506EF83E66BEF4B1B1694082AB92B69A633A42C68B683B6015C9BECD3628674D` |
+| macOS x64 | `Seclus_Data-3.1.4-x64.dmg` | 546,103,419 | `E416D577895897758CFCCFC907A7886A3FECBA45F472AD221E052741443CCEEC` |
+
+- Windows：`desktop/build_win.ps1 -SkipInstall`（14:34–14:39）→ PyInstaller + smoke/E2E + Inno **PASS**。
+- macOS：GitHub Actions `build-desktop-macos` run **49736019589**（`main` @ `cd0a6ff`）arm64 / x64
+  两个 job 均 **success**；DMG 哈希与 `SHA256SUMS-macos-*.txt` 一致；`visual-selftest.json` `ok=true`
+  （onnxruntime）。仍为 ad-hoc 签名（未公证）。
+- 交付：`V3_安装包_v3.1.4_2026-12-16/`（4 包 + `latest.json` + SHA256SUMS + 报告 + 部署清单 + 验证证据）；
+  本地 `updates/` 同内容（不进 git），供站点验证；`latest.json` 资产 URL 为 `/updates/<文件名>`。
+
+**部署（详见 `部署清单_v3.1.4.md` / `docs/PUBLIC_DEPLOY.md`）**
+- 服务器 `git pull` → 确认 `creem.json`（api_key/webhook_secret；**删掉测试 discount_code**）→
+  先传 4 个 3.1.4 包、最后传 `latest.json` 到 `updates/` → `systemctl restart seclus-v3`。
+- 已付测试单补回：部署后 `GET /api/claim?token=2499b32820531dc2f7937fd3169f3196` 即补签授权；
+  测试机打开授权页自动解锁（旧包凭 localStorage pending claim 轮询；新 3.1.4 包还可按机器码找回）。
+- 3.1.3 及更早客户端仍需手动装一次 3.1.4；之后自动更新可用。
