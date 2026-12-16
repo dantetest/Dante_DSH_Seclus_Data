@@ -539,10 +539,33 @@ macOS 15 Sequoia 起右键「打开」不再直接绕过。V3 海外版同步整
 - 结论：`git pull` 不再改动清单/包；清单与包同一批上传，下载页与自动更新不会因 pull 而 404。
 
 
+## 15. v3.1.4（2026-12-16）：Creem 付款自动解锁 + 英文授权页
 
+**触发**：compliance 之后要「app 里点购买 → Creem 付款 → 回 app 自动解锁」；同时发现英文工作台
+（`/en/app/`）的 Licence 指向展示页 `/en/license`，英文用户无法开始试用/导入授权。
 
+**代码改动**
+- `app/server.py`：`creem.json` 新增 `api_key`；`/api/checkout?product&machine&claim` 用 Creem API
+  `POST /v1/checkouts` 创建 checkout，`metadata={claim,machine,product}`，`success_url=/en/order-complete`；
+  新增 `GET /api/claim?token=`（CORS，pending/paid+licence/unknown）；webhook `checkout.completed` 读取
+  `object.metadata` 后直接签发绑定该机器码的 Ed25519 授权并回写 claim；无参数 checkout 保持静态链接回退。
+  桌面模式 `purchase_url` 默认 `https://seclus.blctek.com/en/purchase`；Creem API 调用带 User-Agent
+  （默认 python-urllib 会被 Cloudflare 403）。
+- `app/web/assets/purchase-v2.js`：带 `machine_code`+`claim` 时把 `data-checkout` 按钮改到带参 `/api/checkout`。
+- `app/web/assets/functional/license.js`（页面实际加载的脚本，与根 `license.js` 同步）：点购买时生成 16 字节
+  claim 并附到购买 URL，localStorage 记录 pending，每 3 秒轮询 `/api/claim`；paid 自动 `POST /api/license/import`
+  并提示；中英双语（按 `<html lang>`）。原先只改了根 `license.js`，页面加载的是 `assets/functional/license.js`——已同步。
+- 新增 `app/web/en/app/license.html`（英文可交互授权页，USD 149/499，无支付宝扫码入口）；
+  `en/app/index.html` 的 3 处 Licence 链接改到 `/en/app/license`。
+- 测试：`pytest -q tests` 38 passed；本地 API 创建 checkout 302 到 `www.creem.io/checkout/prod_…/ch_…`、
+  模拟已付 webhook → `/api/claim` paid + 机器绑定授权、`/api/order` bound；无头 Chrome 验证 `/en/purchase`
+  带参改写与 `/en/app/license` 英文渲染；Node 模拟授权页点击→pending→paid→自动导入。
 
-
-
-
-
+**构建（Windows，2026-12-16，`build_win.ps1 -SkipInstall`）**
+- VERSION 3.1.4；PyInstaller onedir + smoke/E2E + Inno 全部 PASS。
+- `Seclus_Data_Setup_3.1.4_x64.exe` 452.6 MB，SHA-256 `22F4438D47E7F90E862A144EA2AFC0EA4AFFE473BE431B71A84B18A3BBAF0C90`
+- `Seclus_Data-3.1.4-win64-portable.zip`，SHA-256 `22414D1CDF4F12E87E57CD1C803B88C07B57D7CC5A156B75AF5793D7C852F2CB`
+- 站点仍是 3.1.3（版本号/页脚/下载页/`updates/latest.json` 未随本次改）：**尚未发布 3.1.4**，
+  待实测通过后再统一升站点版本、更新下载页与清单（macOS DMG 需 GitHub Actions 构建）。
+- 部署：服务器 `git pull` 至 `c144948`/`5b129cd` 并补 `creem.json` 的 `api_key`，重启 `seclus-v3`；
+  新安装包给测试机。服务器配置包见 `V3_Creem预审_2026-12-09`。
