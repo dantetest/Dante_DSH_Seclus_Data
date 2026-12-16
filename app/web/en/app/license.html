@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070708">
+<script>document.documentElement.className += " js";</script>
+<title>Licence · Seclus Data</title>
+<meta name="description" content="Licence, trial and device binding · Seclus Data">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="/assets/app.css">
+<link rel="stylesheet" href="/assets/v5.css">
+<link rel="stylesheet" href="/assets/pages-v5.css">
+<link rel="stylesheet" href="/assets/functional/license.css">
+<link rel="stylesheet" href="/assets/site-functional.css">
+</head>
+<body class="v5 site-functional site-functional--license">
+<a class="skip" href="#main">Skip to content</a>
+<div class="grain" aria-hidden="true"></div>
+<header class="nav">
+  <div class="shell nav__in">
+    <a class="brand" href="/en/app/" aria-label="Seclus Data workbench">
+      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="0" y="0" width="32" height="32" rx="7" fill="#101012"/>
+        <rect x="3" y="3" width="26" height="26" rx="6" fill="none" stroke="#F2EFE6" stroke-opacity=".38" stroke-width="1.4"/>
+        <rect x="7" y="7" width="8" height="3" rx="1.5" fill="#C8FF3D"/>
+        <rect x="7" y="12.5" width="12" height="3" rx="1.5" fill="#F2EFE6"/>
+        <rect x="7" y="18" width="9" height="3" rx="1.5" fill="#F2EFE6" opacity=".55"/>
+        <circle cx="24" cy="23.5" r="2.9" fill="#C8FF3D"/>
+      </svg>
+      <span class="brand__txt">
+        <span class="brand__name">Seclus Data</span>
+        <span class="brand__en">SECLUS_DATA</span>
+      </span>
+    </a>
+    <nav class="nav__links" aria-label="Main navigation">
+      <a href="/en/">Product</a>
+      <a href="/en/pricing">Pricing</a>
+      <a href="/en/mcp">MCP</a>
+      <a href="/en/docs">Docs</a>
+    </nav>
+    <div class="nav__right">
+      <span class="nav__status mono"><i aria-hidden="true"></i>ON-DEVICE · ZERO UPLOAD</span>
+      <a class="btn btn--signal" href="/en/download">Get desktop app</a>
+    </div>
+  </div>
+</header>
+<main class="wrap" id="main">
+  <div class="hero license-hero">
+    <div class="eyebrow">LICENCE · DEVICE-BOUND</div>
+    <h1>Licence</h1>
+    <p class="lead">Every check runs on this machine. The licence file is never uploaded and is never verified over the network.</p>
+  </div>
+
+  <div class="license-grid">
+    <section class="card license-status" aria-label="Licence status">
+      <span class="seal-stamp" id="verifiedStamp">VERIFIED</span>
+      <h2><span class="no">01</span>Current licence</h2>
+      <div class="status-line">
+        <span class="badge free" id="stateBadge">Unlicensed</span>
+        <span class="hint" id="statusMsg" role="status"></span>
+      </div>
+      <dl class="kv">
+        <dt>Edition</dt><dd id="edition">—</dd>
+        <dt>State</dt><dd id="stateText">—</dd>
+        <dt>Term / updates</dt><dd id="expiresText">—</dd>
+        <dt>Machine code</dt>
+        <dd>
+          <div class="copyrow">
+            <span class="mono" id="machineCode">—</span>
+            <button class="btn ghost" id="btnCopyMachine" type="button">Copy</button>
+          </div>
+          <div class="hint">Provide this machine code when buying, renewing or transferring a licence. It is a hash of the local hardware identifiers and does not contain raw hardware serial numbers.</div>
+        </dd>
+        <dt>Licence / quota</dt><dd id="quotaText">—</dd>
+      </dl>
+      <div id="trialRow" class="trial-row" style="display:none">
+        <button class="btn seal" id="btnStartTrial" type="button">Start the 3-day full trial</button>
+        <div class="hint" style="margin-top:6px">One trial per device: 3 days, all features, unlimited files and pages. No free edition; after the trial you need a Personal licence. The 3-day count starts immediately.</div>
+      </div>
+    </section>
+
+    <section class="card license-upgrade" aria-label="Buy or renew">
+      <h2><span class="no">02</span>Upgrade / renew</h2>
+      <div class="license-plan">
+        <div class="plan-top">
+          <span class="plan-kicker">PERSONAL · ONE DEVICE</span>
+          <span class="plan-stamp">Recommended</span>
+        </div>
+        <div class="license-price"><b>$149</b><span>/ 12 months</span></div>
+        <p class="hint">Buyout $499 one-time (includes 12 months of updates) · MCP access included</p>
+        <p class="hint">Prices in USD. Sales tax or VAT is calculated at checkout by Creem, our merchant of record.</p>
+      </div>
+      <div class="upgrade-actions">
+        <a class="btn seal" id="buyLink" href="/en/purchase" target="_blank" rel="noopener">Buy / renew</a>
+      </div>
+      <p class="hint" id="buyHint"></p>
+      <p class="hint upgrade-foot">This page loads no external scripts; the purchase button only opens your system browser. Prices are shown at checkout.</p>
+    </section>
+  </div>
+
+  <section class="card license-import" aria-label="Import licence">
+    <h2><span class="no">03</span>Import licence</h2>
+    <div class="import-grid">
+      <div class="drop" id="licenseDrop" tabindex="0" role="button" aria-label="Drag or choose the licence file">
+        <div>Drop <b>license.json</b> here, or <b>choose a file</b></div>
+        <div class="hint" style="margin-top:6px">Once imported the app unlocks immediately — no restart needed.</div>
+      </div>
+      <div class="paste-box">
+        <div class="hint" style="margin-bottom:8px">Or paste the licence text below:</div>
+        <textarea id="licenseText" placeholder="Paste the license.json contents…" spellcheck="false" aria-label="Paste licence text"></textarea>
+      </div>
+    </div>
+    <input type="file" id="licenseFile" accept=".json,application/json,text/plain" hidden>
+    <div class="copyrow import-actions">
+      <button class="btn" id="btnImport" type="button">Import licence</button>
+      <button class="btn ghost" id="btnBackup" type="button">Back up current licence</button>
+      <span class="msg" id="importMsg" role="status"></span>
+    </div>
+  </section>
+
+  <div class="license-grid license-lower">
+    <section class="card" aria-label="Frequently asked questions">
+      <h2><span class="no">04</span>FAQ</h2>
+      <div class="faq">
+        <details open><summary>Is the licence bound to a device? What if I change computers?</summary><p>One licence per device. Reinstalling the OS or the app does not affect it. To move to a new computer, contact <a href="mailto:contact@blctek.com">contact@blctek.com</a> to re-issue the licence: the first transfer within 12 months is free, later transfers are arranged by support.</p></details>
+        <details><summary>Is the licence file uploaded?</summary><p>No. It is stored only in the local <code>data/license/</code> directory; neither the engine nor this page sends it anywhere.</p></details>
+        <details><summary>What happens when the trial ends?</summary><p>You need a Personal licence to keep using the app. Files you already exported are unaffected, and local data and the mapping store are not deleted.</p></details>
+        <details><summary>Why does an imported licence show as invalid?</summary><p>Common reasons: the licence belongs to another machine, it has expired, it was modified, or the text was copied incompletely. Re-issue it with this machine code.</p></details>
+      </div>
+    </section>
+    <section class="card license-events" aria-label="Local licence events">
+      <h2><span class="no">05</span>Local licence events</h2>
+      <p class="hint">Only event type, time and licence number are recorded — never file contents or personal data.</p>
+      <ul class="events" id="eventList"><li>Loading…</li></ul>
+    </section>
+  </div>
+
+  <footer class="footer">
+    <span>Seclus Data · Files are processed on your machine and never uploaded.</span>
+    <span>De-identification ≠ anonymisation; no compliance conclusion is promised.</span>
+    <span><a href="/en/pricing">Pricing</a> · <a href="/en/download">Download</a> · <a href="/en/">Home</a> · <a href="mailto:contact@blctek.com">contact@blctek.com</a></span>
+    <span style="flex-basis:100%;margin-top:4px;padding-top:8px;border-top:1px solid var(--rule);font:400 11px/1.8 var(--mono);color:var(--ink-3);letter-spacing:.06em">
+      Operator: Sichuan Buluoqian Technology Co., Ltd. · ICP filing: 蜀ICP备19033433号 · Licence: 川B2-20261782
+    </span>
+  </footer>
+</main>
+<script src="/assets/functional/license.js"></script>
+</body>
+</html>
