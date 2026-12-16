@@ -23,6 +23,23 @@
     showCheckoutState('error');
   }
 
+  // Opened from the desktop app: carry the machine code and a claim token into
+  // /api/checkout so the server can bind the licence and the app can auto-unlock.
+  var appMachine = (params.get('machine_code') || params.get('machine') || '').trim();
+  var appClaim = (params.get('claim') || '').trim();
+  if (appMachine && appClaim) {
+    document.querySelectorAll('a[data-checkout]').forEach(function (link) {
+      var product = link.getAttribute('data-checkout') || 'annual';
+      link.setAttribute('href', '/api/checkout?product=' + encodeURIComponent(product)
+        + '&machine=' + encodeURIComponent(appMachine)
+        + '&claim=' + encodeURIComponent(appClaim));
+    });
+    var baseState = document.getElementById('checkout-state');
+    if (baseState) {
+      baseState.textContent = 'Opened from the app. After payment this device unlocks automatically — you can close this tab and return to the app.';
+    }
+  }
+
   document.querySelectorAll('a[data-checkout]').forEach(function (link) {
     link.addEventListener('click', function () {
       // Deliberately do not preventDefault: the real href is the fallback.

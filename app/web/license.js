@@ -10,6 +10,77 @@
     grace: '宽限期',
   };
 
+  const CREEM_SITE = 'https://seclus.blctek.com';
+  const CLAIM_KEY = 'seclus_pending_claim';
+  let claimTimer = null;
+  let claimToken = '';
+
+  function newClaimToken() {
+    const b = new Uint8Array(16);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(b);
+    else for (let i = 0; i < b.length; i += 1) b[i] = Math.floor(Math.random() * 256);
+    return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+  }
+
+  function loadPendingClaim() {
+    try {
+      const raw = localStorage.getItem(CLAIM_KEY);
+      const o = raw ? JSON.parse(raw) : null;
+      if (!o || !o.token) return null;
+      if (o.at && Date.now() - o.at > 24 * 3600 * 1000) { clearPendingClaim(); return null; }
+      return o;
+    } catch (e) { return null; }
+  }
+
+  function savePendingClaim(token) {
+    try { localStorage.setItem(CLAIM_KEY, JSON.stringify({ token, at: Date.now() })); } catch (e) {}
+  }
+
+  function clearPendingClaim() {
+    try { localStorage.removeItem(CLAIM_KEY); } catch (e) {}
+  }
+
+  function stopClaimPolling() {
+    if (claimTimer) { clearInterval(claimTimer); claimTimer = null; }
+  }
+
+  async function checkClaim(token) {
+    const res = await fetch(CREEM_SITE + '/api/claim?token=' + encodeURIComponent(token), { cache: 'no-store' });
+    if (!res.ok) return null;
+    return res.json();
+  }
+
+  function startClaimPolling(token) {
+    if (!token) return;
+    claimToken = token;
+    stopClaimPolling();
+    let tries = 0;
+    const tick = async () => {
+      tries += 1;
+      try {
+        const data = await checkClaim(token);
+        if (data && data.status === 'paid' && data.licence) {
+          stopClaimPolling();
+          clearPendingClaim();
+          $('statusMsg').textContent = '支付成功，正在自动导入授权…';
+          $('statusMsg').className = 'msg ok';
+          await importLicense(data.licence);
+          await load();
+          $('statusMsg').textContent = '支付成功，授权已自动导入并解锁。';
+          $('statusMsg').className = 'msg ok';
+          return;
+        }
+        if (data && data.status === 'pending') {
+          $('statusMsg').textContent = '等待支付结果… 付款后本机会自动解锁，无需复制识别码。';
+          $('statusMsg').className = 'msg';
+        }
+      } catch (err) { /* keep polling */ }
+      if (tries > 600) stopClaimPolling();
+    };
+    tick();
+    claimTimer = setInterval(tick, 3000);
+  }
+
   async function api(path, options = {}) {
     const res = await fetch(path, Object.assign({ cache: 'no-store' }, options));
     let data = null;
@@ -89,7 +160,7 @@
       buy.href = url + (url.includes('?') ? '&' : '?') + qs.toString();
       buy.target = '_blank';
       buy.rel = 'noopener';
-      $('buyHint').textContent = '将在系统浏览器打开购买页，并带上本机识别码；本机文件不会上传。';
+      $('buyHint').textContent = '将在系统浏览器打开 Creem 结账页；付款完成后本机会自动解锁，无需复制识别码。';
     } else {
       buy.href = '/pricing';
       $('buyHint').textContent = '购买入口尚未配置；可先查看价格页，或联系交付顾问人工开通。';
@@ -248,6 +319,28 @@
   }
 
   function bind() {
+    const buy = $('buyLink');
+    if (buy) {
+      buy.addEventListener('click', (ev) => {
+        const url = (state.status && state.status.purchase_url) || '';
+        if (!/^https?:\/\//i.test(url)) return;
+        ev.preventDefault();
+        const machine = (state.status && (state.status.machine_display || state.status.machine_code)) || '';
+        const pend = loadPendingClaim();
+        let token = (pend && pend.token) || '';
+        if (!token) { token = newClaimToken(); savePendingClaim(token); }
+        const qs = new URLSearchParams({
+          sku: 'personal', machine_code: machine, from: 'license', claim: token,
+        });
+        const full = url + (url.includes('?') ? '&' : '?') + qs.toString();
+        window.open(full, '_blank', 'noopener');
+        $('statusMsg').textContent = '已打开 Creem 结账页；付款完成后本机会自动解锁。';
+        $('statusMsg').className = 'msg';
+        startClaimPolling(token);
+      });
+    }
+    const pendOnLoad = loadPendingClaim();
+    if (pendOnLoad && pendOnLoad.token) startClaimPolling(pendOnLoad.token);
     $('btnCopyMachine').addEventListener('click', copyMachine);
     $('btnImport').addEventListener('click', () => importLicense($('licenseText').value));
     $('btnBackup').addEventListener('click', backupLicense);

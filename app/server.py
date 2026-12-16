@@ -235,8 +235,54 @@ def _creem_product_plans() -> dict:
 
 
 CREEM_PRODUCT_PLANS = _creem_product_plans()
+CREEM_API_KEY = (os.environ.get("V3_CREEM_API_KEY", "").strip()
+                 or str(_CREEM_CONF.get("api_key", "")).strip())
+CREEM_API_BASE = (os.environ.get("V3_CREEM_API_BASE", "").strip()
+                  or ("https://test-api.creem.io" if CREEM_API_KEY.startswith("creem_test_")
+                      else "https://api.creem.io"))
+CREEM_RETURN_URL = (os.environ.get("V3_CREEM_RETURN_URL", "").strip()
+                    or "https://seclus.blctek.com/en/order-complete")
+DEFAULT_PURCHASE_URL = "https://seclus.blctek.com/en/purchase"
 CREEM_ORDERS_FILE = DATA / "creem_orders.json"
 _CREEM_ORDERS_LOCK = threading.Lock()
+
+
+def _creem_plan_product_id(plan: str) -> str:
+    for pid, p in CREEM_PRODUCT_PLANS.items():
+        if p == plan:
+            return pid
+    return ""
+
+
+def _creem_create_checkout(plan: str, token: str, machine: str) -> tuple[str, str]:
+    """Create a hosted Creem checkout with machine + claim metadata.
+    Returns (checkout_url, checkout_id); ('', '') when not configured or on failure."""
+    if not CREEM_API_KEY:
+        return "", ""
+    product_id = _creem_plan_product_id(plan)
+    if not product_id:
+        return "", ""
+    import urllib.request
+    body = {
+        "product_id": product_id,
+        "request_id": token,
+        "success_url": CREEM_RETURN_URL,
+        "metadata": {"claim": token, "machine": machine, "product": plan},
+    }
+    req = urllib.request.Request(
+        CREEM_API_BASE.rstrip("/") + "/v1/checkouts",
+        data=json.dumps(body).encode("utf-8"),
+        headers={"x-api-key": CREEM_API_KEY, "Content-Type": "application/json",
+                 "Accept": "application/json", "User-Agent": "SeclusData/3.1.3"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except Exception:  # noqa: BLE001
+        return "", ""
+    return (str(data.get("checkout_url") or data.get("checkoutUrl") or ""),
+            str(data.get("id") or ""))
 
 
 def _creem_orders_load() -> dict:
@@ -246,10 +292,11 @@ def _creem_orders_load() -> dict:
             if isinstance(data, dict):
                 data.setdefault("orders", {})
                 data.setdefault("events", {})
+                data.setdefault("claims", {})
                 return data
     except Exception:  # noqa: BLE001
         pass
-    return {"orders": {}, "events": {}}
+    return {"orders": {}, "events": {}, "claims": {}}
 
 
 def _creem_orders_save(data: dict) -> None:
@@ -1257,7 +1304,7 @@ def _license_state() -> dict:
         "trial": trial,
         "machine_code": machine,
         "machine_display": machine,
-        "purchase_url": PURCHASE_URL,
+        "purchase_url": PURCHASE_URL or (DEFAULT_PURCHASE_URL if DESKTOP_MODE else ""),
         "commercial_url": COMMERCIAL_URL,
         "paywall_enabled": PAYWALL_ENABLED,
         "quota": {"enforced": PAYWALL_ENABLED, "unlimited": True},
@@ -1334,12 +1381,14 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         return
 
-    def _send_json(self, obj, status=200):
+    def _send_json(self, obj, status=200, headers=None):
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        for k, v in (headers or {}).items():
+            self.send_header(k, v)
         self.end_headers()
         self.wfile.write(body)
 
@@ -1626,6 +1675,20 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as exc:  # noqa: BLE001
             return self._err(f"{type(exc).__name__}: {exc}", "internal", 500)
 
+    def do_OPTIONS(self):
+        url = urlparse(self.path)
+        if url.path == "/api/claim":
+            self.send_response(204)
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        self.send_response(204)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def _api_get(self, path, query):
         if path == "/api/health":
             ocr_ok = False
@@ -1647,7 +1710,28 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_json(
                     {"error": {"code": "unknown_product",
                                "message": "Unknown checkout product."}}, 400)
-            target = CHECKOUT_URLS.get(product) or ""
+            machine = str((query.get("machine_code") or query.get("machine") or [""])[0]).strip().upper().replace(" ", "")
+            token = str((query.get("claim") or query.get("token") or [""])[0]).strip()
+            if re.fullmatch(r"[0-9A-F]{4}(?:-[0-9A-F]{4}){3}", machine):
+                machine = "V3-" + machine
+            if not re.fullmatch(r"V3-[0-9A-F]{4}(?:-[0-9A-F]{4}){3}", machine):
+                machine = ""
+            if not re.fullmatch(r"[A-Za-z0-9_-]{16,64}", token):
+                token = ""
+            target = ""
+            if machine and token:
+                target, checkout_id = _creem_create_checkout(product, token, machine)
+                if target:
+                    with _CREEM_ORDERS_LOCK:
+                        data = _creem_orders_load()
+                        data["claims"][token] = {
+                            "token": token, "product": product, "plan": product,
+                            "machine": machine, "status": "pending",
+                            "checkout_id": checkout_id,
+                            "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                        }
+                        _creem_orders_save(data)
+            target = target or CHECKOUT_URLS.get(product) or ""
             if not target:
                 self.send_response(302)
                 self.send_header("Location", "/en/purchase?error=unavailable")
@@ -1660,6 +1744,24 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
+        if path == "/api/claim":
+            token = str((query.get("token") or [""])[0]).strip()
+            if not token:
+                return self._send_json(
+                    {"error": {"code": "bad_request", "message": "token_required"}}, 400,
+                    {"Access-Control-Allow-Origin": "*"})
+            with _CREEM_ORDERS_LOCK:
+                data = _creem_orders_load()
+                claim = (data.get("claims") or {}).get(token) or {}
+            if claim:
+                out = {"status": claim.get("status", "pending"),
+                       "plan": claim.get("plan", ""),
+                       "licence_issued": bool(claim.get("licence"))}
+                if claim.get("licence"):
+                    out["licence"] = claim["licence"]
+            else:
+                out = {"status": "unknown", "licence_issued": False}
+            return self._send_json(out, 200, {"Access-Control-Allow-Origin": "*"})
         if path == "/api/order":
             checkout_id = str((query.get("checkout_id") or [""])[0]).strip()
             order_id = str((query.get("order_id") or [""])[0]).strip()
@@ -1958,6 +2060,19 @@ class Handler(BaseHTTPRequestHandler):
                     _creem_orders_save(data)
                     return self._send_json({"ok": True, "idempotent": True})
                 customer = obj.get("customer") or {}
+                meta = obj.get("metadata") if isinstance(obj.get("metadata"), dict) else {}
+                claim = str(meta.get("claim") or "").strip()[:128]
+                machine = str(meta.get("machine") or "").strip().upper().replace(" ", "")
+                if re.fullmatch(r"[0-9A-F]{4}(?:-[0-9A-F]{4}){3}", machine):
+                    machine = "V3-" + machine
+                if not re.fullmatch(r"V3-[0-9A-F]{4}(?:-[0-9A-F]{4}){3}", machine):
+                    machine = ""
+                licence = ""
+                if claim and machine:
+                    try:
+                        licence = _issue_licence_key(plan, machine)
+                    except Exception:  # noqa: BLE001
+                        licence = ""
                 data["orders"][checkout_id] = {
                     "checkout_id": checkout_id,
                     "order_id": str(order.get("id") or ""),
@@ -1967,14 +2082,29 @@ class Handler(BaseHTTPRequestHandler):
                     "email": str(customer.get("email") or ""),
                     "amount": order.get("amount"),
                     "currency": order.get("currency") or "USD",
-                    "licence": "",
-                    "licence_issued": False,
-                    "machine": "",
+                    "licence": licence,
+                    "licence_issued": bool(licence),
+                    "machine": machine if licence else "",
+                    "claim": claim,
                     "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                 }
+                if claim and licence:
+                    prev = data["claims"].get(claim) or {}
+                    data["claims"][claim] = {
+                        "token": claim,
+                        "product": plan,
+                        "plan": plan,
+                        "machine": machine,
+                        "status": "paid",
+                        "licence": licence,
+                        "licence_issued": True,
+                        "checkout_id": checkout_id,
+                        "created_at": prev.get("created_at") or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                        "paid_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                    }
                 data["events"][evt_id] = time.time()
                 _creem_orders_save(data)
-            return self._send_json({"ok": True})
+            return self._send_json({"ok": True, "licence_issued": bool(licence)})
 
         if event_type in ("refund.created", "dispute.created"):
             ref = str((obj.get("checkout") or {}).get("id") or "")

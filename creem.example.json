@@ -3,5 +3,6 @@
     "annual": "https://www.creem.io/payment/prod_ANNUAL_ID",
     "buyout": "https://www.creem.io/payment/prod_BUYOUT_ID"
   },
-  "webhook_secret": "whsec_..."
+  "webhook_secret": "whsec_...",
+  "api_key": "creem_..."
 }
