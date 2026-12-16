@@ -243,7 +243,10 @@ CREEM_API_BASE = (os.environ.get("V3_CREEM_API_BASE", "").strip()
 CREEM_RETURN_URL = (os.environ.get("V3_CREEM_RETURN_URL", "").strip()
                     or "https://seclus.blctek.com/en/order-complete")
 CREEM_DISCOUNT_CODE = (os.environ.get("V3_CREEM_DISCOUNT_CODE", "").strip()
-                       or str(_CREEM_CONF.get("discount_code", "")).strip())
+                       or str(_CREEM_CONF.get("discount_code")
+                              or _CREEM_CONF.get("discountCode")
+                              or _CREEM_CONF.get("discount")
+                              or "").strip())
 DEFAULT_PURCHASE_URL = "https://seclus.blctek.com/en/purchase"
 CREEM_ORDERS_FILE = DATA / "creem_orders.json"
 _CREEM_ORDERS_LOCK = threading.Lock()
@@ -1394,7 +1397,9 @@ def _checkout_products() -> dict:
     ]
     for item in items:
         item["available"] = bool(CHECKOUT_URLS.get(item["id"]))
-    return {"products": items}
+    return {"products": items,
+            "api_configured": bool(CREEM_API_KEY),
+            "discount_configured": bool(CREEM_DISCOUNT_CODE)}
 
 
 class Handler(BaseHTTPRequestHandler):
